@@ -193,4 +193,22 @@ describe('选店与统计', () => {
     expect(all.filter(o => o.dishId === dish.id)).toHaveLength(1);
     expect(all.find(o => o.id === first.body.data.id)).toMatchObject({ feeling: 'dislike', note: '第二次' });
   });
+  it('归档店铺可彻底删除并级联清理，未归档不能直接删', async () => {
+    const { app } = fixture();
+    const a = await owner(app);
+    const me = (await a.agent.get('/api/people')).body.data[0] as { id: string };
+    const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '待删除店', address: '测试路 5 号' })).body.data as { id: string };
+    const dish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '蒸饺', restaurantId: r.id })).body.data as { id: string };
+    await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: dish.id, feeling: 'like', note: '好吃' });
+    await a.agent.post('/api/meals').set(a.headers).send({ restaurantId: r.id, date: '2026-11-30T12:00:00+08:00', people: [me.id], dishes: [dish.id], opinions: [{ personId: me.id, dishId: dish.id, feeling: 'good' }] });
+
+    expect((await a.agent.delete(`/api/restaurants/${r.id}/permanent`).set(a.headers)).status).toBe(409);
+    expect((await a.agent.delete(`/api/restaurants/${r.id}`).set(a.headers)).body.data.archived).toBe(true);
+    expect((await a.agent.delete(`/api/restaurants/${r.id}/permanent`).set(a.headers)).status).toBe(200);
+
+    expect((await a.agent.get(`/api/restaurants/${r.id}`)).status).toBe(404);
+    expect((await a.agent.get(`/api/dishes?restaurantId=${r.id}`)).body.data).toHaveLength(0);
+    expect((await a.agent.get(`/api/opinions?restaurantId=${r.id}`)).body.data).toHaveLength(0);
+    expect((await a.agent.get(`/api/meals?restaurantId=${r.id}`)).body.data).toHaveLength(0);
+  });
 });

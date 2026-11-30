@@ -1,7 +1,8 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { MapPin, ExternalLink, Archive, Pencil } from 'lucide-react';
+import { MapPin, ExternalLink, Archive, Pencil, Trash2 } from 'lucide-react';
 import { ApiError, api, message, newKey, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
 import { Button, Chip, Field, FeelingIcon, FeelingPicker, Group, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, isNegative, isPositive, useLoad } from '../components/Ui.js';
+import { navigate } from '../router.js';
 
 import { PlacePicker } from '../components/PlacePicker.js';
 import type { FoodLocation } from '../api.js';
@@ -190,6 +191,12 @@ export function RestaurantPage({ id }: { id: string }) {
     setError('');
     try { await fn(); done(ok); } catch (x) { setError(message(x)); }
   }
+  async function destroy() {
+    if (!confirm(`彻底删除「${r.name}」？店铺、菜品和相关评价都会删除，无法恢复。`)) return;
+    setError('');
+    try { await api(`/restaurants/${r.id}/permanent`, { method: 'DELETE' }); navigate('/shops'); }
+    catch (x) { setError(message(x)); }
+  }
 
   return (
     <>
@@ -210,7 +217,7 @@ export function RestaurantPage({ id }: { id: string }) {
           <div className="row">
             <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
             {r.archived
-              ? <Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button>
+              ? <><Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button><Button variant="danger" onClick={destroy}><Trash2 size={16} aria-hidden />彻底删除</Button></>
               : <Button variant="ghost" onClick={() => { if (confirm('归档后不会出现在推荐和店铺列表中；历史保留。确定归档？')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
           </div>
         </section>

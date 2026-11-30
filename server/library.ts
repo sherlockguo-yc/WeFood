@@ -226,6 +226,23 @@ export function libraryRouter(db: FoodDB) {
     res.json({ data: rec });
   });
 
+  router.delete('/restaurants/:id/permanent', (req, res) => {
+    const owner = me(req);
+    const existing = s.need('restaurants', owner, req.params.id);
+    if (!existing.archived) fail(409, 'ARCHIVE_FIRST', '请先归档这家店，再彻底删除');
+    db.transaction(() => {
+      const meals = s.all('meals', owner).filter(m => m.restaurantId === existing.id);
+      const mealIds = new Set(meals.map(m => m.id));
+      for (const o of s.all('opinions', owner)) {
+        if (o.restaurantId === existing.id || (o.mealId && mealIds.has(o.mealId as string))) s.remove('opinions', owner, o.id);
+      }
+      for (const m of meals) s.remove('meals', owner, m.id);
+      for (const d of s.all('dishes', owner)) if (d.restaurantId === existing.id) s.remove('dishes', owner, d.id);
+      s.remove('restaurants', owner, existing.id);
+    })();
+    res.json({ data: { ok: true } });
+  });
+
   router.delete('/:resource/:id', (req, res, next) => {
     const t = req.params.resource as Resource;
     if (!resources.includes(t)) { next(); return; }
