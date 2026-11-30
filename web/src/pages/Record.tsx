@@ -134,12 +134,12 @@ export function Record() {
     <PageHead title="新增记录" back="/record" sub="填菜名，选好吃、一般或不好吃" />
 
     <section className="card" aria-label="选中的店铺">
-      <div className="split">
+      <div className="shop-head">
         <div>
           <h2>{shop.name}</h2>
           <p className="muted small">{address || '还没有店铺地址'}</p>
         </div>
-        <Button variant="ghost" onClick={() => { setShop(null); setDishes([]); setName(''); setError(''); }}>换一家店</Button>
+        <Button variant="ghost" className="shop-change" aria-label="换一家店" onClick={() => { setShop(null); setDishes([]); setName(''); setError(''); }}>换店</Button>
       </div>
       {missingAddress && <Field label="店铺地址（必填）">
         <input value={address} maxLength={300} onChange={e => setAddress(e.target.value)} placeholder="例如：广州市天河区体育西路 100 号" />
@@ -190,8 +190,8 @@ export function Record() {
 
     <div className="save-bar">
       {error && <Notice tone="error">{error}</Notice>}
-      <Button className="btn-block" disabled={saveDisabled} onClick={() => void save()}>{busy ? '保存中…' : '保存这一顿'}</Button>
       <p className="muted small">{missingAddress ? '先补店铺地址' : !dishes.length ? '至少添加一道菜' : missingPeople ? '至少选择一位同行的人' : missingRating ? '每道菜至少给一个人评价' : '保存后会记在这家店下面'}</p>
+      <Button className="btn-block" disabled={saveDisabled} onClick={() => void save()}>{busy ? '保存中…' : '保存这一顿'}</Button>
     </div>
   </>;
 }

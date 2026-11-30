@@ -61,6 +61,7 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
 
   const onRestaurant = path.startsWith('/restaurants');
   const fromRecord = onRestaurant && new URLSearchParams(location.search).get('from') === 'record';
+  const focused = path === '/record/new';
   const active = (to: string) => to === '/record'
     ? path.startsWith('/record') || fromRecord
     : to === '/'
@@ -68,16 +69,16 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
       : path.startsWith(to) || (to === '/me' && path.startsWith('/shares'));
 
   return (
-    <div className="app">
+    <div className={`app${focused ? ' focused' : ''}`}>
       <header className="site-head"><BrandLogo /></header>
       <main className="main">{page}</main>
-      <nav className="tabbar" aria-label="主导航">
+      {!focused && <nav className="tabbar" aria-label="主导航">
         {TABS.map(({ to, label, Icon }) => (
           <Link key={to} to={to} className={`tab${active(to) ? ' is-on' : ''}`} current={active(to)}>
             <Icon size={22} aria-hidden /><span>{label}</span>
           </Link>
         ))}
-      </nav>
+      </nav>}
     </div>
   );
 }

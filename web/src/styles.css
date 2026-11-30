@@ -46,6 +46,7 @@ img { max-width: 100%; }
   margin: 0 auto;
   padding: 8px 16px calc(var(--tabbar) + env(safe-area-inset-bottom) + 32px);
 }
+.app.focused .main { padding-bottom: calc(env(safe-area-inset-bottom) + 24px); }
 .boot { min-height: 100dvh; display: flex; align-items: center; justify-content: center; color: var(--muted); }
 
 .tabbar {
@@ -229,8 +230,12 @@ textarea { min-height: 88px; resize: vertical; }
 .pick-new { flex-direction: row; align-items: center; gap: 6px; color: var(--accent); font-weight: 600; }
 .picked { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--accent-soft); margin-bottom: 12px; }
 .picked > div { min-width: 0; overflow-wrap: anywhere; }
-.save-bar { position: sticky; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 8px); z-index: 10; margin-top: 16px; }
-.save-bar .btn { box-shadow: 0 4px 12px rgba(168, 70, 31, .25); }
+.shop-head { display: flex; align-items: flex-start; gap: 8px; }
+.shop-head > div { flex: 1; min-width: 0; }
+.shop-head h2 { font-size: 20px; line-height: 1.35; overflow-wrap: anywhere; }
+.shop-change { flex: none; padding: 0 10px; font-size: 14px; }
+.save-bar { margin-top: 16px; }
+.save-bar .btn { box-shadow: var(--shadow); }
 
 .tag-input { margin-bottom: 14px; }
 .tag-group { margin-bottom: 10px; }
