@@ -19,7 +19,7 @@ export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[
     : places.rows.map((p, i) => ({ id: `poi:${i}`, ...p.location })), [candidate, places.rows]);
   const searchMode = !!(candidate || places.rows.length);
 
-  async function save(record = false) {
+  async function save() {
     if (!candidate || !candidate.address.trim() || !candidate.name.trim()) return;
     setSaving(true); setError('');
     try {
@@ -30,8 +30,7 @@ export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[
         restaurant = await api<Restaurant>('/restaurants', { method: 'POST', key: saveKeys.get(id), json: { name: candidate.name, address: candidate.address, location: candidate.location } });
       }
       if (restaurant.archived) { navigate(`/restaurants/${restaurant.id}`); return; }
-      if (record) navigate(`/record?restaurant=${restaurant.id}`);
-      else { library.reload(); onRefresh(); setNotice('已加入记忆库，没有自动添加就餐经历或口味评价'); }
+      library.reload(); onRefresh(); setNotice('已加入记忆库，没有自动添加就餐经历或口味评价');
     } catch (e) { setError(message(e)); } finally { setSaving(false); }
   }
 
@@ -46,13 +45,11 @@ export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[
     {notice && <Notice tone="ok">{notice}</Notice>}
     {error && <Notice tone="error">{error}</Notice>}
     {candidate && <section className="card map-result" aria-label="地图店铺卡片">
-      <h2>{candidate.name}</h2><p className="small">{candidate.address || '地址缺失，请到记录页手动补充'}</p><p className="muted small">{candidate.category}</p>
+      <h2>{candidate.name}</h2><p className="small">{candidate.address || '地址缺失，可在店铺详情中补充'}</p><p className="muted small">{candidate.category}</p>
       {found ? <>
         <p className="muted small">{found.archived ? '这家店已归档，可打开后恢复' : '已在你的记忆库里，不会重复添加'}</p>
-        <div className="row"><Link to={`/restaurants/${found.id}`} className="btn btn-soft">查看已有食记</Link>
-          {!found.archived && <Button disabled={saving} onClick={() => void save(true)}>用这家店记录</Button>}
-        </div>
-      </> : <div className="row"><Button variant="soft" disabled={saving || !candidate.address.trim()} onClick={() => void save()}>加入记忆库</Button><Button disabled={saving || !candidate.address.trim()} onClick={() => void save(true)}>用这家店记录</Button></div>}
+        <div className="row"><Link to={`/restaurants/${found.id}`} className="btn btn-soft">查看已有食记</Link></div>
+      </> : <div className="row"><Button variant="soft" disabled={saving || !candidate.address.trim()} onClick={() => void save()}>加入记忆库</Button></div>}
       <p className="muted small">地图仅提供地点资料，评价由你们自己记录；选中不会自动保存。</p>
     </section>}
     <PlaceResults places={places} />

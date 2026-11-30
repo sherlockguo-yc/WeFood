@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BookOpen, PenLine, UserRound, Utensils } from 'lucide-react';
+import { UserRound, Utensils } from 'lucide-react';
 import { api, message, onUnauthorized, setCsrf, type UserInfo } from './api.js';
 import { useLocation } from './router.js';
 import { Button, Empty, Link, Notice } from './components/Ui.js';
 import { BrandLogo } from './components/BrandLogo.js';
 import { AuthPage } from './pages/Auth.js';
 import { Discover } from './pages/Discover.js';
-import { Library } from './pages/Library.js';
 import { RestaurantPage } from './pages/Restaurant.js';
-import { Record } from './pages/Record.js';
 import { Account } from './pages/Account.js';
 import { Shares } from './pages/Shares.js';
 import { PublicShare } from './pages/PublicShare.js';
@@ -19,10 +17,10 @@ export function App() {
   const loc = useLocation();
   const path = loc.split('?')[0];
   if (path.startsWith('/s/')) return <PublicShare token={decodeURIComponent(path.slice(3))} />;
-  return <Private loc={loc} path={path} />;
+  return <Private path={path} />;
 }
 
-function Private({ loc, path }: { loc: string; path: string }) {
+function Private({ path }: { path: string }) {
   const [boot, setBoot] = useState<Boot>({ status: 'loading' });
   const load = useCallback(async () => {
     try {
@@ -37,30 +35,25 @@ function Private({ loc, path }: { loc: string; path: string }) {
   if (boot.status === 'loading') return <div className="boot">正在打开 WeFood…</div>;
   if (boot.status === 'error') return <div className="auth"><Notice tone="error" action={<Button variant="soft" onClick={() => void load()}>重试</Button>}>{boot.error}</Notice></div>;
   if (boot.status === 'auth') return <AuthPage initialized={boot.initialized} onDone={() => void load()} />;
-  return <Shell user={boot.user} loc={loc} path={path} onSignedOut={() => void load()} />;
+  return <Shell user={boot.user} path={path} onSignedOut={() => void load()} />;
 }
 
 const TABS = [
   { to: '/', label: '吃什么', Icon: Utensils },
-  { to: '/library', label: '记忆库', Icon: BookOpen },
-  { to: '/record', label: '记录', Icon: PenLine },
   { to: '/me', label: '我的', Icon: UserRound }
 ];
 
-function Shell({ user, loc, path, onSignedOut }: { user: UserInfo; loc: string; path: string; onSignedOut: () => void }) {
-  const query = loc.split('?')[1] ?? '';
+function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSignedOut: () => void }) {
   const restaurant = path.match(/^\/restaurants\/([^/]+)$/);
   let page;
   if (path === '/') page = <Discover />;
-  else if (path === '/library') page = <Library loc={loc} />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
-  else if (path === '/record') page = <Record key={query} user={user} loc={loc} />;
   else if (path === '/me') page = <Account user={user} onSignedOut={onSignedOut} />;
   else if (path === '/shares') page = <Shares />;
   else page = <Empty title="页面不存在"><Link to="/" className="btn btn-primary">回到首页</Link></Empty>;
 
-  const active = (to: string) => to === '/' ? path === '/'
-    : path.startsWith(to) || (to === '/library' && path.startsWith('/restaurants')) || (to === '/me' && path.startsWith('/shares'));
+  const active = (to: string) => to === '/' ? path === '/' || path.startsWith('/restaurants')
+    : path.startsWith(to) || (to === '/me' && path.startsWith('/shares'));
 
   return (
     <div className="app">

@@ -75,7 +75,7 @@ export function Discover() {
             </div>}
           </section>
         ) : res.data.libraryEmpty ? (
-          <Empty title="记忆库还是空的">把记得的好店先记下来，下次就能在这里找到。<br /><Link to="/record" className="btn btn-primary">记第一顿</Link></Empty>
+          <Empty title="还没有吃饭记录">添加记录后，这里会按你们自己的口味推荐。</Empty>
         ) : !res.data.results.length ? (
           <Empty title="没有符合这些条件的店">条件不会被偷偷放宽，可以减少几个条件再看看。<br /><Button variant="soft" onClick={clear}>清空条件</Button></Empty>
         ) : (

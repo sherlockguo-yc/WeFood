@@ -49,7 +49,7 @@ img { max-width: 100%; }
 
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-  display: grid; grid-template-columns: repeat(4, 1fr);
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   max-width: 560px; margin: 0 auto;
   background: rgba(255, 252, 247, 0.97);
   border-top: 1px solid var(--line);

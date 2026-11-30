@@ -1,7 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { MapPin, ExternalLink, Plus, Archive, Pencil, Trash2 } from 'lucide-react';
+import { MapPin, ExternalLink, Archive, Pencil, Trash2 } from 'lucide-react';
 import { ApiError, api, message, newKey, type Dish, type Meal, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
-import { navigate } from '../router.js';
 import { Button, Field, FeelingPicker, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, feelingText, fmtTime, isNegative, isPositive, useLoad, yuan } from '../components/Ui.js';
 
 import { PlacePicker } from '../components/PlacePicker.js';
@@ -112,7 +111,7 @@ export function RestaurantPage({ id }: { id: string }) {
   const [error, setError] = useState('');
   const version = useRef(0);
 
-  if (!ov.data) return <><PageHead title="店铺" back="/library" /><LoadState error={ov.error} onRetry={ov.reload} /></>;
+  if (!ov.data) return <><PageHead title="店铺" back="/" /><LoadState error={ov.error} onRetry={ov.reload} /></>;
   const { restaurant: r, dishes, meals, opinions, people } = ov.data;
   if (!version.current || version.current < r.version) version.current = r.version;
   const tagGroups = groups.data ?? [];
@@ -145,7 +144,7 @@ export function RestaurantPage({ id }: { id: string }) {
 
   return (
     <>
-      <PageHead title={r.name} back="/library" sub={<>{r.archived && <span className="badge">已归档</span>} {r.tags.join(' · ')}</>} />
+      <PageHead title={r.name} back="/" sub={<>{r.archived && <span className="badge">已归档</span>} {r.tags.join(' · ')}</>} />
       {notice && <Notice tone="ok">{notice}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
@@ -160,7 +159,6 @@ export function RestaurantPage({ id }: { id: string }) {
           {r.note && <p className="note">{r.note}</p>}
           <PhotoStrip ids={r.photos} />
           <div className="row">
-            <Button onClick={() => navigate(`/record?restaurant=${r.id}`)}><Plus size={18} aria-hidden />再记一顿</Button>
             <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
             {r.archived
               ? <Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button>
@@ -224,7 +222,6 @@ export function RestaurantPage({ id }: { id: string }) {
                 <div className="split">
                   <div><strong>{fmtTime(m.date)}</strong> <span className="badge">{m.mode === 'takeaway' ? '外卖' : '堂食'}</span>{m.amount !== null && <span className="muted small"> {yuan(m.amount)}</span>}</div>
                   <div className="row">
-                    <Button variant="ghost" aria-label="编辑这次记录" onClick={() => navigate(`/record?meal=${encodeURIComponent(m.id)}`)}><Pencil size={16} aria-hidden /></Button>
                     <Button variant="ghost" aria-label="删除这次记录" onClick={() => { if (confirm('删除这次就餐记录和其中的评价？')) void act(() => api(`/meals/${m.id}`, { method: 'DELETE' }), '已删除这次记录'); }}><Trash2 size={16} aria-hidden /></Button>
                   </div>
                 </div>
@@ -237,7 +234,7 @@ export function RestaurantPage({ id }: { id: string }) {
           </ol>
         ) : <p className="muted small">还没有就餐记录。</p>}
       </section>
-      <p className="center"><Link to="/library" className="muted small">返回记忆库</Link></p>
+      <p className="center"><Link to="/" className="muted small">回到首页</Link></p>
     </>
   );
 }
