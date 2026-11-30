@@ -256,8 +256,17 @@ export function RestaurantPage({ id }: { id: string }) {
               return (
                 <div key={d.id}>
                   <div className="dish-row">
-                    <div className="list-main">
-                      <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}</h3>
+                    <div className="dish-top">
+                      <div className="dish-name">
+                        <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}</h3>
+                      </div>
+                      <div className="dish-actions">
+                        {!d.archived && <Button variant="soft" onClick={() => setPanel(panel === `opinion:${d.id}` ? '' : `opinion:${d.id}`)}>评价</Button>}
+                        <Button variant="ghost" aria-label={`编辑 ${d.name}`} onClick={() => setPanel(`dish:${d.id}`)}><Pencil size={16} aria-hidden /></Button>
+                        {!d.archived && <Button variant="ghost" aria-label={`归档 ${d.name}`} onClick={() => { if (confirm(`归档「${d.name}」？历史评价会保留。`)) void act(() => api(`/dishes/${d.id}`, { method: 'DELETE' }), '已归档菜品'); }}><Archive size={16} aria-hidden /></Button>}
+                      </div>
+                    </div>
+                    <div className="dish-content">
                       {d.tags.length > 0 && <p className="tags-line">{d.tags.join(' · ')}</p>}
                       {d.origin && <details className="small">
                         <summary>菜名来源 · {(d.origin.evidence ?? [d.origin]).length} 个来源</summary>
@@ -266,11 +275,6 @@ export function RestaurantPage({ id }: { id: string }) {
                       {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
                       {ops.some(o => o.note) && <p className="small muted">{ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</p>}
                       <PhotoStrip ids={d.photos} />
-                    </div>
-                    <div className="row">
-                      {!d.archived && <Button variant="soft" onClick={() => setPanel(panel === `opinion:${d.id}` ? '' : `opinion:${d.id}`)}>评价</Button>}
-                      <Button variant="ghost" aria-label={`编辑 ${d.name}`} onClick={() => setPanel(`dish:${d.id}`)}><Pencil size={16} aria-hidden /></Button>
-                      {!d.archived && <Button variant="ghost" aria-label={`归档 ${d.name}`} onClick={() => { if (confirm(`归档「${d.name}」？历史评价会保留。`)) void act(() => api(`/dishes/${d.id}`, { method: 'DELETE' }), '已归档菜品'); }}><Archive size={16} aria-hidden /></Button>}
                     </div>
                   </div>
                   {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} dish={d} onDone={() => done(`已保存「${d.name}」的评价`)} onCancel={() => setPanel('')} />}
