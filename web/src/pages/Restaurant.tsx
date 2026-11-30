@@ -101,7 +101,7 @@ function OpinionForm({ restaurantId, people, dishes, onDone, onCancel }: { resta
   }
   return (
     <form className="card inset" onSubmit={submit}>
-      <p className="muted small">记不清哪天吃的也没关系，口味记忆会直接记在这家店。</p>
+      <p className="muted small">记不清哪天吃的也没关系；会作为“补充评价”出现在下方的就餐记录里。</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Field label="谁的感受"><select value={personId} onChange={e => setPersonId(e.target.value)}>{active.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
       <Field label="评价对象"><select value={dishId} onChange={e => setDishId(e.target.value)}><option value="">整家店</option>{dishes.filter(d => !d.archived).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
@@ -134,6 +134,12 @@ export function RestaurantPage({ id }: { id: string }) {
     return [...seen.values()].sort((a, b) => (personIndex.get(a.personId) ?? 999) - (personIndex.get(b.personId) ?? 999));
   };
   const dishOps = (did: string) => opinions.filter(o => o.dishId === did);
+  const standalone = opinions.filter(o => !o.mealId);
+  const supplement = [...new Set(standalone.map(o => o.dishId ?? ''))].map(did => ({
+    key: did || 'all',
+    name: did ? dname(did) : '整体',
+    ops: latestByPerson(standalone.filter(o => (o.dishId ?? '') === did))
+  }));
   const opinionLine = (list: Opinion[]) => {
     const groups = new Map<string, { feeling: Feeling | null; again: boolean | null; names: string[] }>();
     for (const o of [...list].sort((a, b) => (personIndex.get(a.personId) ?? 999) - (personIndex.get(b.personId) ?? 999))) {
@@ -303,7 +309,18 @@ export function RestaurantPage({ id }: { id: string }) {
               );
             })}
           </ol>
-        ) : <p className="muted small">还没有就餐记录。</p>}
+        ) : <p className="muted small">还没有按顿记录。</p>}
+        {supplement.length > 0 && <div className="meal-supplement">
+          <h3 className="sub-title">补充评价</h3>
+          <p className="muted small">未关联到某一顿饭，和上面的菜品、整体感受共用同一份评价。</p>
+          {supplement.map(g => <div className="meal-opinion" key={g.key}>
+            <strong>{g.name}</strong>
+            <div>
+              <span className="small">{opinionLine(g.ops)}</span>
+              {g.ops.some(o => o.note) && <span className="muted small">{g.ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</span>}
+            </div>
+          </div>)}
+        </div>}
       </section>
       <p className="center"><Link to={back} className="muted small">{back === '/record' ? '返回记录' : '回到首页'}</Link></p>
     </>
