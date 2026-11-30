@@ -45,10 +45,10 @@ function pin(count: number, color: string) {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
-export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, onCenter, variant = 'private', autoLocate = false }: { points?: MapPoint[]; center?: { lat: number; lng: number } | null; onSelect?: (id: string) => void; onPick?: (p: { lat: number; lng: number }) => void; onNear?: (p: { lat: number; lng: number }) => void; onPoi?: (p: MapPoi) => void; onCenter?: (p: { lat: number; lng: number }) => void; variant?: 'private' | 'candidate'; autoLocate?: boolean }) {
+export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, variant = 'private', autoLocate = false }: { points?: MapPoint[]; center?: { lat: number; lng: number } | null; onSelect?: (id: string) => void; onPick?: (p: { lat: number; lng: number }) => void; onNear?: (p: { lat: number; lng: number }) => void; onPoi?: (p: MapPoi) => void; variant?: 'private' | 'candidate'; autoLocate?: boolean }) {
   const config = useLoad(() => api<MapConfig>('/maps/config'), []);
   const element = useRef<HTMLDivElement>(null);
-  const refs = useRef({ points, onSelect, onPick, onNear, onPoi, onCenter }); refs.current = { points, onSelect, onPick, onNear, onPoi, onCenter };
+  const refs = useRef({ points, onSelect, onPick, onNear, onPoi }); refs.current = { points, onSelect, onPick, onNear, onPoi };
   const mapRef = useRef<MapInstance | null>(null);
   const drawRef = useRef<() => void>(() => undefined);
   const fitRef = useRef<() => void>(() => undefined);
@@ -84,7 +84,6 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
         else { const first = new T.LatLng(pts[0].lat, pts[0].lng); const bounds = new T.LatLngBounds(first, first); pts.forEach(x => bounds.extend(new T.LatLng(x.lat, x.lng))); map.fitBounds(bounds, { padding: 48, maxZoom: 16 }); }
       };
       map.on('zoom', draw);
-      map.on('idle', () => { const pos = coordinates(map?.getCenter()); if (pos) refs.current.onCenter?.(pos); });
       map.on('click', e => {
         if (e.poi?.name?.trim()) {
           const pos = coordinates(e.poi.latLng);
@@ -98,7 +97,7 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
         if (c.members.length === 1) refs.current.onSelect?.(c.members[0].id);
         else { map.setCenter(new T.LatLng(c.lat, c.lng)); map.setZoom(Math.min(map.getZoom() + 3, 20)); }
       });
-      draw(); fitRef.current(); const initialCenter = coordinates(map.getCenter()); if (initialCenter) refs.current.onCenter?.(initialCenter); setReady(true);
+      draw(); fitRef.current(); setReady(true);
     }).catch(e => { if (live) setError(message(e)); });
     return () => { live = false; markers?.setMap(null); map?.destroy(); mapRef.current = null; drawRef.current = () => undefined; fitRef.current = () => undefined; };
   }, [key, tick, variant]);

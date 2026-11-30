@@ -5,7 +5,7 @@ import { api, message, type Period, type PublicSnapshot, type Restaurant } from 
 import { Button, Chip, Field, Group, LoadState, Notice, PageHead, fmtTime, photoSrc, useLoad } from '../components/Ui.js';
 import { SnapshotView } from './PublicShare.js';
 
-type ShareView = { id: string; token: string; title: string; createdAt: string; expiresAt: string | null; revoked: boolean; status: 'active' | 'expired' | 'revoked'; restaurantCount: number };
+type ShareView = { id: string; token: string; title: string; createdAt: string; expiresAt: string | null; status: 'active' | 'expired' | 'revoked'; restaurantCount: number };
 const PRESETS: [string, Period][] = [['3 天', { unit: 'day', count: 3 }], ['7 天', { unit: 'day', count: 7 }], ['1 个月', { unit: 'month', count: 1 }], ['3 个月', { unit: 'month', count: 3 }], ['永久', { unit: 'forever', count: 1 }]];
 const same = (a: Period, b: Period) => a.unit === b.unit && (a.unit === 'forever' || a.count === b.count);
 const STATUS = { active: '有效', expired: '已到期', revoked: '已撤销' };

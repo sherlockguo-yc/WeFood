@@ -62,7 +62,7 @@ export function PlaceSearch({ places, enabled, keyword = '', initialRegion = '' 
     setRegion(initialRegion);
   }, [initialRegion]);
   const submit = () => void places.search({ keyword: text.trim(), region: region.trim() });
-  return <div className="place-search" role="group" aria-label="搜索地图店铺">
+  return <div role="group" aria-label="搜索地图店铺">
     {!enabled && <Notice tone="warn">尚未配置腾讯 WebService Key，无法搜索店铺或解析地址；可以手填地址。</Notice>}
     <Field label="城市或区域" hint="填城市（如：深圳市）搜全城；填“深圳市南山区”只搜该区">
       <input value={region} maxLength={80} onChange={e => { seeded.current = true; setRegion(e.target.value); }} placeholder="例如：深圳市、深圳市南山区" />

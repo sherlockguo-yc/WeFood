@@ -3,7 +3,7 @@ import { MapExplorer } from '../components/MapExplorer.js';
 import { api, type Person, type Restaurant, type TagGroup } from '../api.js';
 import { Button, Chip, Empty, Field, Link, LoadState, PageHead, fmtDay, useLoad } from '../components/Ui.js';
 
-type Result = { restaurant: Restaurant; score: number; reasons: string[]; warnings: string[]; mustOrder: string[]; avoid: string[]; lastVisit: string | null; rated: boolean };
+type Result = { restaurant: Restaurant; reasons: string[]; warnings: string[]; mustOrder: string[]; avoid: string[]; lastVisit: string | null; rated: boolean };
 
 const MODES: [string, string][] = [['', '不限'], ['dine-in', '堂食'], ['takeaway', '外卖']];
 

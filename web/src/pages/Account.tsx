@@ -3,7 +3,7 @@ import { ChevronRight, Download, KeyRound, LogOut, Share2, Smartphone, UserPlus,
 import { api, message, type UserInfo } from '../api.js';
 import { Button, Field, Link, LoadState, Notice, PageHead, fmtTime, useLoad, yuan } from '../components/Ui.js';
 
-type Session = { id: string; device: string; createdAt: number; lastSeen: number; current: boolean };
+type Session = { id: string; device: string; lastSeen: number; current: boolean };
 type Stats = { totalMeals: number; monthly: { month: string; count: number }[]; modes: { dineIn: number; takeaway: number }; topRestaurants: { id: string; name: string; count: number }[]; againDishes: number; unratedMeals: number; amount: { total: number; withAmount: number; missing: number }; range: { from: string; to: string } | null };
 
 function StatsCard() {
@@ -125,7 +125,7 @@ export function Account({ user, onSignedOut }: { user: UserInfo; onSignedOut: ()
     <>
       <PageHead title="我的" sub="账号、设备与数据" />
 
-      <section className="card profile" aria-labelledby="me-name">
+      <section className="card" aria-labelledby="me-name">
         <div className="profile-head">
           <span className="avatar" aria-hidden>{user.username.slice(0, 1).toUpperCase()}</span>
           <div>

@@ -7,10 +7,10 @@ import { navigate } from '../router.js';
 import { PlacePicker } from '../components/PlacePicker.js';
 import type { FoodLocation } from '../api.js';
 
-export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; link: string; note: string; tags: string[]; budget: number | null; photos: string[] };
+type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; link: string; note: string; tags: string[]; budget: number | null; photos: string[] };
 type Overview = { restaurant: Restaurant; dishes: Dish[]; meals: Meal[]; opinions: Opinion[]; people: Person[] };
 
-export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
+function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
   const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', link: '', note: '', tags: [], budget: null, photos: [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -218,7 +218,7 @@ export function RestaurantPage({ id }: { id: string }) {
         <div className="card-head"><h2 className="card-title" id="dish-title">菜品</h2><Button variant="soft" onClick={() => setPanel(panel === 'dish' ? '' : 'dish')}>添加菜品</Button></div>
         {panel === 'dish' && <DishForm restaurantId={r.id} groups={tagGroups} onDone={() => done('已添加菜品')} onCancel={() => setPanel('')} />}
         {dishes.length ? (
-          <div className="dish-list">
+          <div>
             {dishes.map(d => {
               if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} onDone={() => done('已保存菜品')} onCancel={() => setPanel('')} />;
               const ops = latestByPerson(dishOps(d.id));
