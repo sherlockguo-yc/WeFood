@@ -124,7 +124,7 @@ export function RestaurantPage({ id }: { id: string }) {
   const { restaurant: r, dishes, meals, opinions, people } = ov.data;
   if (!version.current || version.current < r.version) version.current = r.version;
   const tagGroups = groups.data ?? [];
-  const personIndex = new Map(people.map((p, i) => [p.id, p.name === '我' ? -1 : i]));
+  const personIndex = new Map([...people].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((p, i) => [p.id, i]));
   const pname = (pid: string) => people.find(p => p.id === pid)?.name ?? '某人';
   const dname = (did?: string) => dishes.find(d => d.id === did)?.name ?? '已删除的菜';
   const latestByPerson = (list: Opinion[]) => {

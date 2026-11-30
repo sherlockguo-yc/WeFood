@@ -37,7 +37,10 @@ const recommended = (o: Rec) => o.feeling === 'like' || o.feeling === 'good' || 
 
 function buildSnapshot(db: FoodDB, owner: string, sel: Selection): Snapshot {
   const s = createStore(db);
-  const people = new Map(s.all('people', owner).map(p => [p.id, p.name as string]));
+  const orderedPeople = s.allPeople(owner);
+  const people = new Map(orderedPeople.map(p => [p.id, p.name as string]));
+  const personIndex = new Map(orderedPeople.map((p, i) => [p.id, i]));
+  const byPerson = (a: Rec, b: Rec) => (personIndex.get(a.personId as string) ?? 999) - (personIndex.get(b.personId as string) ?? 999);
   const allDishes = s.all('dishes', owner), allOpinions = s.all('opinions', owner);
   const rIds = new Set(sel.restaurants);
   for (const d of sel.dishes ?? []) if (!rIds.has(s.need('dishes', owner, d).restaurantId)) fail(400, 'SHARE_SCOPE', '所选菜品不属于分享的店铺');
@@ -48,7 +51,7 @@ function buildSnapshot(db: FoodDB, owner: string, sel: Selection): Snapshot {
   const pub = (o: Rec): PublicOpinion => ({ person: sel.showPeople ? people.get(o.personId) ?? '' : '', feeling: o.feeling ?? null, again: o.again ?? null, note: o.note ?? '' });
   const restaurants = sel.restaurants.map(rid => {
     const r = s.need('restaurants', owner, rid);
-    const rOps = allOpinions.filter(o => o.restaurantId === rid);
+    const rOps = allOpinions.filter(o => o.restaurantId === rid).sort(byPerson);
     const rDishes = allDishes.filter(d => d.restaurantId === rid);
     const dishes = sel.dishes ? rDishes.filter(d => sel.dishes!.includes(d.id)) : rDishes.filter(d => !d.archived && rOps.some(o => o.dishId === d.id && recommended(o)));
     const ops = sel.opinions ? rOps.filter(o => sel.opinions!.includes(o.id)) : rOps.filter(o => recommended(o) && (!o.dishId || dishes.some(d => d.id === o.dishId)));

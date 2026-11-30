@@ -19,7 +19,8 @@ export function RecordList() {
   const shopName = (id: string) => data.data?.restaurants.find(r => r.id === id)?.name ?? '已删除的店铺';
   const dishName = (id: string) => data.data?.dishes.find(d => d.id === id)?.name ?? '已删除的菜';
   const personName = (id: string) => data.data?.people.find(p => p.id === id)?.name ?? '某人';
-  const attendees = (meal: Meal) => meal.people.map(personName).join('、') || '—';
+  const personIndex = new Map([...(data.data?.people ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((p, i) => [p.id, i]));
+  const attendees = (meal: Meal) => [...meal.people].sort((a, b) => (personIndex.get(a) ?? 999) - (personIndex.get(b) ?? 999)).map(personName).join('、') || '—';
   const dishes = (meal: Meal) => {
     const names = meal.dishes.map(dishName);
     if (!names.length) return '没有记录菜品';

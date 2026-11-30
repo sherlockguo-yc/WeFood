@@ -4,6 +4,7 @@ import { Button, Field, LoadState, Notice, PageHead, useLoad } from '../componen
 
 function PeopleCard() {
   const people = useLoad(() => api<Person[]>('/people?archived=include'), []);
+  const peopleList = [...(people.data ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const [name, setName] = useState('');
   const [edit, setEdit] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
@@ -15,7 +16,7 @@ function PeopleCard() {
       {error && <Notice tone="error">{error}</Notice>}
       {!people.data ? <LoadState error={people.error} onRetry={people.reload} /> : (
         <ul className="plain-list">
-          {people.data.map(p => (
+          {peopleList.map(p => (
             <li key={p.id} className="split">
               <input aria-label={`${p.name}的名字`} value={edit[p.id] ?? p.name} maxLength={60} onChange={e => setEdit({ ...edit, [p.id]: e.target.value })} />
               <div className="row">

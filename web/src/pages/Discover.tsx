@@ -9,6 +9,7 @@ type Result = { restaurant: Restaurant; reasons: string[]; warnings: string[]; m
 export function Discover() {
   const people = useLoad(() => api<Person[]>('/people'), []);
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
+  const peopleList = [...(people.data ?? [])].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const [who, setWho] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [budget, setBudget] = useState('');
@@ -31,10 +32,10 @@ export function Discover() {
     <>
       <PageHead title="今天吃什么" sub="只从你们自己的记忆里找，推荐都有依据" />
       <section className="card filters" aria-label="筛选条件">
-        {(people.data ?? []).length > 0 && (
+        {peopleList.length > 0 && (
           <div className="filter-row" role="group" aria-label="这次和谁">
             <span className="filter-label">这次和谁（按他们的口味排）</span>
-            <div className="chips">{people.data!.map(p => <Chip key={p.id} on={who.includes(p.id)} onClick={() => toggle(who, setWho, p.id)}>{p.name}</Chip>)}</div>
+            <div className="chips">{peopleList.map(p => <Chip key={p.id} on={who.includes(p.id)} onClick={() => toggle(who, setWho, p.id)}>{p.name}</Chip>)}</div>
           </div>
         )}
         {(groups.data ?? []).map(g => g.names.length ? (

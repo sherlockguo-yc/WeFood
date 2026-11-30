@@ -33,7 +33,7 @@ export function insightsRouter(db: FoodDB) {
     const budgetText = str(req.query.budget).trim();
     const budget = budgetText ? Number(budgetText) : null;
     if (budget !== null && (!Number.isFinite(budget) || budget < 0)) fail(400, 'VALIDATION', '预算需要是非负数字');
-    const people = s.all('people', owner);
+    const people = s.allPeople(owner);
     const name = (pid: string) => people.find(p => p.id === pid)?.name ?? '某人';
     const restaurants = s.all('restaurants', owner).filter(r => !r.archived);
     const dishes = s.all('dishes', owner).filter(d => !d.archived);
@@ -121,7 +121,7 @@ export function insightsRouter(db: FoodDB) {
     const shares = (db.prepare('SELECT id,title,created_at createdAt,expires_at expiresAt,revoked FROM shares WHERE owner_id=?').all(owner));
     const payload = {
       format: 'wefood-export', version: 1, exportedAt: new Date().toISOString(), username: req.identity!.username,
-      people: s.all('people', owner), restaurants: s.all('restaurants', owner), dishes: s.all('dishes', owner),
+      people: s.allPeople(owner), restaurants: s.all('restaurants', owner), dishes: s.all('dishes', owner),
       meals: s.all('meals', owner), opinions: s.all('opinions', owner), tags: s.all('tags', owner), shares,
       note: '照片文件不包含在导出中；完整备份请按 README 备份 data 目录。'
     };

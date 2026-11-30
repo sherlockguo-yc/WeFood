@@ -165,4 +165,17 @@ describe('选店与统计', () => {
     expect(names).not.toContain('油重');
     expect(groups.find(g => g.category === '场景')?.names).toEqual(['聚餐', '约会', '快餐', '宵夜', '外卖']);
   });
+  it('人物按创建时间升序返回，店铺聚合数据保持一致', async () => {
+    const { app } = fixture();
+    const a = await owner(app);
+    const me = (await a.agent.get('/api/people')).body.data[0] as { id: string };
+    const gf = (await a.agent.post('/api/people').set(a.headers).send({ name: '女朋友' })).body.data as { id: string };
+    const colleague = (await a.agent.post('/api/people').set(a.headers).send({ name: '同事' })).body.data as { id: string };
+    const expected = [me.id, gf.id, colleague.id];
+    expect(((await a.agent.get('/api/people')).body.data as { id: string }[]).map(p => p.id)).toEqual(expected);
+
+    const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '排序测试店' })).body.data as { id: string };
+    const overview = (await a.agent.get(`/api/restaurants/${r.id}/overview`)).body.data as { people: { id: string }[] };
+    expect(overview.people.map(p => p.id)).toEqual(expected);
+  });
 });

@@ -19,6 +19,8 @@ export function createStore(db: FoodDB) {
   const toRec = (r: Row): Rec => ({ ...JSON.parse(r.data), id: r.id, version: r.version, createdAt: r.created_at, updatedAt: r.updated_at });
   const all = (t: Resource, owner: string): Rec[] =>
     (db.prepare(`SELECT ${COLS} FROM ${t} WHERE owner_id=? ORDER BY updated_at DESC`).all(owner) as Row[]).map(toRec);
+  const allPeople = (owner: string): Rec[] =>
+    (db.prepare(`SELECT ${COLS} FROM people WHERE owner_id=? ORDER BY created_at ASC, rowid ASC`).all(owner) as Row[]).map(toRec);
   const get = (t: Resource, owner: string, id: string): Rec | undefined => {
     const r = db.prepare(`SELECT ${COLS} FROM ${t} WHERE owner_id=? AND id=?`).get(owner, id) as Row | undefined;
     return r ? toRec(r) : undefined;
@@ -39,7 +41,7 @@ export function createStore(db: FoodDB) {
   const photo = (owner: string, id: string) => {
     if (!db.prepare('SELECT id FROM attachments WHERE owner_id=? AND id=?').get(owner, id)) fail(404, 'NOT_FOUND', '照片不存在或无权访问');
   };
-  return { db, all, get, need, insert, update, remove, photo };
+  return { db, all, allPeople, get, need, insert, update, remove, photo };
 }
 export type Store = ReturnType<typeof createStore>;
 
@@ -122,7 +124,7 @@ export function libraryRouter(db: FoodDB) {
         dishes: s.all('dishes', owner).filter(d => d.restaurantId === restaurant.id),
         meals: withOpinions(owner, s.all('meals', owner).filter(m => m.restaurantId === restaurant.id)).sort(byDate),
         opinions: s.all('opinions', owner).filter(o => o.restaurantId === restaurant.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
-        people: s.all('people', owner)
+        people: s.allPeople(owner)
       }
     });
   });
@@ -150,7 +152,7 @@ export function libraryRouter(db: FoodDB) {
     const owner = me(req);
     const q = str(req.query.q).toLowerCase(), tag = str(req.query.tag), restaurantId = str(req.query.restaurantId);
     const includeArchived = req.query.archived === 'include';
-    let rows = s.all(t, owner);
+    let rows = t === 'people' ? s.allPeople(owner) : s.all(t, owner);
     if (!includeArchived) rows = rows.filter(r => !r.archived);
     if (restaurantId) rows = rows.filter(r => r.restaurantId === restaurantId);
     if (tag) rows = rows.filter(r => (r.tags ?? []).includes(tag));
