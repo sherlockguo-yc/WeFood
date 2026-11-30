@@ -20,6 +20,8 @@ const digest = (value: string) => {
   return hash.toString(36);
 };
 
+const byCreatedAt = (a: Person, b: Person) => a.createdAt.localeCompare(b.createdAt);
+
 export function Record({ mealId }: { mealId?: string } = {}) {
   const editing = !!mealId;
   const [shop, setShop] = useState<Restaurant | null>(null);
@@ -111,7 +113,7 @@ export function Record({ mealId }: { mealId?: string } = {}) {
     if (!editing && !address.trim()) { setError('请先填写店铺地址'); return; }
     if (!dishes.length) { setError('至少填写一道菜'); return; }
     const picked = selected ?? [];
-    const raters = (people.data ?? []).filter(p => picked.includes(p.id));
+    const raters = [...(people.data ?? [])].sort(byCreatedAt).filter(p => picked.includes(p.id));
     if (!raters.length) { setError(people.loading ? '正在读取账号资料，请稍候' : '请至少选择一位同行的人'); return; }
     const unrated = dishes.find(d => raters.every(p => !d.ratings[p.id]));
     if (unrated) { setError(`「${unrated.name}」还没有任何人的评价`); return; }
@@ -192,8 +194,9 @@ export function Record({ mealId }: { mealId?: string } = {}) {
     <ShopPicker onPick={selectShop} />
   </>;
 
+  const peopleList = [...(people.data ?? [])].sort(byCreatedAt);
   const picked = selected ?? [];
-  const raters = (people.data ?? []).filter(p => picked.includes(p.id));
+  const raters = peopleList.filter(p => picked.includes(p.id));
   const missingAddress = !editing && !address.trim();
   const missingPeople = raters.length === 0;
   const missingRating = dishes.some(d => raters.every(p => !d.ratings[p.id]));
@@ -221,9 +224,9 @@ export function Record({ mealId }: { mealId?: string } = {}) {
         ? <Notice tone="error" action={<Button variant="soft" onClick={people.reload}>重试</Button>}>{people.error}</Notice>
         : !people.data
           ? <p className="muted small">正在加载人物…</p>
-          : people.data.length
+          : peopleList.length
             ? <>
-              <div className="chips">{people.data.map(p => <Chip key={p.id} on={picked.includes(p.id)} onClick={() => togglePerson(p.id)}>{p.name}</Chip>)}</div>
+              <div className="chips">{peopleList.map(p => <Chip key={p.id} on={picked.includes(p.id)} onClick={() => togglePerson(p.id)}>{p.name}</Chip>)}</div>
               <p className="muted small">每个人分别评价；没吃某道菜的人可以跳过。</p>
             </>
             : <p className="muted small">还没有人物，请先到“我的 → 资料管理”添加。</p>}
