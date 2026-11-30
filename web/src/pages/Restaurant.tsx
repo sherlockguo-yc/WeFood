@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { MapPin, ExternalLink, Archive, Pencil, Trash2 } from 'lucide-react';
 import { ApiError, api, message, newKey, type Dish, type Meal, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
-import { Button, Chip, Field, FeelingPicker, Group, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, feelingText, fmtTime, isNegative, isPositive, useLoad, yuan } from '../components/Ui.js';
+import { Button, Chip, Field, FeelingIcon, FeelingPicker, Group, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, fmtTime, isNegative, isPositive, useLoad, yuan } from '../components/Ui.js';
 import { navigate } from '../router.js';
 
 import { PlacePicker } from '../components/PlacePicker.js';
@@ -134,14 +134,18 @@ export function RestaurantPage({ id }: { id: string }) {
   };
   const dishOps = (did: string) => opinions.filter(o => o.dishId === did);
   const opinionLine = (list: Opinion[]) => {
-    const groups = new Map<string, string[]>();
+    const groups = new Map<string, { feeling: Feeling | null; again: boolean | null; names: string[] }>();
     for (const o of [...list].sort((a, b) => (personIndex.get(a.personId) ?? 999) - (personIndex.get(b.personId) ?? 999))) {
-      const label = feelingText(o.feeling, o.again);
-      const names = groups.get(label) ?? [];
-      names.push(pname(o.personId));
-      groups.set(label, names);
+      const key = `${o.feeling ?? 'none'}|${o.again}`;
+      const existing = groups.get(key);
+      if (existing) existing.names.push(pname(o.personId));
+      else groups.set(key, { feeling: o.feeling, again: o.again, names: [pname(o.personId)] });
     }
-    return [...groups.entries()].map(([label, names]) => `${names.join('、')}：${label}`).join('；');
+    return [...groups.entries()].map(([key, group], index) => <span className="opinion-group" key={key}>
+      {index > 0 && <span className="opinion-sep">·</span>}
+      <span>{group.names.join('、')}</span>
+      <FeelingIcon feeling={group.feeling} again={group.again} />
+    </span>);
   };
   const goodGroups = (() => {
     const groups = new Map<string, { key: string; names: string[]; dishes: string[] }>();
@@ -217,7 +221,7 @@ export function RestaurantPage({ id }: { id: string }) {
       <section className="card" aria-labelledby="feel-title">
         <div className="card-head"><h2 className="card-title" id="feel-title">大家的感受</h2><Button variant="soft" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>补一条评价</Button></div>
         {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} dishes={dishes} onDone={() => done('已保存评价')} onCancel={() => setPanel('')} />}
-        {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong>：{feelingText(o.feeling, o.again)}{o.note && ` — ${o.note}`}</li>)}</ul>
+        {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
           : <p className="muted small">还没有整体评价。</p>}
       </section>
 

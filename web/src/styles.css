@@ -209,6 +209,13 @@ textarea { min-height: 88px; resize: vertical; }
 .feel-again.is-on { background: var(--like-soft); color: var(--like); border-color: var(--like); }
 .feel-never.is-on { background: var(--dislike-soft); color: var(--dislike); border-color: var(--dislike); }
 .rate-who { font-size: 13px; font-weight: 600; color: var(--muted); }
+.feeling-icon { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; margin-left: 4px; }
+.feeling-icon-like, .feeling-icon-good { color: var(--like); }
+.feeling-icon-neutral, .feeling-icon-none { color: var(--muted); }
+.feeling-icon-dislike { color: var(--dislike); }
+.feeling-icon > svg + svg { color: var(--muted); }
+.opinion-group { display: inline-flex; align-items: center; }
+.opinion-sep { margin: 0 4px; color: var(--muted); }
 
 .photos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin: 8px 0; }
 .photo { position: relative; margin: 0; flex: none; }

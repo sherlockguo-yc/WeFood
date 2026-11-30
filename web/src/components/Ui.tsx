@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
-import { Camera, ChevronLeft, Heart, Meh, ThumbsDown, ThumbsUp, X } from 'lucide-react';
+import { Ban, Camera, ChevronLeft, CircleHelp, Frown, Heart, Meh, Repeat2, Smile, X } from 'lucide-react';
 import { api, message, type Feeling, type TagGroup } from '../api.js';
 import { navigate } from '../router.js';
 
@@ -69,11 +69,18 @@ export function LoadState({ error, onRetry }: { error?: string; onRetry: () => v
   return <p className="muted loading">正在加载…</p>;
 }
 
+export const FEELING_ICONS: Record<Feeling, typeof Heart> = {
+  like: Heart,
+  good: Smile,
+  neutral: Meh,
+  dislike: Frown
+};
+
 const FEELINGS: { v: Feeling; label: string; Icon: typeof Heart }[] = [
-  { v: 'like', label: '喜欢', Icon: Heart },
-  { v: 'good', label: '良好', Icon: ThumbsUp },
-  { v: 'neutral', label: '一般', Icon: Meh },
-  { v: 'dislike', label: '不合口味', Icon: ThumbsDown }
+  { v: 'like', label: '喜欢', Icon: FEELING_ICONS.like },
+  { v: 'good', label: '良好', Icon: FEELING_ICONS.good },
+  { v: 'neutral', label: '一般', Icon: FEELING_ICONS.neutral },
+  { v: 'dislike', label: '不合口味', Icon: FEELING_ICONS.dislike }
 ];
 
 export function FeelingPicker({ name, feeling, again, onChange }: { name: string; feeling: Feeling | null; again: boolean | null; onChange: (v: { feeling: Feeling | null; again: boolean | null }) => void }) {
@@ -94,6 +101,16 @@ export function FeelingPicker({ name, feeling, again, onChange }: { name: string
 export const feelingText = (feeling: Feeling | null, again: boolean | null) =>
   [feeling === 'like' ? '喜欢' : feeling === 'good' ? '良好' : feeling === 'neutral' ? '一般' : feeling === 'dislike' ? '不合口味' : '', again === true ? '想再吃' : again === false ? '不再点' : '']
     .filter(Boolean).join(' · ') || '未评价';
+
+export function FeelingIcon({ feeling, again, size = 16 }: { feeling: Feeling | null; again: boolean | null; size?: number }) {
+  const Icon = feeling ? FEELING_ICONS[feeling] : CircleHelp;
+  const label = feelingText(feeling, again);
+  return <span className={`feeling-icon feeling-icon-${feeling ?? 'none'}`} role="img" aria-label={label} title={label}>
+    <Icon size={size} aria-hidden fill={feeling === 'like' ? 'currentColor' : 'none'} />
+    {again === true && <Repeat2 size={Math.max(10, size - 4)} aria-hidden />}
+    {again === false && <Ban size={Math.max(10, size - 4)} aria-hidden />}
+  </span>;
+}
 
 export const isPositive = (o: { feeling: Feeling | null; again: boolean | null }) => o.feeling === 'like' || o.feeling === 'good' || o.again === true;
 export const isNegative = (o: { feeling: Feeling | null; again: boolean | null }) => o.feeling === 'dislike' || o.again === false;
