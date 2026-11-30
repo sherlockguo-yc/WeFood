@@ -255,6 +255,7 @@ textarea { min-height: 88px; resize: vertical; }
 .save-bar .btn { box-shadow: var(--shadow); }
 
 .tag-input { margin-bottom: 14px; }
+.tag-input .scroll-chips { margin-bottom: 0; }
 .tag-group { margin-bottom: 10px; }
 .tag-cat { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 

@@ -4,7 +4,7 @@ import { fail } from './errors.js';
 import { createStore, list, str, type Rec } from './library.js';
 
 export const DEFAULT_TAGS: Record<string, string[]> = {
-  口味: ['清淡', '重口', '辣', '不辣', '酸甜', '油重'],
+  口味: ['清淡', '重口', '辣', '不辣', '酸甜'],
   场景: ['适合聚餐', '约会', '快手简餐', '深夜', '适合外卖']
 };
 

@@ -151,9 +151,9 @@ export function TagInput({ value, onChange, groups, label }: { value: string[]; 
   return (
     <div className="tag-input" role="group" aria-label={label}>
       {groups.map(g => g.names.length ? (
-        <div key={g.category} className="tag-group"><span className="tag-cat">{g.category}</span><div className="chips">{g.names.map(n => <Chip key={n} on={value.includes(n)} onClick={() => toggle(n)}>{n}</Chip>)}</div></div>
+        <div key={g.category} className="tag-group"><span className="tag-cat">{g.category}</span><div className="chips scroll-chips">{g.names.map(n => <Chip key={n} on={value.includes(n)} onClick={() => toggle(n)}>{n}</Chip>)}</div></div>
       ) : null)}
-      {extra.length > 0 && <div className="tag-group"><span className="tag-cat">新增</span><div className="chips">{extra.map(n => <Chip key={n} on onClick={() => toggle(n)}>{n}</Chip>)}</div></div>}
+      {extra.length > 0 && <div className="tag-group"><span className="tag-cat">新增</span><div className="chips scroll-chips">{extra.map(n => <Chip key={n} on onClick={() => toggle(n)}>{n}</Chip>)}</div></div>}
       <div className="inline-add">
         <input aria-label={`${label}：自定义`} placeholder="自定义标签，如：下雨想吃" value={text} maxLength={40}
           onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />

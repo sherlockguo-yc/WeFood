@@ -44,6 +44,7 @@ function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurant
   const [error, setError] = useState('');
   const version = useRef(dish?.version ?? 0);
   const [key] = useState(newKey);
+  const dishGroups = groups.filter(g => g.category === '口味');
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
     try {
@@ -62,8 +63,7 @@ function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurant
     <form className="card inset" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
       <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
-      <Field label="规格/做法（可选）"><input maxLength={100} value={v.variant} onChange={e => setV({ ...v, variant: e.target.value })} placeholder="例如：微辣、大份" /></Field>
-      <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={groups} />
+      <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={dishGroups} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => setV({ ...v, note: e.target.value })} /></Field>
       <PhotoStrip ids={v.photos} onRemove={id => setV({ ...v, photos: v.photos.filter(p => p !== id) })} />
       <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
