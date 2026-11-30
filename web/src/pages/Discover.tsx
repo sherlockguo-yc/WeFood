@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { MapExplorer } from '../components/MapExplorer.js';
 import { api, type Person, type Restaurant, type TagGroup } from '../api.js';
-import { Button, Chip, Empty, Field, Link, LoadState, PageHead, useLoad } from '../components/Ui.js';
+import { Button, Chip, Empty, Link, LoadState, PageHead, useLoad } from '../components/Ui.js';
 
 type Result = { restaurant: Restaurant; reasons: string[]; warnings: string[]; mustOrder: string[]; avoid: string[]; rated: boolean };
 
@@ -44,7 +44,10 @@ export function Discover() {
             <div className="chips">{g.names.map(n => <Chip key={n} on={tags.includes(n)} onClick={() => toggle(tags, setTags, n)}>{n}</Chip>)}</div>
           </div>
         ) : null)}
-        <Field label="人均不超过（元）"><input inputMode="numeric" value={budget} onChange={e => setBudget(e.target.value.replace(/[^\d]/g, ''))} placeholder="不限" /></Field>
+        <div className="filter-row budget-row">
+          <label className="filter-label" htmlFor="discover-budget">人均不超过（元）</label>
+          <input id="discover-budget" inputMode="numeric" value={budget} onChange={e => setBudget(e.target.value.replace(/[^\d]/g, ''))} placeholder="不限" />
+        </div>
         {hasFilter && <Button variant="ghost" onClick={clear}>清空条件</Button>}
       </section>
       <div className="chips view-switch" role="group" aria-label="查看方式">
