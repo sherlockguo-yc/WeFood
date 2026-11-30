@@ -1,9 +1,17 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { api, message, newKey, type Restaurant } from '../api.js';
-import { Button, Notice, useLoad } from './Ui.js';
+import { Button, Field, Notice, useLoad } from './Ui.js';
 import { FoodMap, type MapConfig } from './FoodMap.js';
 import { PlaceSearch, PlaceResults, usePlaces } from './usePlaces.js';
 import type { MapPoint, Place } from '../../../shared/geo.js';
+
+type ManualPoint = { lat: number; lng: number; name: string; address: string };
+
+const digest = (value: string) => {
+  let hash = 7;
+  for (const char of value) hash = (hash * 31 + char.codePointAt(0)!) >>> 0;
+  return hash.toString(36);
+};
 
 export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => void }) {
   const places = usePlaces();
@@ -12,12 +20,17 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(null);
+  const [manual, setManual] = useState<ManualPoint | null>(null);
+  const [reverseBusy, setReverseBusy] = useState(false);
+  const [manualSaving, setManualSaving] = useState(false);
   const [keys] = useState(() => new Map<string, string>());
+  const reverseTicket = useRef(0);
 
   const own = useMemo<MapPoint[]>(() => (shops.data ?? []).flatMap(r => !r.archived && r.location ? [{ id: r.id, ...r.location }] : []), [shops.data]);
-  const unlocated = useMemo(() => (shops.data ?? []).filter(r => !r.archived && !r.location), [shops.data]);
   const candidates = useMemo<MapPoint[]>(() => places.rows.map((p, i) => ({ id: `poi:${i}`, ...p.location })), [places.rows]);
   const searchMode = places.rows.length > 0;
+  const manualPoint = useMemo<MapPoint[] | null>(() => manual ? [{ id: 'manual', lat: manual.lat, lng: manual.lng }] : null, [manual?.lat, manual?.lng]);
+  const points = manualPoint ?? (searchMode ? candidates : own);
 
   async function choosePlace(place: Place) {
     if (busy) return;
@@ -46,15 +59,52 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
     }
   }
 
+  function startManual(point: { lat: number; lng: number }) {
+    const ticket = ++reverseTicket.current;
+    setManual({ ...point, name: '', address: '' });
+    setReverseBusy(true);
+    setError('');
+    void api<{ address: string }>('/maps/reverse', { method: 'POST', json: point })
+      .then(r => {
+        if (reverseTicket.current === ticket) setManual(m => m ? { ...m, address: m.address.trim() ? m.address : r.address } : m);
+      })
+      .catch(e => {
+        if (reverseTicket.current === ticket) setError(`${message(e)}，位置已保留，请手填店铺地址`);
+      })
+      .finally(() => {
+        if (reverseTicket.current === ticket) setReverseBusy(false);
+      });
+  }
+
+  async function createManual() {
+    if (!manual || manualSaving) return;
+    const name = manual.name.trim(), address = manual.address.trim();
+    if (!name) { setError('请填写店铺名'); return; }
+    if (!address) { setError('请填写店铺地址'); return; }
+    setManualSaving(true);
+    setError('');
+    try {
+      const payload = { name, address, location: { lat: manual.lat, lng: manual.lng, crs: 'GCJ-02' as const, source: 'manual' as const } };
+      const restaurant = await api<Restaurant>('/restaurants', { method: 'POST', key: `manual-${digest(JSON.stringify(payload))}`, json: payload });
+      setManualSaving(false);
+      onPick(restaurant);
+    } catch (e) {
+      setError(message(e));
+      setManualSaving(false);
+    }
+  }
+
   function pickOwn(id: string) {
     const restaurant = shops.data?.find(r => r.id === id);
     if (restaurant && !restaurant.archived) onPick(restaurant);
   }
 
   return <>
-    <p className="muted small">点地图上自己的店，或在下面搜索店名；没有坐标的老店在“未标记的店铺”里选。</p>
-    <FoodMap points={searchMode ? candidates : own} variant={searchMode ? 'candidate' : 'private'}
+    <p className="muted small">点地图空白处标记一家地图上没有的店；也可以点自己的店或搜索店名。</p>
+    <FoodMap points={points} variant={searchMode && !manual ? 'candidate' : 'private'}
       onCenter={setMapCenter}
+      onPick={startManual}
+      onPoi={p => { setManual(null); void places.poi(p); }}
       onSelect={id => {
         if (id.startsWith('poi:')) {
           const place = places.rows[Number(id.slice(4))];
@@ -63,21 +113,22 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
         }
         pickOwn(id);
       }} />
-    {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); setError(''); }}>回到我的店铺</Button>}
     {error && <Notice tone="error">{error}</Notice>}
-    {unlocated.length > 0 && <section className="card" aria-label="未标记的店铺">
-      <h3 className="sub-title">未标记的店铺（{unlocated.length}）</h3>
-      <p className="muted small">这些店还没有地图坐标，不会出现在地图上；选中后仍可正常记录。</p>
-      <ul className="plain-list">
-        {unlocated.map(restaurant => <li key={restaurant.id} className="split">
-          <div className="list-main">
-            <h3>{restaurant.name}</h3>
-            <p>{restaurant.address || '没有地址，记录时会要求补充'}</p>
-          </div>
-          <Button variant="soft" onClick={() => onPick(restaurant)}>选这家店</Button>
-        </li>)}
-      </ul>
+    {manual && <section className="card" aria-label="标记这个地点">
+      <div className="split">
+        <h3 className="sub-title">标记这个地点</h3>
+        <Button variant="ghost" onClick={() => setManual(null)}>取消</Button>
+      </div>
+      <p className="muted small">{manual.lat.toFixed(6)}, {manual.lng.toFixed(6)} · GCJ-02</p>
+      <Field label="店铺名（必填）">
+        <input value={manual.name} maxLength={120} onChange={e => setManual(m => m ? { ...m, name: e.target.value } : m)} placeholder="地图上没有这家店，手动填写店名" />
+      </Field>
+      <Field label="店铺地址（必填）" hint={reverseBusy ? '正在解析地址…' : '可手动修改'}>
+        <input value={manual.address} maxLength={300} onChange={e => setManual(m => m ? { ...m, address: e.target.value } : m)} placeholder="例如：广州市天河区体育西路 100 号" />
+      </Field>
+      <Button className="btn-block" disabled={manualSaving || !manual.name.trim() || !manual.address.trim()} onClick={() => void createManual()}>{manualSaving ? '正在保存店铺…' : '用这个地点记录'}</Button>
     </section>}
+    {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); setError(''); }}>回到我的店铺</Button>}
     {config.data
       ? <PlaceSearch places={places} enabled={config.data.searchEnabled} mapCenter={mapCenter} />
       : config.error
