@@ -164,5 +164,6 @@ describe('选店与统计', () => {
     expect(names).toContain('清淡');
     expect(names).not.toContain('不辣');
     expect(names).not.toContain('油重');
+    expect(groups.find(g => g.category === '场景')?.names).toEqual(['聚餐', '约会', '快餐', '宵夜', '外卖']);
   });
 });

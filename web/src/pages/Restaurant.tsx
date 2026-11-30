@@ -31,7 +31,7 @@ function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { 
       <Field label="人均（元，可选）"><input inputMode="numeric" value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
       {sceneNames.length > 0 && <Group label="适合场景">
         <div className="chips scroll-chips">{sceneNames.map(t => <Chip key={t} on={v.tags.includes(t)} onClick={() => toggleTag(t)}>{t}</Chip>)}</div>
-        <span className="field-hint">可多选，用于“吃什么”的场景筛选；例如多人聚餐、约会、深夜（宵夜）。</span>
+        <span className="field-hint">可多选，用于“吃什么”的场景筛选；例如聚餐、约会、宵夜。</span>
       </Group>}
       <TagInput label="其他标签" value={v.tags} onChange={tags => set({ tags })} groups={otherGroups} exclude={sceneNames} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => set({ note: e.target.value })} placeholder="排队情况、停车、适合几个人……" /></Field>

@@ -51,7 +51,7 @@ function TagsCard() {
       <p className="muted small">常用分类已内置；自定义标签：{custom.length ? custom.join('、') : '暂无'}</p>
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       <form className="inline-add" onSubmit={e => { e.preventDefault(); if (name.trim()) void run(async () => { await api('/tags', { method: 'POST', json: { name: name.trim() } }); setName(''); return '已添加标签'; }); }}>
-        <input aria-label="新标签" placeholder="如：深夜救命" value={name} maxLength={40} onChange={e => setName(e.target.value)} />
+        <input aria-label="新标签" placeholder="如：宵夜救命" value={name} maxLength={40} onChange={e => setName(e.target.value)} />
         <Button type="submit" variant="soft" disabled={!name.trim()}>添加</Button>
       </form>
       <details className="merge">
