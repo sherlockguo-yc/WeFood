@@ -156,9 +156,24 @@ export function RestaurantPage({ id }: { id: string }) {
       <FeelingIcon feeling={group.feeling} again={group.again} />
     </span>);
   };
+  const activePeople = people.filter(p => !p.archived);
+  const activePersonIds = new Set(activePeople.map(p => p.id));
+  const dishRank = (dish: Dish) => {
+    const ops = latestByPerson(dishOps(dish.id)).filter(o => activePersonIds.has(o.personId));
+    return {
+      hearts: ops.filter(o => o.feeling === 'like').length,
+      positives: ops.filter(o => isPositive(o) && !isNegative(o)).length,
+      negatives: ops.filter(isNegative).length
+    };
+  };
+  const sortedDishes = [...dishes].sort((a, b) => {
+    if (a.archived !== b.archived) return a.archived ? 1 : -1;
+    const A = dishRank(a), B = dishRank(b);
+    return (B.hearts - A.hearts) || (B.positives - A.positives) || (A.negatives - B.negatives) || a.name.localeCompare(b.name, 'zh-CN');
+  });
   const goodGroups = (() => {
     const groups = new Map<string, { key: string; names: string[]; dishes: string[] }>();
-    for (const d of dishes) {
+    for (const d of sortedDishes) {
       if (d.archived) continue;
       const latest = latestByPerson(dishOps(d.id));
       if (!latest.some(isPositive) || latest.some(isNegative)) continue;
@@ -170,7 +185,7 @@ export function RestaurantPage({ id }: { id: string }) {
     }
     return [...groups.values()].sort((a, b) => b.names.length - a.names.length);
   })();
-  const bad = dishes.filter(d => latestByPerson(dishOps(d.id)).some(isNegative));
+  const bad = sortedDishes.filter(d => latestByPerson(dishOps(d.id)).some(isNegative));
   const shopOps = latestByPerson(opinions.filter(o => !o.dishId));
   const done = (text: string) => { setPanel(''); setNotice(text); setError(''); ov.reload(); groups.reload(); };
 
@@ -237,16 +252,17 @@ export function RestaurantPage({ id }: { id: string }) {
         <div className="card-head"><h2 className="card-title" id="dish-title">菜品评价</h2><Button variant="soft" onClick={() => setPanel(panel === 'dish' ? '' : 'dish')}>添加菜品</Button></div>
         <p className="muted small">点每道菜的“评价”更新每个人对它的感受；菜品旁的铅笔只改菜名和标签。店铺整体请到下方“店铺评价”。</p>
         {panel === 'dish' && <DishForm restaurantId={r.id} groups={tagGroups} onDone={() => done('已添加菜品')} onCancel={() => setPanel('')} />}
-        {dishes.length ? (
+        {sortedDishes.length ? (
           <div>
-            {dishes.map(d => {
+            {sortedDishes.map(d => {
               if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} onDone={() => done('已保存菜品')} onCancel={() => setPanel('')} />;
               const ops = latestByPerson(dishOps(d.id));
+              const bothLike = !d.archived && activePeople.length === 2 && ops.filter(o => activePersonIds.has(o.personId) && o.feeling === 'like').length === 2;
               return (
                 <div key={d.id}>
                   <div className="dish-row">
                     <div className="list-main">
-                      <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}</h3>
+                      <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}</h3>
                       {d.tags.length > 0 && <p className="tags-line">{d.tags.join(' · ')}</p>}
                       {d.origin && <details className="small">
                         <summary>菜名来源 · {(d.origin.evidence ?? [d.origin]).length} 个来源 · 非完整菜单</summary>
