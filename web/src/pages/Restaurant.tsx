@@ -117,11 +117,29 @@ export function RestaurantPage({ id }: { id: string }) {
   const { restaurant: r, dishes, meals, opinions, people } = ov.data;
   if (!version.current || version.current < r.version) version.current = r.version;
   const tagGroups = groups.data ?? [];
+  const personIndex = new Map(people.map((p, i) => [p.id, p.name === '我' ? -1 : i]));
   const pname = (pid: string) => people.find(p => p.id === pid)?.name ?? '某人';
   const dname = (did?: string) => dishes.find(d => d.id === did)?.name ?? '已删除的菜';
-  const latestByPerson = (list: Opinion[]) => { const seen = new Map<string, Opinion>(); for (const o of list) if (!seen.has(o.personId)) seen.set(o.personId, o); return [...seen.values()]; };
+  const latestByPerson = (list: Opinion[]) => {
+    const seen = new Map<string, Opinion>();
+    for (const o of list) if (!seen.has(o.personId)) seen.set(o.personId, o);
+    return [...seen.values()].sort((a, b) => (personIndex.get(a.personId) ?? 999) - (personIndex.get(b.personId) ?? 999));
+  };
   const dishOps = (did: string) => opinions.filter(o => o.dishId === did);
-  const good = dishes.filter(d => !d.archived && latestByPerson(dishOps(d.id)).some(isPositive) && !latestByPerson(dishOps(d.id)).some(isNegative));
+  const goodGroups = (() => {
+    const groups = new Map<string, { key: string; names: string[]; dishes: string[] }>();
+    for (const d of dishes) {
+      if (d.archived) continue;
+      const latest = latestByPerson(dishOps(d.id));
+      if (!latest.some(isPositive) || latest.some(isNegative)) continue;
+      const fans = latest.filter(isPositive);
+      const key = fans.map(o => o.personId).join('|');
+      const existing = groups.get(key);
+      if (existing) existing.dishes.push(d.name);
+      else groups.set(key, { key, names: fans.map(o => pname(o.personId)), dishes: [d.name] });
+    }
+    return [...groups.values()].sort((a, b) => b.names.length - a.names.length);
+  })();
   const bad = dishes.filter(d => latestByPerson(dishOps(d.id)).some(isNegative));
   const shopOps = latestByPerson(opinions.filter(o => !o.dishId));
   const done = (text: string) => { setPanel(''); setNotice(text); setError(''); ov.reload(); groups.reload(); };
@@ -171,8 +189,8 @@ export function RestaurantPage({ id }: { id: string }) {
 
       <section className="section" aria-labelledby="good-title">
         <h2 className="section-title" id="good-title">值得点</h2>
-        {good.length ? <ul className="plain-list">{good.map(d => <li key={d.id}><strong>{d.name}</strong><span className="muted small">{latestByPerson(dishOps(d.id)).filter(isPositive).map(o => pname(o.personId)).join('、')} 推荐</span></li>)}</ul>
-          : <p className="muted small">还没有被评为喜欢或想再吃的菜。</p>}
+        {goodGroups.length ? <ul className="plain-list">{goodGroups.map(g => <li key={g.key}><strong>{g.dishes.join('、')}</strong><span className="muted small">{g.names.join('、')} 推荐</span></li>)}</ul>
+          : <p className="muted small">还没有被评为喜欢、良好或想再吃的菜。</p>}
         {bad.length > 0 && (<>
           <h3 className="sub-title">需要避开</h3>
           <ul className="plain-list avoid-list">{bad.map(d => <li key={d.id}><strong>{d.name}</strong><span className="small">{latestByPerson(dishOps(d.id)).filter(isNegative).map(o => `${pname(o.personId)}：${feelingText(o.feeling, o.again)}`).join('；')}</span></li>)}</ul>
