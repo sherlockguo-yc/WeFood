@@ -179,7 +179,7 @@ textarea { min-height: 88px; resize: vertical; }
 .plain-list li.split { flex-direction: row; }
 .avoid-list strong { color: var(--dislike); }
 .op-list { list-style: none; padding: 0; margin: 6px 0; font-size: 14px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
-.dish-row { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line); }
+.dish-row { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line); }
 .record-dish { display: flex; flex-direction: column; gap: 8px; }
 .record-dish strong { overflow-wrap: anywhere; }
 .dish-people { display: flex; flex-direction: column; gap: 8px; }
@@ -188,7 +188,10 @@ textarea { min-height: 88px; resize: vertical; }
 .dish-person .feeling { flex: 1 1 200px; }
 .dish-row:first-child { border-top: 0; padding-top: 0; }
 .dish-row .row { margin-top: 0; flex-wrap: nowrap; }
-.dish-row .btn { padding: 0 12px; }
+.dish-row .btn { border-color: transparent; }
+.dish-row details { margin-top: 6px; }
+.dish-row details summary { min-height: 32px; font-size: 13px; font-weight: 400; color: var(--muted); }
+@media (hover: hover) { .dish-row .btn:hover { background: var(--paper-deep); } }
 .timeline .card { margin-bottom: 10px; }
 
 .feeling { display: flex; flex-wrap: wrap; gap: 6px; }
