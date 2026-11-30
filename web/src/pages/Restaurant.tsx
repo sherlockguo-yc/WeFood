@@ -163,7 +163,7 @@ export function RestaurantPage({ id }: { id: string }) {
             <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
             {r.archived
               ? <Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button>
-              : <Button variant="ghost" onClick={() => { if (confirm('归档后不会出现在推荐和新记录里，历史仍保留。确定归档？')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
+              : <Button variant="ghost" onClick={() => { if (confirm('归档后不会出现在推荐、新记录和记录列表中；历史保留，可在记录页点“显示已归档记录”找回。确定归档？')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
           </div>
         </section>
       )}

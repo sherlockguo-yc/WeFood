@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import { Plus } from 'lucide-react';
 import { api, type Dish, type Meal, type Person, type Restaurant } from '../api.js';
 import { Button, Empty, Link, LoadState, PageHead, fmtTime, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
 
 export function RecordList() {
+  const [showArchived, setShowArchived] = useState(false);
   const data = useLoad(async () => {
     const [meals, restaurants, dishes, people] = await Promise.all([
       api<Meal[]>('/meals?limit=1000'),
@@ -29,17 +31,28 @@ export function RecordList() {
     const dislike = meal.opinions.filter(o => o.feeling === 'dislike').length;
     return [like ? `好吃 ${like}` : '', neutral ? `一般 ${neutral}` : '', dislike ? `不好吃 ${dislike}` : ''].filter(Boolean).join(' · ') || '还没评价';
   };
+  const allMeals = data.data?.meals ?? [];
+  const archivedShops = new Set((data.data?.restaurants ?? []).filter(r => r.archived).map(r => r.id));
+  const archivedMeals = allMeals.filter(m => archivedShops.has(m.restaurantId));
+  const visibleMeals = showArchived ? allMeals : allMeals.filter(m => !archivedShops.has(m.restaurantId));
 
   return <>
     <PageHead title="记录" sub="吃过的每一顿" action={<Button variant="soft" onClick={() => navigate('/record/new')}><Plus size={18} aria-hidden />新增</Button>} />
+    {data.data && archivedMeals.length > 0 && <div className="row">
+      <Button variant="ghost" onClick={() => setShowArchived(value => !value)}>{showArchived ? '隐藏已归档记录' : `显示已归档记录（${archivedMeals.length}）`}</Button>
+    </div>}
     {!data.data
       ? <LoadState error={data.error} onRetry={data.reload} />
-      : !data.data.meals.length
-        ? <Empty title="还没有记录">点右上角“新增”，记下第一顿。<br /><Button variant="soft" onClick={() => navigate('/record/new')}>记第一顿</Button></Empty>
+      : !visibleMeals.length
+        ? <Empty title={allMeals.length ? '已归档的记录已隐藏' : '还没有记录'}>
+          {allMeals.length
+            ? `有 ${archivedMeals.length} 条记录所属店铺已归档。点上方“显示已归档记录”可以查看并恢复店铺。`
+            : <>点右上角“新增”，记下第一顿。<br /><Button variant="soft" onClick={() => navigate('/record/new')}>记第一顿</Button></>}
+        </Empty>
         : <ol className="list">
-          {data.data.meals.map(meal => <li key={meal.id}>
+          {visibleMeals.map(meal => <li key={meal.id}>
             <Link to={`/restaurants/${meal.restaurantId}?from=record`} className="card result">
-              <h2>{shopName(meal.restaurantId)}</h2>
+              <h2>{shopName(meal.restaurantId)}{archivedShops.has(meal.restaurantId) && <span className="badge">已归档</span>}</h2>
               <p className="muted small">{fmtTime(meal.date)} · {meal.mode === 'takeaway' ? '外卖' : '堂食'} · 和 {attendees(meal)}</p>
               <p className="small">{dishes(meal)}</p>
               <p className="small">{ratings(meal)}</p>
