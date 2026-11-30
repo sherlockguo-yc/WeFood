@@ -2,6 +2,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import { MapPin, ExternalLink, Archive, Pencil, Trash2 } from 'lucide-react';
 import { ApiError, api, message, newKey, type Dish, type Meal, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
 import { Button, Field, FeelingPicker, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, feelingText, fmtTime, isNegative, isPositive, useLoad, yuan } from '../components/Ui.js';
+import { navigate } from '../router.js';
 
 import { PlacePicker } from '../components/PlacePicker.js';
 import type { FoodLocation } from '../api.js';
@@ -223,6 +224,7 @@ export function RestaurantPage({ id }: { id: string }) {
                 <div className="split">
                   <div><strong>{fmtTime(m.date)}</strong> <span className="badge">{m.mode === 'takeaway' ? '外卖' : '堂食'}</span>{m.amount !== null && <span className="muted small"> {yuan(m.amount)}</span>}</div>
                   <div className="row">
+                    <Button variant="ghost" aria-label="编辑这次记录" onClick={() => navigate(`/record/${encodeURIComponent(m.id)}/edit`)}><Pencil size={16} aria-hidden /></Button>
                     <Button variant="ghost" aria-label="删除这次记录" onClick={() => { if (confirm('删除这次就餐记录和其中的评价？')) void act(() => api(`/meals/${m.id}`, { method: 'DELETE' }), '已删除这次记录'); }}><Trash2 size={16} aria-hidden /></Button>
                   </div>
                 </div>

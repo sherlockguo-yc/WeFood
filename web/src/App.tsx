@@ -49,10 +49,12 @@ const TABS = [
 
 function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSignedOut: () => void }) {
   const restaurant = path.match(/^\/restaurants\/([^/]+)$/);
+  const editMeal = path.match(/^\/record\/([^/]+)\/edit$/);
   let page;
   if (path === '/') page = <Discover />;
   else if (path === '/record') page = <RecordList />;
   else if (path === '/record/new') page = <Record />;
+  else if (editMeal) page = <Record mealId={decodeURIComponent(editMeal[1])} />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
   else if (path === '/me/manage') page = <Manage />;
   else if (path === '/me') page = <Account user={user} onSignedOut={onSignedOut} />;
@@ -61,7 +63,7 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
 
   const onRestaurant = path.startsWith('/restaurants');
   const fromRecord = onRestaurant && new URLSearchParams(location.search).get('from') === 'record';
-  const focused = path === '/record/new';
+  const focused = path === '/record/new' || !!editMeal;
   const active = (to: string) => to === '/record'
     ? path.startsWith('/record') || fromRecord
     : to === '/'
