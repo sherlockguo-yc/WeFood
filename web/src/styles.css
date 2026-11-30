@@ -11,6 +11,7 @@
   --accent-soft: #F3E2D4;
   --like: #2F6E43;
   --like-soft: #E1EFE3;
+  --heart: #C8403A;
   --dislike: #9E3328;
   --dislike-soft: #F6E0DC;
   --warn: #7A5000;
@@ -210,7 +211,8 @@ textarea { min-height: 88px; resize: vertical; }
 .feel-never.is-on { background: var(--dislike-soft); color: var(--dislike); border-color: var(--dislike); }
 .rate-who { font-size: 13px; font-weight: 600; color: var(--muted); }
 .feeling-icon { display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; margin-left: 4px; }
-.feeling-icon-like, .feeling-icon-good { color: var(--like); }
+.feeling-icon-like { color: var(--heart); }
+.feeling-icon-good { color: var(--like); }
 .feeling-icon-neutral, .feeling-icon-none { color: var(--muted); }
 .feeling-icon-dislike { color: var(--dislike); }
 .feeling-icon > svg + svg { color: var(--muted); }
