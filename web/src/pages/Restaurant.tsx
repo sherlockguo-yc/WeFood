@@ -110,8 +110,9 @@ export function RestaurantPage({ id }: { id: string }) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const version = useRef(0);
+  const back = new URLSearchParams(location.search).get('from') === 'record' ? '/record' : '/';
 
-  if (!ov.data) return <><PageHead title="店铺" back="/" /><LoadState error={ov.error} onRetry={ov.reload} /></>;
+  if (!ov.data) return <><PageHead title="店铺" back={back} /><LoadState error={ov.error} onRetry={ov.reload} /></>;
   const { restaurant: r, dishes, meals, opinions, people } = ov.data;
   if (!version.current || version.current < r.version) version.current = r.version;
   const tagGroups = groups.data ?? [];
@@ -144,7 +145,7 @@ export function RestaurantPage({ id }: { id: string }) {
 
   return (
     <>
-      <PageHead title={r.name} back="/" sub={<>{r.archived && <span className="badge">已归档</span>} {r.tags.join(' · ')}</>} />
+      <PageHead title={r.name} back={back} sub={<>{r.archived && <span className="badge">已归档</span>} {r.tags.join(' · ')}</>} />
       {notice && <Notice tone="ok">{notice}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
@@ -234,7 +235,7 @@ export function RestaurantPage({ id }: { id: string }) {
           </ol>
         ) : <p className="muted small">还没有就餐记录。</p>}
       </section>
-      <p className="center"><Link to="/" className="muted small">回到首页</Link></p>
+      <p className="center"><Link to={back} className="muted small">{back === '/record' ? '返回记录' : '回到首页'}</Link></p>
     </>
   );
 }

@@ -1,0 +1,50 @@
+import { Plus } from 'lucide-react';
+import { api, type Dish, type Meal, type Person, type Restaurant } from '../api.js';
+import { Button, Empty, Link, LoadState, PageHead, fmtTime, useLoad } from '../components/Ui.js';
+import { navigate } from '../router.js';
+
+export function RecordList() {
+  const data = useLoad(async () => {
+    const [meals, restaurants, dishes, people] = await Promise.all([
+      api<Meal[]>('/meals?limit=1000'),
+      api<Restaurant[]>('/restaurants?archived=include&limit=1000'),
+      api<Dish[]>('/dishes?archived=include&limit=1000'),
+      api<Person[]>('/people?archived=include')
+    ]);
+    return { meals, restaurants, dishes, people };
+  }, []);
+
+  const shopName = (id: string) => data.data?.restaurants.find(r => r.id === id)?.name ?? '已删除的店铺';
+  const dishName = (id: string) => data.data?.dishes.find(d => d.id === id)?.name ?? '已删除的菜';
+  const personName = (id: string) => data.data?.people.find(p => p.id === id)?.name ?? '某人';
+  const attendees = (meal: Meal) => meal.people.map(personName).join('、') || '—';
+  const dishes = (meal: Meal) => {
+    const names = meal.dishes.map(dishName);
+    if (!names.length) return '没有记录菜品';
+    return names.slice(0, 3).join('、') + (names.length > 3 ? ` 等 ${names.length} 道` : '');
+  };
+  const ratings = (meal: Meal) => {
+    const like = meal.opinions.filter(o => o.feeling === 'like').length;
+    const neutral = meal.opinions.filter(o => o.feeling === 'neutral').length;
+    const dislike = meal.opinions.filter(o => o.feeling === 'dislike').length;
+    return [like ? `好吃 ${like}` : '', neutral ? `一般 ${neutral}` : '', dislike ? `不好吃 ${dislike}` : ''].filter(Boolean).join(' · ') || '还没评价';
+  };
+
+  return <>
+    <PageHead title="记录" sub="吃过的每一顿" action={<Button variant="soft" onClick={() => navigate('/record/new')}><Plus size={18} aria-hidden />新增</Button>} />
+    {!data.data
+      ? <LoadState error={data.error} onRetry={data.reload} />
+      : !data.data.meals.length
+        ? <Empty title="还没有记录">点右上角“新增”，记下第一顿。<br /><Button variant="soft" onClick={() => navigate('/record/new')}>记第一顿</Button></Empty>
+        : <ol className="list">
+          {data.data.meals.map(meal => <li key={meal.id}>
+            <Link to={`/restaurants/${meal.restaurantId}?from=record`} className="card result">
+              <h2>{shopName(meal.restaurantId)}</h2>
+              <p className="muted small">{fmtTime(meal.date)} · {meal.mode === 'takeaway' ? '外卖' : '堂食'} · 和 {attendees(meal)}</p>
+              <p className="small">{dishes(meal)}</p>
+              <p className="small">{ratings(meal)}</p>
+            </Link>
+          </li>)}
+        </ol>}
+  </>;
+}

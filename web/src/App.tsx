@@ -8,6 +8,7 @@ import { AuthPage } from './pages/Auth.js';
 import { Discover } from './pages/Discover.js';
 import { RestaurantPage } from './pages/Restaurant.js';
 import { Record } from './pages/Record.js';
+import { RecordList } from './pages/RecordList.js';
 import { Account } from './pages/Account.js';
 import { Shares } from './pages/Shares.js';
 import { PublicShare } from './pages/PublicShare.js';
@@ -49,14 +50,20 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
   const restaurant = path.match(/^\/restaurants\/([^/]+)$/);
   let page;
   if (path === '/') page = <Discover />;
-  else if (path === '/record') page = <Record />;
+  else if (path === '/record') page = <RecordList />;
+  else if (path === '/record/new') page = <Record />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
   else if (path === '/me') page = <Account user={user} onSignedOut={onSignedOut} />;
   else if (path === '/shares') page = <Shares />;
   else page = <Empty title="页面不存在"><Link to="/" className="btn btn-primary">回到首页</Link></Empty>;
 
-  const active = (to: string) => to === '/' ? path === '/' || path.startsWith('/restaurants')
-    : path.startsWith(to) || (to === '/me' && path.startsWith('/shares'));
+  const onRestaurant = path.startsWith('/restaurants');
+  const fromRecord = onRestaurant && new URLSearchParams(location.search).get('from') === 'record';
+  const active = (to: string) => to === '/record'
+    ? path.startsWith('/record') || fromRecord
+    : to === '/'
+      ? path === '/' || (onRestaurant && !fromRecord)
+      : path.startsWith(to) || (to === '/me' && path.startsWith('/shares'));
 
   return (
     <div className="app">

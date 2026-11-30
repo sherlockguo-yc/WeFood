@@ -111,7 +111,7 @@ export function Record() {
         }))
       };
       await api('/meals', { method: 'POST', key: `record-${digest(JSON.stringify(payload))}`, json: payload });
-      navigate(`/restaurants/${current.id}`);
+      navigate('/record', true);
     } catch (e) {
       setError(message(e));
       setBusy(false);
@@ -119,7 +119,7 @@ export function Record() {
   }
 
   if (!shop) return <>
-    <PageHead title="记录" sub="先在地图上选一家店" />
+    <PageHead title="新增记录" back="/record" sub="先在地图上选一家店" />
     <ShopPicker onPick={selectShop} />
   </>;
 
@@ -131,7 +131,7 @@ export function Record() {
   const saveDisabled = busy || missingAddress || !dishes.length || missingPeople || missingRating || people.loading || !!people.error;
 
   return <>
-    <PageHead title="记录" sub="填菜名，选好吃、一般或不好吃" />
+    <PageHead title="新增记录" back="/record" sub="填菜名，选好吃、一般或不好吃" />
 
     <section className="card" aria-label="选中的店铺">
       <div className="split">
