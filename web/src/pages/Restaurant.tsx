@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { MapPin, ExternalLink, Archive, Pencil, Trash2 } from 'lucide-react';
 import { ApiError, api, message, newKey, type Dish, type Meal, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
-import { Button, Field, FeelingPicker, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, feelingText, fmtTime, isNegative, isPositive, useLoad, yuan } from '../components/Ui.js';
+import { Button, Chip, Field, FeelingPicker, Group, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, feelingText, fmtTime, isNegative, isPositive, useLoad, yuan } from '../components/Ui.js';
 import { navigate } from '../router.js';
 
 import { PlacePicker } from '../components/PlacePicker.js';
@@ -15,6 +15,9 @@ function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (patch: Partial<RestaurantInput>) => setV(x => ({ ...x, ...patch }));
+  const sceneNames = groups.find(g => g.category === '场景')?.names ?? [];
+  const otherGroups = groups.filter(g => g.category !== '场景');
+  const toggleTag = (tag: string) => set({ tags: v.tags.includes(tag) ? v.tags.filter(t => t !== tag) : [...v.tags, tag] });
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
     try { await onSubmit(v); } catch (x) { setError(message(x)); } finally { setBusy(false); }
@@ -26,7 +29,11 @@ function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { 
       <PlacePicker address={v.address} location={v.location} keyword={v.name} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
       <Field label="店铺链接（可选）" hint="只保存用于跳转，不会读取链接内容"><input type="url" inputMode="url" maxLength={1500} value={v.link} onChange={e => set({ link: e.target.value })} placeholder="https://" /></Field>
       <Field label="人均（元，可选）"><input inputMode="numeric" value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
-      <TagInput label="店铺标签" value={v.tags} onChange={tags => set({ tags })} groups={groups} />
+      {sceneNames.length > 0 && <Group label="适合场景">
+        <div className="chips scroll-chips">{sceneNames.map(t => <Chip key={t} on={v.tags.includes(t)} onClick={() => toggleTag(t)}>{t}</Chip>)}</div>
+        <span className="field-hint">可多选，用于“吃什么”的场景筛选；例如多人聚餐、约会、深夜（宵夜）。</span>
+      </Group>}
+      <TagInput label="其他标签" value={v.tags} onChange={tags => set({ tags })} groups={otherGroups} exclude={sceneNames} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => set({ note: e.target.value })} placeholder="排队情况、停车、适合几个人……" /></Field>
       <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
       <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />

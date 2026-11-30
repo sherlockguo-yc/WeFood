@@ -142,10 +142,11 @@ export function PhotoInput({ onAdd }: { onAdd: (ids: string[]) => void }) {
   );
 }
 
-export function TagInput({ value, onChange, groups, label }: { value: string[]; onChange: (v: string[]) => void; groups: TagGroup[]; label: string }) {
+export function TagInput({ value, onChange, groups, label, exclude = [] }: { value: string[]; onChange: (v: string[]) => void; groups: TagGroup[]; label: string; exclude?: string[] }) {
   const [text, setText] = useState('');
   const known = new Set(groups.flatMap(g => g.names));
-  const extra = value.filter(v => !known.has(v));
+  const excluded = new Set(exclude);
+  const extra = value.filter(v => !known.has(v) && !excluded.has(v));
   const toggle = (t: string) => onChange(value.includes(t) ? value.filter(x => x !== t) : [...value, t]);
   const add = () => { const t = text.trim(); if (t && !value.includes(t)) onChange([...value, t]); setText(''); };
   return (
