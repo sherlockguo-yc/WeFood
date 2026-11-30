@@ -15,6 +15,7 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
   const [keys] = useState(() => new Map<string, string>());
 
   const own = useMemo<MapPoint[]>(() => (shops.data ?? []).flatMap(r => !r.archived && r.location ? [{ id: r.id, ...r.location }] : []), [shops.data]);
+  const unlocated = useMemo(() => (shops.data ?? []).filter(r => !r.archived && !r.location), [shops.data]);
   const candidates = useMemo<MapPoint[]>(() => places.rows.map((p, i) => ({ id: `poi:${i}`, ...p.location })), [places.rows]);
   const searchMode = places.rows.length > 0;
 
@@ -51,7 +52,7 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
   }
 
   return <>
-    <p className="muted small">点地图上自己的店，或在下面搜索店名。</p>
+    <p className="muted small">点地图上自己的店，或在下面搜索店名；没有坐标的老店在“未标记的店铺”里选。</p>
     <FoodMap points={searchMode ? candidates : own} variant={searchMode ? 'candidate' : 'private'}
       onCenter={setMapCenter}
       onSelect={id => {
@@ -64,6 +65,19 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
       }} />
     {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); setError(''); }}>回到我的店铺</Button>}
     {error && <Notice tone="error">{error}</Notice>}
+    {unlocated.length > 0 && <section className="card" aria-label="未标记的店铺">
+      <h3 className="sub-title">未标记的店铺（{unlocated.length}）</h3>
+      <p className="muted small">这些店还没有地图坐标，不会出现在地图上；选中后仍可正常记录。</p>
+      <ul className="plain-list">
+        {unlocated.map(restaurant => <li key={restaurant.id} className="split">
+          <div className="list-main">
+            <h3>{restaurant.name}</h3>
+            <p>{restaurant.address || '没有地址，记录时会要求补充'}</p>
+          </div>
+          <Button variant="soft" onClick={() => onPick(restaurant)}>选这家店</Button>
+        </li>)}
+      </ul>
+    </section>}
     {config.data
       ? <PlaceSearch places={places} enabled={config.data.searchEnabled} mapCenter={mapCenter} />
       : config.error
