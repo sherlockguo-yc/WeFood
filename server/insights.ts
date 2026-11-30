@@ -29,7 +29,6 @@ export function insightsRouter(db: FoodDB) {
 
   router.get('/discover', (req, res) => {
     const owner = req.identity!.id;
-    const mode = ['dine-in', 'takeaway'].includes(str(req.query.mode)) ? str(req.query.mode) : '';
     const tags = list(req.query.tags), selected = list(req.query.people);
     const budgetText = str(req.query.budget).trim();
     const budget = budgetText ? Number(budgetText) : null;
@@ -44,8 +43,6 @@ export function insightsRouter(db: FoodDB) {
     for (const r of restaurants) {
       const rd = dishes.filter(d => d.restaurantId === r.id), rm = meals.filter(m => m.restaurantId === r.id), ro = opinions.filter(o => o.restaurantId === r.id);
       const reasons: string[] = [], warnings: string[] = [];
-      if (mode && !rm.some(m => m.mode === mode)) continue;
-      if (mode) reasons.push(mode === 'takeaway' ? '点过这家的外卖' : '去店里吃过');
       let matches = true;
       for (const tag of tags) {
         if ((r.tags ?? []).includes(tag)) { reasons.push(`店铺标签「${tag}」`); continue; }
@@ -110,7 +107,6 @@ export function insightsRouter(db: FoodDB) {
       data: {
         totalMeals: meals.length,
         monthly,
-        modes: { dineIn: meals.filter(m => m.mode === 'dine-in').length, takeaway: meals.filter(m => m.mode === 'takeaway').length },
         topRestaurants,
         againDishes: new Set(opinions.filter(o => o.dishId && positive(o)).map(o => o.dishId)).size,
         unratedMeals: meals.filter(m => !mealsWithOpinion.has(m.id)).length,

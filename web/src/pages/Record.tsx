@@ -156,7 +156,6 @@ export function Record({ mealId }: { mealId?: string } = {}) {
         await api(`/meals/${encodeURIComponent(mealId)}`, { method: 'PUT', json: {
           restaurantId: original.restaurantId,
           date: original.date,
-          mode: original.mode,
           amount: original.amount,
           note: original.note,
           people: raters.map(p => p.id),
@@ -170,7 +169,6 @@ export function Record({ mealId }: { mealId?: string } = {}) {
         const payload = {
           restaurantId: current.id,
           date: mealDate.current,
-          mode: 'dine-in' as const,
           people: raters.map(p => p.id),
           dishes: dishIds,
           opinions

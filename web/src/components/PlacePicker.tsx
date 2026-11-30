@@ -20,7 +20,7 @@ export function PlacePicker({ address, location, required = false, keyword = '',
   function cancel() { places.clear(); setOpen(false); }
 
   return <div className="place-picker">
-    <Field label={required ? '店铺地址（堂食必填）' : '店铺地址'} hint="选择正确分店，或手动填写；不要填写私人收货地址">
+    <Field label={required ? '店铺地址（必填）' : '店铺地址'} hint="选择正确分店，或手动填写；不要填写私人收货地址">
       <input required={required} maxLength={300} value={address} placeholder="例如：广州市天河区体育西路 100 号"
         onChange={e => onChange({ address: e.target.value, location: null })} />
     </Field>

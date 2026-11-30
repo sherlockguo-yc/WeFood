@@ -54,7 +54,7 @@ export function RecordList() {
           {visibleMeals.map(meal => <li key={meal.id}>
             <Link to={`/restaurants/${meal.restaurantId}?from=record`} className="card result">
               <h2>{shopName(meal.restaurantId)}{archivedShops.has(meal.restaurantId) && <span className="badge">已归档</span>}</h2>
-              <p className="muted small">{fmtTime(meal.date)} · {meal.mode === 'takeaway' ? '外卖' : '堂食'} · 和 {attendees(meal)}</p>
+              <p className="muted small">{fmtTime(meal.date)} · 和 {attendees(meal)}</p>
               <p className="small">{dishes(meal)}</p>
               <p className="small">{ratings(meal)}</p>
               <p className="result-more">查看店铺详情 <ChevronRight size={14} aria-hidden /></p>

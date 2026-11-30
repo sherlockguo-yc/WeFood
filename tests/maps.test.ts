@@ -20,20 +20,24 @@ async function login(f: ReturnType<typeof fixture>) {
   return { agent, headers: { Origin: 'http://localhost', 'X-CSRF-Token': r.body.data.csrf } };
 }
 const point = { lat: 23.13, lng: 113.32, crs: 'GCJ-02' as const, source: 'manual' as const };
-describe('位置与堂食', () => {
-  it('新堂食需地址，外卖无需地址；旧无地址经历可修改备注', async () => {
+describe('位置与地址', () => {
+  it('新记录需地址；旧无地址记录可修改备注', async () => {
     const f = fixture(); const { agent, headers } = await login(f);
-    const r = (await agent.post('/api/restaurants').set(headers).send({ name: '没位置的老店' })).body.data;
-    const body = { restaurantId: r.id, date: '2026-10-28T12:00:00+08:00', mode: 'dine-in' };
-    expect((await agent.post('/api/meals').set(headers).send(body)).status).toBe(400);
-    expect((await agent.post('/api/meals').set(headers).send({ ...body, mode: 'takeaway' })).status).toBe(201);
-    const now = new Date().toISOString();
-    f.db.prepare('INSERT INTO meals VALUES (?,?,?,?,?,?)').run('oldmeal', (await agent.get('/api/auth/me')).body.data.user.id, 1, now, now, JSON.stringify({ ...body, people: [], dishes: [], photos: [] }));
-    expect((await agent.put('/api/meals/oldmeal').set(headers).send({ note: '补记', version: 1 })).status).toBe(200);
-    const updated = await agent.put(`/api/restaurants/${r.id}`).set(headers).send({ address: '体育西路 100 号', location: point, version: 1 });
+    const date = '2026-10-28T12:00:00+08:00';
+    const noAddress = (await agent.post('/api/restaurants').set(headers).send({ name: '没位置的老店' })).body.data;
+    expect((await agent.post('/api/meals').set(headers).send({ restaurantId: noAddress.id, date })).status).toBe(400);
+
+    const r = (await agent.post('/api/restaurants').set(headers).send({ name: '有地址的店', address: '体育西路 100 号' })).body.data;
+    const created = await agent.post('/api/meals').set(headers).send({ restaurantId: r.id, date });
+    expect(created.status).toBe(201);
+    expect((await agent.put(`/api/restaurants/${r.id}`).set(headers).send({ address: '', version: 1 })).status).toBe(200);
+    expect((await agent.put(`/api/meals/${created.body.data.id}`).set(headers).send({ note: '补记', version: 1 })).status).toBe(200);
+    expect((await agent.post('/api/meals').set(headers).send({ restaurantId: r.id, date })).status).toBe(400);
+
+    const updated = await agent.put(`/api/restaurants/${r.id}`).set(headers).send({ address: '体育西路 100 号', location: point, version: 2 });
     expect(updated.body.data.location).toEqual(point);
-    expect((await agent.post('/api/meals').set(headers).send(body)).status).toBe(201);
-    expect((await agent.put(`/api/restaurants/${r.id}`).set(headers).send({ location: { ...point, lat: 100 }, version: 2 })).status).toBe(400);
+    expect((await agent.post('/api/meals').set(headers).send({ restaurantId: r.id, date })).status).toBe(201);
+    expect((await agent.put(`/api/restaurants/${r.id}`).set(headers).send({ location: { ...point, lat: 100 }, version: 3 })).status).toBe(400);
   });
   it('同账号同腾讯POI重复加入复用，跨账号不共享，同名不同分店不合并', async () => {
     const f = fixture(); const { agent, headers } = await login(f);

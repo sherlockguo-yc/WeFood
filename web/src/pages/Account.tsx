@@ -4,7 +4,7 @@ import { api, message, type UserInfo } from '../api.js';
 import { Button, Field, Link, LoadState, Notice, PageHead, fmtTime, useLoad, yuan } from '../components/Ui.js';
 
 type Session = { id: string; device: string; lastSeen: number; current: boolean };
-type Stats = { totalMeals: number; monthly: { month: string; count: number }[]; modes: { dineIn: number; takeaway: number }; topRestaurants: { id: string; name: string; count: number }[]; againDishes: number; unratedMeals: number; amount: { total: number; withAmount: number; missing: number }; range: { from: string; to: string } | null };
+type Stats = { totalMeals: number; monthly: { month: string; count: number }[]; topRestaurants: { id: string; name: string; count: number }[]; againDishes: number; unratedMeals: number; amount: { total: number; withAmount: number; missing: number }; range: { from: string; to: string } | null };
 
 function StatsCard() {
   const s = useLoad(() => api<Stats>('/stats'), []);
@@ -26,7 +26,6 @@ function StatsCard() {
         <div className="stat-grid">
           <div className="stat"><b>{d.totalMeals}</b><span>已记录的就餐</span></div>
           <div className="stat"><b>{d.againDishes}</b><span>想再吃的菜</span></div>
-          <div className="stat"><b>{d.modes.dineIn} / {d.modes.takeaway}</b><span>堂食 / 外卖</span></div>
           <div className="stat"><b>{d.unratedMeals}</b><span>还没评价的记录</span></div>
         </div>
         <div className="bars" aria-label="近 12 个月就餐次数">

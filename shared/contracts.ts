@@ -41,7 +41,6 @@ export const schemas = {
   meals: z.object({
     restaurantId: z.string().min(1).max(100),
     date: z.string().max(40).refine(v => Number.isFinite(Date.parse(v)), '日期无效'),
-    mode: z.enum(['dine-in', 'takeaway']).default('dine-in'),
     amount: z.number().int().nonnegative().max(100000000).nullable().default(null),
     note: text(4000).default(''),
     people: ids,

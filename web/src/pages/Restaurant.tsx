@@ -269,7 +269,6 @@ export function RestaurantPage({ id }: { id: string }) {
                   <div className="meal-head">
                     <div className="meal-meta">
                       <strong>{fmtTime(m.date)}</strong>
-                      <span className="badge">{m.mode === 'takeaway' ? '外卖' : '堂食'}</span>
                       {m.amount !== null && <span className="muted small">{yuan(m.amount)}</span>}
                     </div>
                     <div className="meal-actions">

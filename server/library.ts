@@ -72,7 +72,7 @@ export function libraryRouter(db: FoodDB) {
     }
     if (t === 'meals') {
       const restaurant = s.need('restaurants', owner, d.restaurantId);
-      if (d.mode === 'dine-in' && !allowLegacyAddress && !restaurant.address?.trim()) fail(400, 'ADDRESS_REQUIRED', '堂食请先补充店铺地址，再保存这次记录');
+      if (!allowLegacyAddress && !restaurant.address?.trim()) fail(400, 'ADDRESS_REQUIRED', '请先补充店铺地址，再保存这次记录');
       for (const p of d.people) s.need('people', owner, p);
       for (const id of d.dishes) if (s.need('dishes', owner, id).restaurantId !== d.restaurantId) fail(400, 'DISH_RESTAURANT', '所选菜品不属于这家店');
       for (const o of d.opinions) {
@@ -205,7 +205,7 @@ export function libraryRouter(db: FoodDB) {
     }
     const merged = schemas[t].parse({ ...base, ...patch });
     const rec = db.transaction(() => {
-      check(t, owner, merged, t === 'meals' && existing.mode === 'dine-in' && existing.restaurantId === (merged as Record<string, unknown>).restaurantId);
+      check(t, owner, merged, t === 'meals' && existing.restaurantId === (merged as Record<string, unknown>).restaurantId);
       if (t === 'restaurants') {
         const location = (merged as Record<string, unknown>).location as { source: string; providerId?: string } | null;
         if (location?.source === 'tencent' && s.all('restaurants', owner).some(r => r.id !== existing.id && r.location?.source === 'tencent' && r.location.providerId === location.providerId)) fail(409, 'POI_EXISTS', '这家地图店铺已在记忆库中，请直接选择已有店铺，不要覆盖原店历史');

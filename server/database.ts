@@ -7,6 +7,7 @@ export function openDatabase(dataDir: string) {
   db.pragma('foreign_keys = ON'); db.pragma('journal_mode = WAL'); db.pragma('busy_timeout = 5000');
   db.exec(readFileSync(new URL('./migrations/001-core.sql', import.meta.url), 'utf8'));
   migrateSceneTags(db);
+  migrateMealMode(db);
   return db;
 }
 export type FoodDB = ReturnType<typeof openDatabase>;
@@ -43,6 +44,19 @@ function migrateSceneTags(db: FoodDB) {
       if (names.has(name)) { db.prepare('DELETE FROM tags WHERE id=?').run(row.id); continue; }
       names.add(name);
       if (name !== data.name) db.prepare('UPDATE tags SET data=? WHERE id=?').run(JSON.stringify({ ...data, name }), row.id);
+    }
+  });
+  run();
+}
+
+function migrateMealMode(db: FoodDB) {
+  const run = db.transaction(() => {
+    const rows = db.prepare('SELECT id, data FROM meals').all() as { id: string; data: string }[];
+    for (const row of rows) {
+      const data = JSON.parse(row.data) as Record<string, unknown>;
+      if (!('mode' in data)) continue;
+      delete data.mode;
+      db.prepare('UPDATE meals SET data=? WHERE id=?').run(JSON.stringify(data), row.id);
     }
   });
   run();

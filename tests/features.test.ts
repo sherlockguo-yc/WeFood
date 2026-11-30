@@ -111,7 +111,7 @@ describe('选店与统计', () => {
     const fish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '鱼片粥', restaurantId: r.id })).body.data;
     const ear = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '凉拌木耳', restaurantId: r.id })).body.data;
     const meal = await a.agent.post('/api/meals').set(a.headers).send({
-      restaurantId: r.id, date: '2026-09-01T12:00:00+08:00', mode: 'dine-in', amount: 12000, people: [me.id, gf.id], dishes: [fish.id, ear.id],
+      restaurantId: r.id, date: '2026-09-01T12:00:00+08:00', amount: 12000, people: [me.id, gf.id], dishes: [fish.id, ear.id],
       opinions: [
         { personId: me.id, dishId: fish.id, feeling: 'like', again: true },
         { personId: gf.id, dishId: fish.id, feeling: 'like', again: true },
@@ -125,7 +125,6 @@ describe('选店与统计', () => {
     expect(found.reasons[0]).toContain('都给过好评');
     expect((await a.agent.get('/api/discover?tags=辣')).body.data.results).toHaveLength(0);
     expect((await a.agent.get('/api/discover?budget=50')).body.data.results).toHaveLength(0);
-    expect((await a.agent.get('/api/discover?mode=takeaway')).body.data.results).toHaveLength(0);
     const bad = await a.agent.post('/api/meals').set(a.headers).send({ restaurantId: r.id, date: '2026-09-02T12:00:00+08:00', people: [me.id], dishes: [], opinions: [{ personId: me.id, dishId: ear.id, feeling: 'like' }] });
     expect(bad.status).toBe(400);
     const stats = (await a.agent.get('/api/stats')).body.data;
@@ -142,7 +141,7 @@ describe('选店与统计', () => {
     const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '茶档', address: '测试路 3 号', tags: ['清淡'] })).body.data;
     const dish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '凤爪', restaurantId: r.id })).body.data;
     const meal = await a.agent.post('/api/meals').set(a.headers).send({
-      restaurantId: r.id, date: '2026-09-03T12:00:00+08:00', mode: 'dine-in', people: [me.id], dishes: [dish.id],
+      restaurantId: r.id, date: '2026-09-03T12:00:00+08:00', people: [me.id], dishes: [dish.id],
       opinions: [{ personId: me.id, dishId: dish.id, feeling: 'good', again: null }]
     });
     expect(meal.status).toBe(201);

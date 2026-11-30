@@ -6,27 +6,23 @@ import { Button, Chip, Empty, Field, Link, LoadState, PageHead, fmtDay, useLoad 
 
 type Result = { restaurant: Restaurant; reasons: string[]; warnings: string[]; mustOrder: string[]; avoid: string[]; lastVisit: string | null; rated: boolean };
 
-const MODES: [string, string][] = [['', '不限'], ['dine-in', '堂食'], ['takeaway', '外卖']];
-
 export function Discover() {
   const people = useLoad(() => api<Person[]>('/people'), []);
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
-  const [mode, setMode] = useState('');
   const [who, setWho] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
   const [budget, setBudget] = useState('');
   const [view, setView] = useState<'list' | 'map'>(() => new URLSearchParams(location.search).get('view') === 'map' ? 'map' : 'list');
   const [mapSelection, setMapSelection] = useState(() => new URLSearchParams(location.search).get('restaurant') ?? '');
   const qs = new URLSearchParams();
-  if (mode) qs.set('mode', mode);
   if (who.length) qs.set('people', who.join(','));
   if (tags.length) qs.set('tags', tags.join(','));
   if (budget.trim()) qs.set('budget', budget.trim());
   const q = qs.toString();
   const res = useLoad(() => api<{ results: Result[]; libraryEmpty: boolean }>(`/discover${q ? `?${q}` : ''}`), [q]);
   const toggle = (list: string[], set: (v: string[]) => void, v: string) => set(list.includes(v) ? list.filter(x => x !== v) : [...list, v]);
-  const hasFilter = !!(mode || who.length || tags.length || budget.trim());
-  const clear = () => { setMode(''); setWho([]); setTags([]); setBudget(''); };
+  const hasFilter = !!(who.length || tags.length || budget.trim());
+  const clear = () => { setWho([]); setTags([]); setBudget(''); };
   const points = useMemo(() => (res.data?.results ?? []).flatMap(r => r.restaurant.location ? [{ id: r.restaurant.id, ...r.restaurant.location }] : []), [res.data]);
   const unlocated = (res.data?.results ?? []).filter(r => !r.restaurant.location);
   const picked = res.data?.results.find(r => r.restaurant.id === mapSelection);
@@ -35,10 +31,6 @@ export function Discover() {
     <>
       <PageHead title="今天吃什么" sub="只从你们自己的记忆里找，推荐都有依据" />
       <section className="card filters" aria-label="筛选条件">
-        <div className="filter-row" role="group" aria-label="就餐方式">
-          <span className="filter-label">方式</span>
-          <div className="chips">{MODES.map(([v, l]) => <Chip key={l} on={mode === v} onClick={() => setMode(v)}>{l}</Chip>)}</div>
-        </div>
         {(people.data ?? []).length > 0 && (
           <div className="filter-row" role="group" aria-label="这次和谁">
             <span className="filter-label">这次和谁（按他们的口味排）</span>
