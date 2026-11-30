@@ -135,4 +135,24 @@ describe('选店与统计', () => {
     expect(exp.headers['content-disposition']).toContain('attachment');
     expect(JSON.parse(exp.text).restaurants).toHaveLength(1);
   });
+  it('接受“良好”评价，并按正向计入推荐与分享', async () => {
+    const { app } = fixture();
+    const a = await owner(app);
+    const me = (await a.agent.get('/api/people')).body.data[0];
+    const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '茶档', address: '测试路 3 号', tags: ['清淡'] })).body.data;
+    const dish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '凤爪', restaurantId: r.id })).body.data;
+    const meal = await a.agent.post('/api/meals').set(a.headers).send({
+      restaurantId: r.id, date: '2026-09-03T12:00:00+08:00', mode: 'dine-in', people: [me.id], dishes: [dish.id],
+      opinions: [{ personId: me.id, dishId: dish.id, feeling: 'good', again: null }]
+    });
+    expect(meal.status).toBe(201);
+    expect(meal.body.data.opinions[0].feeling).toBe('good');
+    const found = (await a.agent.get(`/api/discover?people=${me.id}`)).body.data.results.find((x: { restaurant: { id: string } }) => x.restaurant.id === r.id);
+    expect(found).toBeTruthy();
+    expect(found.mustOrder).toContain('凤爪');
+    const share = (await a.agent.post('/api/shares').set(a.headers).send({ title: '推荐', restaurants: [r.id], period: { unit: 'day', count: 7 } })).body.data;
+    const pub = await request(app).get(`/api/public/shares/${share.token}`);
+    expect(pub.status).toBe(200);
+    expect(pub.body.data.restaurants[0].dishes[0].opinions[0].feeling).toBe('good');
+  });
 });

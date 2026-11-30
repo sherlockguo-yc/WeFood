@@ -8,8 +8,8 @@ export const DEFAULT_TAGS: Record<string, string[]> = {
   场景: ['适合聚餐', '约会', '快手简餐', '深夜', '适合外卖']
 };
 
-const score = (o: Rec) => (o.feeling === 'like' ? 2 : o.feeling === 'dislike' ? -3 : 0) + (o.again === true ? 2 : o.again === false ? -3 : 0);
-const positive = (o: Rec) => o.feeling === 'like' || o.again === true;
+const score = (o: Rec) => (o.feeling === 'like' ? 2 : o.feeling === 'good' ? 1 : o.feeling === 'dislike' ? -3 : 0) + (o.again === true ? 2 : o.again === false ? -3 : 0);
+const positive = (o: Rec) => o.feeling === 'like' || o.feeling === 'good' || o.again === true;
 const negative = (o: Rec) => o.feeling === 'dislike' || o.again === false;
 const beijingMonth = (iso: string) => new Date(Date.parse(iso) + 8 * 3600_000).toISOString().slice(0, 7);
 

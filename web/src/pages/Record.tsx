@@ -9,6 +9,7 @@ type DraftDish = { key: string; name: string; ratings: Record<string, Feeling> }
 
 const FEELINGS: { value: Feeling; label: string }[] = [
   { value: 'like', label: '好吃' },
+  { value: 'good', label: '良好' },
   { value: 'neutral', label: '一般' },
   { value: 'dislike', label: '不好吃' }
 ];
@@ -131,7 +132,7 @@ export function Record() {
   const saveDisabled = busy || missingAddress || !dishes.length || missingPeople || missingRating || people.loading || !!people.error;
 
   return <>
-    <PageHead title="新增记录" back="/record" sub="填菜名，选好吃、一般或不好吃" />
+    <PageHead title="新增记录" back="/record" sub="填菜名，选好吃、良好、一般或不好吃" />
 
     <section className="card" aria-label="选中的店铺">
       <div className="shop-head">

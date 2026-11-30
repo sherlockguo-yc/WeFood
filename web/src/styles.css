@@ -194,6 +194,7 @@ textarea { min-height: 88px; resize: vertical; }
 .feeling { display: flex; flex-wrap: wrap; gap: 6px; }
 .feel { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #FFF; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }
 .feel-like.is-on { background: var(--like); color: #FFF; border-color: var(--like); }
+.feel-good.is-on { background: var(--like-soft); color: var(--like); border-color: var(--like); }
 .feel-neutral.is-on { background: var(--muted); color: #FFF; border-color: var(--muted); }
 .feel-dislike.is-on { background: var(--dislike); color: #FFF; border-color: var(--dislike); }
 .feel-again.is-on { background: var(--like-soft); color: var(--like); border-color: var(--like); }

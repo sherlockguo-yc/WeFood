@@ -27,9 +27,10 @@ export function RecordList() {
   };
   const ratings = (meal: Meal) => {
     const like = meal.opinions.filter(o => o.feeling === 'like').length;
+    const good = meal.opinions.filter(o => o.feeling === 'good').length;
     const neutral = meal.opinions.filter(o => o.feeling === 'neutral').length;
     const dislike = meal.opinions.filter(o => o.feeling === 'dislike').length;
-    return [like ? `好吃 ${like}` : '', neutral ? `一般 ${neutral}` : '', dislike ? `不好吃 ${dislike}` : ''].filter(Boolean).join(' · ') || '还没评价';
+    return [like ? `好吃 ${like}` : '', good ? `良好 ${good}` : '', neutral ? `一般 ${neutral}` : '', dislike ? `不好吃 ${dislike}` : ''].filter(Boolean).join(' · ') || '还没评价';
   };
   const allMeals = data.data?.meals ?? [];
   const archivedShops = new Set((data.data?.restaurants ?? []).filter(r => r.archived).map(r => r.id));

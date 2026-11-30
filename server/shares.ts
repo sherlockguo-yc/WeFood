@@ -33,7 +33,7 @@ export type Snapshot = {
 
 const statusOf = (r: Pick<ShareRow, 'revoked' | 'expires_at'>) =>
   r.revoked ? 'revoked' : r.expires_at && Date.parse(r.expires_at) <= Date.now() ? 'expired' : 'active';
-const recommended = (o: Rec) => o.feeling === 'like' || o.again === true;
+const recommended = (o: Rec) => o.feeling === 'like' || o.feeling === 'good' || o.again === true;
 
 function buildSnapshot(db: FoodDB, owner: string, sel: Selection): Snapshot {
   const s = createStore(db);

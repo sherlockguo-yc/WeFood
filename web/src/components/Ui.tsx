@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
-import { Camera, ChevronLeft, Heart, Meh, ThumbsDown, X } from 'lucide-react';
+import { Camera, ChevronLeft, Heart, Meh, ThumbsDown, ThumbsUp, X } from 'lucide-react';
 import { api, message, type Feeling, type TagGroup } from '../api.js';
 import { navigate } from '../router.js';
 
@@ -71,6 +71,7 @@ export function LoadState({ error, onRetry }: { error?: string; onRetry: () => v
 
 const FEELINGS: { v: Feeling; label: string; Icon: typeof Heart }[] = [
   { v: 'like', label: '喜欢', Icon: Heart },
+  { v: 'good', label: '良好', Icon: ThumbsUp },
   { v: 'neutral', label: '一般', Icon: Meh },
   { v: 'dislike', label: '不合口味', Icon: ThumbsDown }
 ];
@@ -91,10 +92,10 @@ export function FeelingPicker({ name, feeling, again, onChange }: { name: string
 }
 
 export const feelingText = (feeling: Feeling | null, again: boolean | null) =>
-  [feeling === 'like' ? '喜欢' : feeling === 'neutral' ? '一般' : feeling === 'dislike' ? '不合口味' : '', again === true ? '想再吃' : again === false ? '不再点' : '']
+  [feeling === 'like' ? '喜欢' : feeling === 'good' ? '良好' : feeling === 'neutral' ? '一般' : feeling === 'dislike' ? '不合口味' : '', again === true ? '想再吃' : again === false ? '不再点' : '']
     .filter(Boolean).join(' · ') || '未评价';
 
-export const isPositive = (o: { feeling: Feeling | null; again: boolean | null }) => o.feeling === 'like' || o.again === true;
+export const isPositive = (o: { feeling: Feeling | null; again: boolean | null }) => o.feeling === 'like' || o.feeling === 'good' || o.again === true;
 export const isNegative = (o: { feeling: Feeling | null; again: boolean | null }) => o.feeling === 'dislike' || o.again === false;
 
 export const photoSrc = (id: string) => `/api/photos/${encodeURIComponent(id)}`;

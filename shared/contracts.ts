@@ -10,7 +10,7 @@ const tagList = z.array(text(40).min(1)).max(30).default([]);
 export const opinionSchema = z.object({
   personId: z.string().min(1).max(100),
   dishId: z.string().min(1).max(100).optional(),
-  feeling: z.enum(['like', 'neutral', 'dislike']).nullable().default(null),
+  feeling: z.enum(['like', 'good', 'neutral', 'dislike']).nullable().default(null),
   again: z.boolean().nullable().default(null),
   note: text(2000).default('')
 });

@@ -1,7 +1,7 @@
 import type { FoodLocation } from '../../shared/geo.js';
 import type { DishOrigin } from '../../shared/dishReferences.js';
 export type { FoodLocation } from '../../shared/geo.js';
-export type Feeling = 'like' | 'neutral' | 'dislike';
+export type Feeling = 'like' | 'good' | 'neutral' | 'dislike';
 export type Base = { id: string; version: number; createdAt: string; updatedAt: string };
 export type UserInfo = { id: string; username: string; role: string };
 export type Person = Base & { name: string; archived?: boolean };
