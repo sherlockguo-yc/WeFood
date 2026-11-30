@@ -247,6 +247,33 @@ details { border-top: 1px solid var(--line); margin-top: 12px; }
 details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .merge { border-top: 0; }
 
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.card-head .card-title { margin-bottom: 0; }
+.profile-head { display: flex; align-items: center; gap: 12px; }
+.profile-head > div { min-width: 0; }
+.profile-head h2 { font-size: 22px; overflow-wrap: anywhere; }
+.profile-head p { margin: 2px 0 0; }
+.avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; background: var(--accent-soft); color: var(--accent); font-family: var(--font-display); font-size: 22px; font-weight: 700; }
+.quick-list { margin-top: 14px; border-top: 1px solid var(--line); }
+.quick-link { display: flex; align-items: center; gap: 10px; min-height: 48px; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--line); }
+.quick-link:last-child { border-bottom: 0; }
+.quick-link > svg:first-child { color: var(--accent); flex: none; }
+.quick-link .chev { margin-left: auto; color: var(--muted); flex: none; }
+@media (hover: hover) { .quick-link:hover { color: var(--accent); } }
+
+.settings { list-style: none; margin: 0; padding: 0; }
+.settings > li + li { border-top: 1px solid var(--line); }
+.settings details { border-top: 0; margin-top: 0; }
+.settings summary { display: flex; align-items: center; gap: 10px; min-height: 52px; cursor: pointer; font-weight: 600; list-style: none; }
+.settings summary::-webkit-details-marker { display: none; }
+.settings summary > svg:first-child { color: var(--accent); flex: none; }
+.settings summary .setting-meta { margin-left: auto; color: var(--muted); font-weight: 400; font-size: 13px; }
+.settings summary .chev { color: var(--muted); flex: none; transition: transform .15s ease; }
+.settings details[open] summary .chev { transform: rotate(90deg); }
+.settings-body { padding: 4px 0 14px; }
+@media (hover: hover) { .settings summary:hover { color: var(--accent); } }
+.logout { margin-top: 16px; }
+
 .auth { max-width: 420px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 48px) 20px 40px; }
 .auth-title { font-size: 32px; margin-bottom: 4px; }
 .site-head {

@@ -157,7 +157,7 @@ export function Record() {
               <div className="chips">{people.data.map(p => <Chip key={p.id} on={picked.includes(p.id)} onClick={() => togglePerson(p.id)}>{p.name}</Chip>)}</div>
               <p className="muted small">每个人分别评价；没吃某道菜的人可以跳过。</p>
             </>
-            : <p className="muted small">还没有人物，请先到“我的 → 口味人物”添加。</p>}
+            : <p className="muted small">还没有人物，请先到“我的 → 资料管理”添加。</p>}
     </section>
 
     <section className="card" aria-labelledby="what">

@@ -10,6 +10,7 @@ import { RestaurantPage } from './pages/Restaurant.js';
 import { Record } from './pages/Record.js';
 import { RecordList } from './pages/RecordList.js';
 import { Account } from './pages/Account.js';
+import { Manage } from './pages/Manage.js';
 import { Shares } from './pages/Shares.js';
 import { PublicShare } from './pages/PublicShare.js';
 
@@ -53,6 +54,7 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
   else if (path === '/record') page = <RecordList />;
   else if (path === '/record/new') page = <Record />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
+  else if (path === '/me/manage') page = <Manage />;
   else if (path === '/me') page = <Account user={user} onSignedOut={onSignedOut} />;
   else if (path === '/shares') page = <Shares />;
   else page = <Empty title="页面不存在"><Link to="/" className="btn btn-primary">回到首页</Link></Empty>;
