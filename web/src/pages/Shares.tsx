@@ -43,7 +43,7 @@ function ShareItem({ s, onChanged }: { s: ShareView; onChanged: (text: string) =
   const input = useRef<HTMLInputElement>(null);
   const run = async (fn: () => Promise<unknown>, ok: string) => { setError(''); try { await fn(); onChanged(ok); } catch (x) { setError(message(x)); } };
   return (
-    <li className="card">
+    <li className="share-row">
       <div className="split"><h3>{s.title}</h3><span className={`badge status-${s.status}`}>{STATUS[s.status]}</span></div>
       <p className="muted small">{s.restaurantCount} 家店 · 创建于 {fmtTime(s.createdAt)} · {s.expiresAt ? `${s.status === 'expired' ? '已于' : '将于'} ${fmtTime(s.expiresAt)} 到期` : '永久'}</p>
       {error && <Notice tone="error">{error}</Notice>}
@@ -121,8 +121,8 @@ export function Shares() {
           <SnapshotView data={preview} photoSrc={photoSrc} />
         </section>
       )}
-      <section className="section" aria-labelledby="share-list">
-        <h2 className="section-title" id="share-list">已创建的分享</h2>
+      <section className="card" aria-labelledby="share-list">
+        <h2 className="card-title" id="share-list">已创建的分享</h2>
         {!shares.data ? <LoadState error={shares.error} onRetry={shares.reload} />
           : !shares.data.length ? <p className="muted small">还没有分享。</p>
           : <ul className="list">{shares.data.map(s => <ShareItem key={s.id} s={s} onChanged={text => { setNotice(text); shares.reload(); }} />)}</ul>}

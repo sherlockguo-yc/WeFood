@@ -135,13 +135,16 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
       <Button className="btn-block" disabled={manualSaving || !manual.name.trim() || !manual.address.trim()} onClick={() => void createManual()}>{manualSaving ? '正在保存店铺…' : '用这个地点记录'}</Button>
     </section>}
     {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); setError(''); }}>回到我的店铺</Button>}
-    {config.data
-      ? <PlaceSearch places={places} enabled={config.data.searchEnabled} initialRegion={defaultRegion} />
-      : config.error
-        ? <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>
-        : <p className="muted small">正在读取地图配置…</p>}
-    {shops.error && <Notice tone="error" action={<Button variant="soft" onClick={shops.reload}>重试加载店铺</Button>}>{shops.error}</Notice>}
-    <PlaceResults places={places} onChoose={place => void choosePlace(place)} disabled={busy} />
+    <section className="card" aria-label="搜索店铺">
+      <h2 className="card-title">搜索店铺</h2>
+      {config.data
+        ? <PlaceSearch places={places} enabled={config.data.searchEnabled} initialRegion={defaultRegion} />
+        : config.error
+          ? <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>
+          : <p className="muted small">正在读取地图配置…</p>}
+      {shops.error && <Notice tone="error" action={<Button variant="soft" onClick={shops.reload}>重试加载店铺</Button>}>{shops.error}</Notice>}
+      <PlaceResults places={places} onChoose={place => void choosePlace(place)} disabled={busy} />
+    </section>
     <p className="muted small">地图只用于选店；搜不到就点地图空白处标点并手填店名。</p>
   </>;
 }

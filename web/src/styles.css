@@ -192,7 +192,12 @@ textarea { min-height: 88px; resize: vertical; }
 .dish-row details { margin-top: 6px; }
 .dish-row details summary { min-height: 32px; font-size: 13px; font-weight: 400; color: var(--muted); }
 @media (hover: hover) { .dish-row .btn:hover { background: var(--paper-deep); } }
-.timeline .card { margin-bottom: 10px; }
+.timeline-item { padding: 12px 0; border-top: 1px solid var(--line); }
+.timeline-item:first-child { border-top: 0; padding-top: 0; }
+.timeline-item .btn { border-color: transparent; }
+@media (hover: hover) { .timeline-item .btn:hover { background: var(--paper-deep); } }
+.share-row { padding: 12px 0; border-top: 1px solid var(--line); }
+.share-row:first-child { border-top: 0; padding-top: 0; }
 
 .feeling { display: flex; flex-wrap: wrap; gap: 6px; }
 .feel { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: #FFF; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; }

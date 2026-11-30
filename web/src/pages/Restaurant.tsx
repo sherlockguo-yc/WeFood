@@ -197,8 +197,8 @@ export function RestaurantPage({ id }: { id: string }) {
         </section>
       )}
 
-      <section className="section" aria-labelledby="good-title">
-        <h2 className="section-title" id="good-title">值得点</h2>
+      <section className="card" aria-labelledby="good-title">
+        <h2 className="card-title" id="good-title">值得点</h2>
         {goodGroups.length ? <ul className="plain-list">{goodGroups.map(g => <li key={g.key}><strong>{g.dishes.join('、')}</strong><span className="muted small">{g.names.join('、')} 推荐</span></li>)}</ul>
           : <p className="muted small">还没有被评为喜欢、良好或想再吃的菜。</p>}
         {bad.length > 0 && (<>
@@ -207,18 +207,18 @@ export function RestaurantPage({ id }: { id: string }) {
         </>)}
       </section>
 
-      <section className="section" aria-labelledby="feel-title">
-        <div className="section-title"><h2 id="feel-title">大家的感受</h2><Button variant="soft" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>补一条评价</Button></div>
+      <section className="card" aria-labelledby="feel-title">
+        <div className="card-head"><h2 className="card-title" id="feel-title">大家的感受</h2><Button variant="soft" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>补一条评价</Button></div>
         {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} dishes={dishes} onDone={() => done('已保存评价')} onCancel={() => setPanel('')} />}
         {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong>：{feelingText(o.feeling, o.again)}{o.note && ` — ${o.note}`}</li>)}</ul>
           : <p className="muted small">还没有整体评价。</p>}
       </section>
 
-      <section className="section" aria-labelledby="dish-title">
-        <div className="section-title"><h2 id="dish-title">菜品</h2><Button variant="soft" onClick={() => setPanel(panel === 'dish' ? '' : 'dish')}>添加菜品</Button></div>
+      <section className="card" aria-labelledby="dish-title">
+        <div className="card-head"><h2 className="card-title" id="dish-title">菜品</h2><Button variant="soft" onClick={() => setPanel(panel === 'dish' ? '' : 'dish')}>添加菜品</Button></div>
         {panel === 'dish' && <DishForm restaurantId={r.id} groups={tagGroups} onDone={() => done('已添加菜品')} onCancel={() => setPanel('')} />}
         {dishes.length ? (
-          <div className="card">
+          <div className="dish-list">
             {dishes.map(d => {
               if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} onDone={() => done('已保存菜品')} onCancel={() => setPanel('')} />;
               const ops = latestByPerson(dishOps(d.id));
@@ -246,12 +246,12 @@ export function RestaurantPage({ id }: { id: string }) {
         ) : <p className="muted small">还没有菜品，记一顿或手动添加。</p>}
       </section>
 
-      <section className="section" aria-labelledby="meal-title">
-        <h2 className="section-title" id="meal-title">就餐记录</h2>
+      <section className="card" aria-labelledby="meal-title">
+        <h2 className="card-title" id="meal-title">就餐记录</h2>
         {meals.length ? (
           <ol className="timeline">
             {meals.map(m => (
-              <li className="card" key={m.id}>
+              <li className="timeline-item" key={m.id}>
                 <div className="split">
                   <div><strong>{fmtTime(m.date)}</strong> <span className="badge">{m.mode === 'takeaway' ? '外卖' : '堂食'}</span>{m.amount !== null && <span className="muted small"> {yuan(m.amount)}</span>}</div>
                   <div className="row">
