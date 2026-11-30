@@ -70,13 +70,13 @@ export function PlaceSearch({ places, enabled, keyword = '', mapCenter }: { plac
   </div>;
 }
 
-export function PlaceResults({ places }: { places: ReturnType<typeof usePlaces> }) {
+export function PlaceResults({ places, onChoose, disabled = false }: { places: ReturnType<typeof usePlaces>; onChoose?: (place: Place) => void; disabled?: boolean }) {
   return <>
     {places.rows.length > 0 && <ul className="list poi-list" aria-label="地图候选店铺">{places.rows.map((p, i) => <li key={`${p.location.providerId}-${i}`}>
       <div><strong>{p.name}</strong><p className="small">{p.address || '地址缺失，请补充'}</p><p className="muted small">{p.category}</p></div>
-      <Button variant="soft" onClick={() => places.choose(p)}>选这家</Button>
+      <Button variant="soft" disabled={disabled} onClick={() => onChoose ? onChoose(p) : places.choose(p)}>{onChoose ? '选这家店' : '选这家'}</Button>
     </li>)}</ul>}
     {places.searched && !places.rows.length && !places.busy && <p className="muted small">没有找到，换个区域/关键词，或手动标点。</p>}
-    {places.more && <Button variant="soft" disabled={places.busy} onClick={() => void places.loadMore()}>更多地点</Button>}
+    {places.more && <Button variant="soft" disabled={places.busy || disabled} onClick={() => void places.loadMore()}>更多地点</Button>}
   </>;
 }

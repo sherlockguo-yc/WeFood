@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { UserRound, Utensils } from 'lucide-react';
+import { PenLine, UserRound, Utensils } from 'lucide-react';
 import { api, message, onUnauthorized, setCsrf, type UserInfo } from './api.js';
 import { useLocation } from './router.js';
 import { Button, Empty, Link, Notice } from './components/Ui.js';
@@ -7,6 +7,7 @@ import { BrandLogo } from './components/BrandLogo.js';
 import { AuthPage } from './pages/Auth.js';
 import { Discover } from './pages/Discover.js';
 import { RestaurantPage } from './pages/Restaurant.js';
+import { Record } from './pages/Record.js';
 import { Account } from './pages/Account.js';
 import { Shares } from './pages/Shares.js';
 import { PublicShare } from './pages/PublicShare.js';
@@ -40,6 +41,7 @@ function Private({ path }: { path: string }) {
 
 const TABS = [
   { to: '/', label: '吃什么', Icon: Utensils },
+  { to: '/record', label: '记录', Icon: PenLine },
   { to: '/me', label: '我的', Icon: UserRound }
 ];
 
@@ -47,6 +49,7 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
   const restaurant = path.match(/^\/restaurants\/([^/]+)$/);
   let page;
   if (path === '/') page = <Discover />;
+  else if (path === '/record') page = <Record />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
   else if (path === '/me') page = <Account user={user} onSignedOut={onSignedOut} />;
   else if (path === '/shares') page = <Shares />;
