@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
 import { api, type Dish, type Meal, type Person, type Restaurant } from '../api.js';
 import { Button, Empty, Link, LoadState, PageHead, fmtTime, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
@@ -57,6 +57,7 @@ export function RecordList() {
               <p className="muted small">{fmtTime(meal.date)} · {meal.mode === 'takeaway' ? '外卖' : '堂食'} · 和 {attendees(meal)}</p>
               <p className="small">{dishes(meal)}</p>
               <p className="small">{ratings(meal)}</p>
+              <p className="result-more">查看店铺详情 <ChevronRight size={14} aria-hidden /></p>
             </Link>
           </li>)}
         </ol>}

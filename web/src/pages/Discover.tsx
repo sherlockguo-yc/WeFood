@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { MapExplorer } from '../components/MapExplorer.js';
 import { api, type Person, type Restaurant, type TagGroup } from '../api.js';
 import { Button, Chip, Empty, Field, Link, LoadState, PageHead, fmtDay, useLoad } from '../components/Ui.js';
@@ -90,6 +91,7 @@ export function Discover() {
                   {r.avoid.length > 0 && <p className="avoid"><strong>注意</strong>{r.avoid.join('；')}</p>}
                   {r.warnings.length > 0 && <p className="warn-line">{r.warnings.join('；')}</p>}
                   {r.lastVisit && <p className="muted small">上次：{fmtDay(r.lastVisit)}</p>}
+                  <p className="result-more">查看店铺详情 <ChevronRight size={14} aria-hidden /></p>
                 </Link>
               </li>
             ))}
