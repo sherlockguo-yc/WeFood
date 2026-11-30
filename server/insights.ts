@@ -4,9 +4,10 @@ import { fail } from './errors.js';
 import { createStore, list, str, type Rec } from './library.js';
 
 export const DEFAULT_TAGS: Record<string, string[]> = {
-  口味: ['清淡', '重口', '辣', '不辣', '酸甜'],
+  口味: ['清淡', '重口', '辣', '酸甜'],
   场景: ['适合聚餐', '约会', '快手简餐', '深夜', '适合外卖']
 };
+const RETIRED_TAGS = new Set(['不辣', '油重']);
 
 const score = (o: Rec) => (o.feeling === 'like' ? 2 : o.feeling === 'good' ? 1 : o.feeling === 'dislike' ? -3 : 0) + (o.again === true ? 2 : o.again === false ? -3 : 0);
 const positive = (o: Rec) => o.feeling === 'like' || o.feeling === 'good' || o.again === true;
@@ -21,8 +22,8 @@ export function insightsRouter(db: FoodDB) {
     const owner = req.identity!.id;
     const known = new Set(Object.values(DEFAULT_TAGS).flat());
     const custom = new Set<string>();
-    for (const t of s.all('tags', owner)) if (!known.has(t.name)) custom.add(t.name);
-    for (const r of [...s.all('restaurants', owner), ...s.all('dishes', owner)]) for (const t of (r.tags ?? []) as string[]) if (!known.has(t)) custom.add(t);
+    for (const t of s.all('tags', owner)) if (!known.has(t.name) && !RETIRED_TAGS.has(t.name)) custom.add(t.name);
+    for (const r of [...s.all('restaurants', owner), ...s.all('dishes', owner)]) for (const t of (r.tags ?? []) as string[]) if (!known.has(t) && !RETIRED_TAGS.has(t)) custom.add(t);
     res.json({ data: [...Object.entries(DEFAULT_TAGS).map(([category, names]) => ({ category, names })), { category: '我的标签', names: [...custom].sort((a, b) => a.localeCompare(b, 'zh-CN')) }] });
   });
 

@@ -155,4 +155,14 @@ describe('选店与统计', () => {
     expect(pub.status).toBe(200);
     expect(pub.body.data.restaurants[0].dishes[0].opinions[0].feeling).toBe('good');
   });
+  it('标签选项不展示已废弃的重复项', async () => {
+    const { app } = fixture();
+    const a = await owner(app);
+    await a.agent.post('/api/restaurants').set(a.headers).send({ name: '标签店', tags: ['清淡', '不辣', '油重'] });
+    const groups = (await a.agent.get('/api/tag-options')).body.data as { category: string; names: string[] }[];
+    const names = groups.flatMap(g => g.names);
+    expect(names).toContain('清淡');
+    expect(names).not.toContain('不辣');
+    expect(names).not.toContain('油重');
+  });
 });
