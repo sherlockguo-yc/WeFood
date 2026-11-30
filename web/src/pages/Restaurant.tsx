@@ -79,40 +79,39 @@ function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurant
   );
 }
 
-function OpinionForm({ restaurantId, people, dishes, opinions, initialDishId = '', onDone, onCancel }: { restaurantId: string; people: Person[]; dishes: Dish[]; opinions: Opinion[]; initialDishId?: string; onDone: () => void; onCancel: () => void }) {
+function OpinionForm({ restaurantId, people, opinions, dish, onDone, onCancel }: { restaurantId: string; people: Person[]; opinions: Opinion[]; dish?: Dish; onDone: () => void; onCancel: () => void }) {
+  const targetId = dish?.id ?? '';
   const active = people.filter(p => !p.archived);
   const initialPersonId = active[0]?.id ?? '';
-  const initial = opinions.find(o => o.personId === initialPersonId && (o.dishId ?? '') === initialDishId);
+  const initial = opinions.find(o => o.personId === initialPersonId && (o.dishId ?? '') === targetId);
   const [personId, setPersonId] = useState(initialPersonId);
-  const [dishId, setDishId] = useState(initialDishId);
   const [rating, setRating] = useState<{ feeling: Feeling | null; again: boolean | null }>({ feeling: initial?.feeling ?? null, again: initial?.again ?? null });
   const [note, setNote] = useState(initial?.note ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [key] = useState(newKey);
   const pname = active.find(p => p.id === personId)?.name ?? '';
-  const applyLatest = (pid: string, did: string) => {
-    const latest = opinions.find(o => o.personId === pid && (o.dishId ?? '') === did);
+  const applyLatest = (pid: string) => {
+    const latest = opinions.find(o => o.personId === pid && (o.dishId ?? '') === targetId);
     setRating({ feeling: latest?.feeling ?? null, again: latest?.again ?? null });
     setNote(latest?.note ?? '');
   };
-  const changePerson = (pid: string) => { setPersonId(pid); applyLatest(pid, dishId); };
-  const changeDish = (did: string) => { setDishId(did); applyLatest(personId, did); };
+  const changePerson = (pid: string) => { setPersonId(pid); applyLatest(pid); };
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (rating.feeling === null && rating.again === null && !note.trim()) { setError('请至少选择一种感受或写一句评价'); return; }
     setBusy(true); setError('');
     try {
-      await api('/opinions', { method: 'POST', key, json: { restaurantId, personId, ...(dishId ? { dishId } : {}), ...rating, note: note.trim() } });
+      await api('/opinions', { method: 'POST', key, json: { restaurantId, personId, ...(targetId ? { dishId: targetId } : {}), ...rating, note: note.trim() } });
       onDone();
     } catch (x) { setError(message(x)); } finally { setBusy(false); }
   }
   return (
     <form className="card inset" onSubmit={submit}>
-      <p className="muted small">评价会直接更新这家店的记忆，不分哪一顿。</p>
+      <p className="muted small">{dish ? `只评价「${dish.name}」这道菜，不写店铺整体。` : '只写这家店整体；具体菜品请点菜品旁的“评价”。'}</p>
+      <p className="small">评价对象：{dish ? `菜品「${dish.name}」` : '这家店整体'}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Field label="谁的感受"><select value={personId} onChange={e => changePerson(e.target.value)}>{active.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-      <Field label="评价对象"><select value={dishId} onChange={e => changeDish(e.target.value)}><option value="">整家店</option>{dishes.filter(d => !d.archived).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
       <FeelingPicker name={pname} feeling={rating.feeling} again={rating.again} onChange={setRating} />
       <Field label="一句话（可选）"><input maxLength={2000} value={note} onChange={e => setNote(e.target.value)} /></Field>
       <div className="row form-actions"><Button type="submit" disabled={busy || !personId}>{busy ? '保存中…' : '保存评价'}</Button><Button variant="ghost" onClick={onCancel}>取消</Button></div>
@@ -227,16 +226,9 @@ export function RestaurantPage({ id }: { id: string }) {
         </>)}
       </section>
 
-      <section className="card" aria-labelledby="feel-title">
-        <div className="card-head"><h2 className="card-title" id="feel-title">大家的感受</h2><Button variant="soft" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>整体评价</Button></div>
-        {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} dishes={dishes} opinions={opinions} onDone={() => done('已保存整体评价')} onCancel={() => setPanel('')} />}
-        {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
-          : <p className="muted small">还没有整体评价。</p>}
-      </section>
-
       <section className="card" aria-labelledby="dish-title">
-        <div className="card-head"><h2 className="card-title" id="dish-title">菜品</h2><Button variant="soft" onClick={() => setPanel(panel === 'dish' ? '' : 'dish')}>添加菜品</Button></div>
-        <p className="muted small">点每道菜的“评价”更新每个人对它的感受；菜品旁的铅笔只改菜名和标签。</p>
+        <div className="card-head"><h2 className="card-title" id="dish-title">菜品评价</h2><Button variant="soft" onClick={() => setPanel(panel === 'dish' ? '' : 'dish')}>添加菜品</Button></div>
+        <p className="muted small">点每道菜的“评价”更新每个人对它的感受；菜品旁的铅笔只改菜名和标签。店铺整体请到下方“店铺评价”。</p>
         {panel === 'dish' && <DishForm restaurantId={r.id} groups={tagGroups} onDone={() => done('已添加菜品')} onCancel={() => setPanel('')} />}
         {dishes.length ? (
           <div>
@@ -263,12 +255,19 @@ export function RestaurantPage({ id }: { id: string }) {
                       {!d.archived && <Button variant="ghost" aria-label={`归档 ${d.name}`} onClick={() => { if (confirm(`归档「${d.name}」？历史评价会保留。`)) void act(() => api(`/dishes/${d.id}`, { method: 'DELETE' }), '已归档菜品'); }}><Archive size={16} aria-hidden /></Button>}
                     </div>
                   </div>
-                  {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} dishes={dishes} opinions={opinions} initialDishId={d.id} onDone={() => done(`已保存「${d.name}」的评价`)} onCancel={() => setPanel('')} />}
+                  {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} dish={d} onDone={() => done(`已保存「${d.name}」的评价`)} onCancel={() => setPanel('')} />}
                 </div>
               );
             })}
           </div>
         ) : <p className="muted small">还没有菜品，先添加一道。</p>}
+      </section>
+
+      <section className="card" aria-labelledby="feel-title">
+        <div className="card-head"><h2 className="card-title" id="feel-title">店铺评价</h2><Button variant="soft" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>写店铺评价</Button></div>
+        {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onCancel={() => setPanel('')} />}
+        {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
+          : <p className="muted small">还没有店铺评价。</p>}
       </section>
 
       <p className="center"><Link to={back} className="muted small">返回店铺</Link></p>
