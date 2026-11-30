@@ -25,16 +25,15 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
   return (
     <form className="card" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
-      <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} placeholder="例如：巷口小馆（体育西店）" /></Field>
+      <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
       <PlacePicker address={v.address} location={v.location} keyword={v.name} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
-      <Field label="店铺链接（可选）" hint="只保存用于跳转，不会读取链接内容"><input type="url" inputMode="url" maxLength={1500} value={v.link} onChange={e => set({ link: e.target.value })} placeholder="https://" /></Field>
+      <Field label="店铺链接（可选）"><input type="url" inputMode="url" maxLength={1500} value={v.link} onChange={e => set({ link: e.target.value })} placeholder="https://" /></Field>
       <Field label="人均（元，可选）"><input inputMode="numeric" value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
       {sceneNames.length > 0 && <Group label="适合场景">
         <div className="chips scroll-chips">{sceneNames.map(t => <Chip key={t} on={v.tags.includes(t)} onClick={() => toggleTag(t)}>{t}</Chip>)}</div>
-        <span className="field-hint">可多选，用于“吃什么”的场景筛选；例如聚餐、约会、宵夜。</span>
       </Group>}
       <TagInput label="其他标签" value={v.tags} onChange={tags => set({ tags })} groups={otherGroups} exclude={sceneNames} />
-      <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => set({ note: e.target.value })} placeholder="排队情况、停车、适合几个人……" /></Field>
+      <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => set({ note: e.target.value })} /></Field>
       <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
       <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
       <div className="row form-actions">
@@ -69,7 +68,6 @@ function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurant
   return (
     <form className="card inset" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
-      {dish && <p className="muted small">这里只改菜品资料；每个人对这道菜的感受，请点菜品旁的“评价”。</p>}
       <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
       <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={dishGroups} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => setV({ ...v, note: e.target.value })} /></Field>
@@ -109,8 +107,6 @@ function OpinionForm({ restaurantId, people, opinions, dish, onDone, onCancel }:
   }
   return (
     <form className="card inset" onSubmit={submit}>
-      <p className="muted small">{dish ? `只评价「${dish.name}」这道菜，不写店铺整体。` : '只写这家店整体；具体菜品请点菜品旁的“评价”。'}</p>
-      <p className="small">评价对象：{dish ? `菜品「${dish.name}」` : '这家店整体'}</p>
       {error && <Notice tone="error">{error}</Notice>}
       <Field label="谁的感受"><select value={personId} onChange={e => changePerson(e.target.value)}>{active.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
       <FeelingPicker name={pname} feeling={rating.feeling} again={rating.again} onChange={setRating} />
@@ -224,7 +220,7 @@ export function RestaurantPage({ id }: { id: string }) {
       ) : (
         <section className="card">
           {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.address}</p>}
-          {r.location ? <p><Link to={`/?view=map&restaurant=${r.id}`}>在地图上查看这家店</Link></p> : <p className="muted small">还未标记地图位置，可通过编辑补充。</p>}
+          {r.location && <p><Link to={`/?view=map&restaurant=${r.id}`}>在地图上查看这家店</Link></p>}
           {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
           {r.link && <p className="meta"><ExternalLink size={16} aria-hidden /><a href={r.link} target="_blank" rel="noopener noreferrer">打开店铺链接</a></p>}
           {r.note && <p className="note">{r.note}</p>}
@@ -233,7 +229,7 @@ export function RestaurantPage({ id }: { id: string }) {
             <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
             {r.archived
               ? <><Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button><Button variant="danger" onClick={destroy}><Trash2 size={16} aria-hidden />彻底删除</Button></>
-              : <Button variant="ghost" onClick={() => { if (confirm('归档后不会出现在推荐和店铺列表中；历史保留。确定归档？')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
+              : <Button variant="ghost" onClick={() => { if (confirm('归档这家店？历史保留。')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
           </div>
         </section>
       )}
@@ -241,7 +237,7 @@ export function RestaurantPage({ id }: { id: string }) {
       <section className="card" aria-labelledby="good-title">
         <h2 className="card-title" id="good-title">值得点</h2>
         {goodGroups.length ? <ul className="plain-list">{goodGroups.map(g => <li key={g.key}><strong>{g.dishes.join('、')}</strong><span className="muted small">{g.names.join('、')} 推荐</span></li>)}</ul>
-          : <p className="muted small">还没有被评为喜欢、良好或想再吃的菜。</p>}
+          : <p className="muted small">还没有值得点的菜。</p>}
         {bad.length > 0 && (<>
           <h3 className="sub-title">需要避开</h3>
           <ul className="plain-list avoid-list">{bad.map(d => <li key={d.id}><strong>{d.name}</strong><span className="small">{opinionLine(latestByPerson(dishOps(d.id)).filter(isNegative))}</span></li>)}</ul>
@@ -250,7 +246,6 @@ export function RestaurantPage({ id }: { id: string }) {
 
       <section className="card" aria-labelledby="dish-title">
         <div className="card-head"><h2 className="card-title" id="dish-title">菜品评价</h2><Button variant="soft" onClick={() => setPanel(panel === 'dish' ? '' : 'dish')}>添加菜品</Button></div>
-        <p className="muted small">点每道菜的“评价”更新每个人对它的感受；菜品旁的铅笔只改菜名和标签。店铺整体请到下方“店铺评价”。</p>
         {panel === 'dish' && <DishForm restaurantId={r.id} groups={tagGroups} onDone={() => done('已添加菜品')} onCancel={() => setPanel('')} />}
         {sortedDishes.length ? (
           <div>
@@ -265,7 +260,7 @@ export function RestaurantPage({ id }: { id: string }) {
                       <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}</h3>
                       {d.tags.length > 0 && <p className="tags-line">{d.tags.join(' · ')}</p>}
                       {d.origin && <details className="small">
-                        <summary>菜名来源 · {(d.origin.evidence ?? [d.origin]).length} 个来源 · 非完整菜单</summary>
+                        <summary>菜名来源 · {(d.origin.evidence ?? [d.origin]).length} 个来源</summary>
                         {(d.origin.evidence ?? [d.origin]).map(origin => <p key={origin.url ?? origin.photoId}><a href={origin.url ?? `/api/photos/${origin.photoId}`} target="_blank" rel="noopener noreferrer">{origin.publisher}</a> · {origin.scope === 'branch' ? origin.restaurantName ?? '分店参考' : '品牌参考'} · {origin.publishedAt ?? '发布日期未知'} · 核查于 {origin.checkedAt}{origin.rawName && ` · 原名：${origin.rawName}`}</p>)}
                       </details>}
                       {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
@@ -283,7 +278,7 @@ export function RestaurantPage({ id }: { id: string }) {
               );
             })}
           </div>
-        ) : <p className="muted small">还没有菜品，先添加一道。</p>}
+        ) : <p className="muted small">还没有菜品。</p>}
       </section>
 
       <section className="card" aria-labelledby="feel-title">

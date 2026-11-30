@@ -38,11 +38,6 @@ export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone
     <div className="auth">
       <BrandLogo size="lg" tagline="私人食记" className="auth-logo" />
       <h1 className="auth-title">{title}</h1>
-      <p className="muted">
-        {kind === 'setup' ? '创建第一个账号。初始化令牌只显示在启动服务的终端里，防止别人抢先注册。'
-          : kind === 'register' ? '你收到了邀请，创建自己的账号后，数据与邀请人互相独立。'
-          : '同一个账号可以在多台手机上同时登录。'}
-      </p>
       <form className="card" onSubmit={submit}>
         {error && <Notice tone="error">{error}</Notice>}
         <Field label="用户名" hint="2-60 个字符，可用中文、字母、数字、下划线">

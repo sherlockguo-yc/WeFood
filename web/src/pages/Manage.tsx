@@ -12,7 +12,6 @@ function PeopleCard() {
   return (
     <section className="card" aria-labelledby="people-title">
       <h2 className="card-title" id="people-title">口味人物</h2>
-      <p className="muted small">共用账号时，用人物区分“我喜欢”和“她不喜欢”。人物不需要注册。</p>
       {error && <Notice tone="error">{error}</Notice>}
       {!people.data ? <LoadState error={people.error} onRetry={people.reload} /> : (
         <ul className="plain-list">
@@ -49,7 +48,7 @@ function TagsCard() {
   return (
     <section className="card" aria-labelledby="tags-title">
       <h2 className="card-title" id="tags-title">标签</h2>
-      <p className="muted small">常用分类已内置；自定义标签：{custom.length ? custom.join('、') : '暂无'}</p>
+      {custom.length > 0 && <p className="muted small">{custom.join('、')}</p>}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       <form className="inline-add" onSubmit={e => { e.preventDefault(); if (name.trim()) void run(async () => { await api('/tags', { method: 'POST', json: { name: name.trim() } }); setName(''); return '已添加标签'; }); }}>
         <input aria-label="新标签" placeholder="如：宵夜救命" value={name} maxLength={40} onChange={e => setName(e.target.value)} />
@@ -67,7 +66,7 @@ function TagsCard() {
 
 export function Manage() {
   return <>
-    <PageHead title="资料管理" back="/me" sub="口味人物与标签" />
+    <PageHead title="资料管理" back="/me" />
     <PeopleCard />
     <TagsCard />
   </>;

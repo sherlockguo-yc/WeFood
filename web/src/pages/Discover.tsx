@@ -30,11 +30,11 @@ export function Discover() {
 
   return (
     <>
-      <PageHead title="今天吃什么" sub="只从你们自己的记忆里找，推荐都有依据" />
+      <PageHead title="今天吃什么" />
       <section className="card filters" aria-label="筛选条件">
         {peopleList.length > 0 && (
           <div className="filter-row" role="group" aria-label="这次和谁">
-            <span className="filter-label">这次和谁（按他们的口味排）</span>
+            <span className="filter-label">这次和谁</span>
             <div className="chips">{peopleList.map(p => <Chip key={p.id} on={who.includes(p.id)} onClick={() => toggle(who, setWho, p.id)}>{p.name}</Chip>)}</div>
           </div>
         )}
@@ -58,7 +58,7 @@ export function Discover() {
       {!res.data ? <LoadState error={res.error} onRetry={res.reload} />
         : view === 'map' ? (
           <section aria-label="地图找店">
-            <p className="muted small">{points.length} 家已标记 · {unlocated.length} 家待标记。点标记查看食记，点数量放大。</p>
+            <p className="muted small">{points.length} 家已标记 · {unlocated.length} 家待标记。</p>
             <MapExplorer points={points} onSelect={setMapSelection} onRefresh={res.reload} />
             {picked && <section className="card map-result" aria-label="选中的店铺">
               <h2>{picked.restaurant.name}</h2><p className="small">{picked.restaurant.address}</p>
@@ -67,14 +67,14 @@ export function Discover() {
               {picked.avoid.length > 0 && <p className="avoid"><strong>注意</strong>{picked.avoid.join('；')}</p>}
               <Link to={`/restaurants/${picked.restaurant.id}`} className="btn btn-soft">查看店铺和点评</Link>
             </section>}
-            {unlocated.length > 0 && <div className="card"><h3>待标记的店铺</h3><p className="muted small">打开店铺编辑，选择地图位置；已有食记不会丢失。</p>
+            {unlocated.length > 0 && <div className="card"><h3>待标记的店铺</h3>
               <ul className="plain-list">{unlocated.map(r => <li key={r.restaurant.id}><Link to={`/restaurants/${r.restaurant.id}`}>{r.restaurant.name}</Link></li>)}</ul>
             </div>}
           </section>
         ) : res.data.libraryEmpty ? (
-          <Empty title="还没有店铺">先添加一家店和菜品，这里会按你们自己的口味推荐。<br /><Link to="/shops" className="btn btn-soft">添加店铺</Link></Empty>
+          <Empty title="还没有店铺"><Link to="/shops" className="btn btn-soft">添加店铺</Link></Empty>
         ) : !res.data.results.length ? (
-          <Empty title="没有符合这些条件的店">条件不会被偷偷放宽，可以减少几个条件再看看。<br /><Button variant="soft" onClick={clear}>清空条件</Button></Empty>
+          <Empty title="没有符合这些条件的店"><Button variant="soft" onClick={clear}>清空条件</Button></Empty>
         ) : (
           <ol className="results" aria-label="推荐结果">
             {res.data.results.map(r => (

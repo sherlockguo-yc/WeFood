@@ -69,7 +69,7 @@ function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () =
                 <ChevronRight className="chev" size={18} aria-hidden />
               </summary>
               <div className="settings-body">
-                <p className="muted small">朋友会得到自己独立的账号和数据；邀请 7 天内有效，只能用一次。</p>
+                <p className="muted small">邀请 7 天内有效，只能用一次。</p>
                 {invite ? <Field label="邀请链接"><input readOnly value={invite} onFocus={e => e.target.select()} /></Field>
                   : <Button variant="soft" onClick={async () => { try { const r = await api<{ token: string }>('/auth/invites', { method: 'POST' }); setInvite(`${location.origin}/join?invite=${r.token}`); } catch (x) { fail(x); } }}>生成邀请链接</Button>}
               </div>
@@ -85,7 +85,7 @@ function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () =
 export function Account({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }) {
   return (
     <>
-      <PageHead title="我的" sub="账号、设备与数据" />
+      <PageHead title="我的" />
 
       <section className="card" aria-labelledby="me-name">
         <div className="profile-head">
@@ -105,7 +105,6 @@ export function Account({ user, onSignedOut }: { user: UserInfo; onSignedOut: ()
 
       <section className="card" aria-labelledby="manage-title">
         <h2 className="card-title" id="manage-title">数据管理</h2>
-        <p className="muted small">口味人物和标签会影响推荐。</p>
         <div className="quick-list">
           <Link to="/me/manage" className="quick-link"><Users size={18} aria-hidden /><span>口味人物与标签</span><ChevronRight className="chev" size={18} aria-hidden /></Link>
         </div>

@@ -31,7 +31,7 @@ export function ShopList() {
 
   return (
     <>
-      <PageHead title="店铺" sub="记住每家店哪些菜好吃、哪些不好吃" action={<Button variant="soft" onClick={() => setAdding(x => !x)}><Plus size={16} aria-hidden />添加店铺</Button>} />
+      <PageHead title="店铺" action={<Button variant="soft" onClick={() => setAdding(x => !x)}><Plus size={16} aria-hidden />添加店铺</Button>} />
       {error && <Notice tone="error">{error}</Notice>}
       {adding && <RestaurantForm groups={groups.data ?? []} submitLabel="添加店铺" onSubmit={create} onCancel={() => setAdding(false)} />}
       {!shops.data ? <LoadState error={shops.error} onRetry={shops.reload} />

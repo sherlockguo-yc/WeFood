@@ -63,9 +63,9 @@ export function PlaceSearch({ places, enabled, keyword = '', initialRegion = '' 
   }, [initialRegion]);
   const submit = () => void places.search({ keyword: text.trim(), region: region.trim() });
   return <div role="group" aria-label="搜索地图店铺">
-    {!enabled && <Notice tone="warn">尚未配置腾讯 WebService Key，无法搜索店铺或解析地址；可以手填地址。</Notice>}
-    <Field label="城市或区域" hint="填城市（如：深圳市）搜全城；填“深圳市南山区”只搜该区">
-      <input value={region} maxLength={80} onChange={e => { seeded.current = true; setRegion(e.target.value); }} placeholder="例如：深圳市、深圳市南山区" />
+    {!enabled && <Notice tone="warn">尚未配置地图搜索，可手填地址。</Notice>}
+    <Field label="城市或区域">
+      <input value={region} maxLength={80} onChange={e => { seeded.current = true; setRegion(e.target.value); }} />
     </Field>
     <div className="inline-add">
       <input aria-label="地图搜索店名" value={text} maxLength={96} onChange={e => setText(e.target.value)} placeholder="输入店铺名"
@@ -73,17 +73,17 @@ export function PlaceSearch({ places, enabled, keyword = '', initialRegion = '' 
       <Button variant="soft" disabled={places.busy || !enabled} onClick={submit}>{places.busy ? '查询中…' : '搜索店铺'}</Button>
     </div>
     {places.error && <Notice tone="error">{places.error}</Notice>}
-    {places.busy && <p className="muted small" role="status">正在查询店铺资料…</p>}
+    {places.busy && <p className="muted small" role="status">查询中…</p>}
   </div>;
 }
 
 export function PlaceResults({ places, onChoose, disabled = false }: { places: ReturnType<typeof usePlaces>; onChoose?: (place: Place) => void; disabled?: boolean }) {
   return <>
     {places.rows.length > 0 && <ul className="list poi-list" aria-label="地图候选店铺">{places.rows.map((p, i) => <li key={`${p.location.providerId}-${i}`}>
-      <div><strong>{p.name}</strong><p className="small">{p.address || '地址缺失，请补充'}</p><p className="muted small">{p.category}</p></div>
+      <div><strong>{p.name}</strong><p className="small">{p.address || '地址缺失'}</p><p className="muted small">{p.category}</p></div>
       <Button variant="soft" disabled={disabled} onClick={() => onChoose ? onChoose(p) : places.choose(p)}>{onChoose ? '选这家店' : '选这家'}</Button>
     </li>)}</ul>}
-    {places.searched && !places.rows.length && !places.busy && <p className="muted small">没有找到，换个城市/区县或关键词再试。</p>}
+    {places.searched && !places.rows.length && !places.busy && <p className="muted small">没有找到。</p>}
     {places.more && <Button variant="soft" disabled={places.busy || disabled} onClick={() => void places.loadMore()}>更多地点</Button>}
   </>;
 }

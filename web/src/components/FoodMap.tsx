@@ -124,13 +124,13 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
 
   return <div className="food-map">
     {!config.data ? <Notice tone={config.error ? 'error' : 'info'}>{config.error ?? '正在读取地图配置…'}{config.error && <Button variant="soft" onClick={config.reload}>重试</Button>}</Notice>
-      : !key ? <Notice tone="warn">尚未配置腾讯地图 JS Key，真实底图不可用。可以先手填店铺地址，之后再补地图标记。</Notice>
+      : !key ? <Notice tone="warn">尚未配置地图 Key，底图不可用；可手填地址。</Notice>
       : <>
-        {!ready && !error && <p className="muted small">加载腾讯真实地图…</p>}
+        {!ready && !error && <p className="muted small">加载地图…</p>}
         {error && <Notice tone="error" action={<Button variant="soft" onClick={() => setTick(x => x + 1)}>重试地图</Button>}>{error}</Notice>}
         <div className="map-canvas" ref={element} aria-label={onPick ? '点击地图选择店铺位置' : '私人店铺地图'} />
         {ready && <div className="row map-tools"><Button variant="soft" onClick={() => fitRef.current()}>显示全部标记</Button><Button variant="ghost" disabled={locating || !config.data.searchEnabled} onClick={() => void near()}>{locating ? '正在定位…' : '我附近'}</Button></div>}
       </>}
-    <p className="muted small">地图来自腾讯。搜索区域和主动授权的定位会发送给地图服务，点评、人物和照片不会发送。{onPick && '点击空白处落点；未选中的地点不会保存。'}</p>
+    <p className="muted small">地图来自腾讯；搜索区域和授权定位会发送给地图服务，点评、人物和照片不会发送。</p>
   </div>;
 }

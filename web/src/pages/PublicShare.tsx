@@ -48,15 +48,14 @@ export function PublicShare({ token }: { token: string }) {
   return (
     <div className="public">
       <BrandLogo tagline="朋友的私人食记" className="public-logo" />
-      {state.error ? <Empty title={state.error}>需要的话，请联系分享者重新发一个链接。</Empty>
+      {state.error ? <Empty title={state.error} />
         : !state.data ? <p className="muted">正在打开分享…</p>
         : (<>
           <header className="public-head">
             <h1>{state.data.title}</h1>
-            <p className="muted small">{state.data.expiresAt ? `有效期至 ${fmtTime(state.data.expiresAt)}（北京时间）` : '长期有效，分享者可以随时撤销'}</p>
+            <p className="muted small">{state.data.expiresAt ? `有效期至 ${fmtTime(state.data.expiresAt)}（北京时间）` : '长期有效'}</p>
           </header>
           <SnapshotView data={state.data} photoSrc={src} />
-          <p className="muted small center">内容是分享时保存的快照，由分享者维护；链接可能被转发。</p>
         </>)}
     </div>
   );

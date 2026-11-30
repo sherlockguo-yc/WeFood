@@ -26,7 +26,7 @@ function PeriodPicker({ value, onChange, label }: { value: Period; onChange: (p:
           <select aria-label="时长单位" value={value.unit === 'forever' ? 'day' : value.unit} onChange={e => onChange({ unit: e.target.value as 'day' | 'month', count: value.count })}><option value="day">天</option><option value="month">个月</option></select>
         </div>
       )}
-      <span className="field-hint">{expires ? `将于 ${fmtTime(expires)}（北京时间）到期` : '永久有效，可以随时撤销'}</span>
+      <span className="field-hint">{expires ? `将于 ${fmtTime(expires)}（北京时间）到期` : '永久有效'}</span>
     </Group>
   );
 }
@@ -86,17 +86,16 @@ export function Shares() {
 
   return (
     <>
-      <PageHead title="分享管理" back="/me" sub="分享的是发布时的快照，私人修改不会自动公开" />
+      <PageHead title="分享管理" back="/me" />
       {notice && <Notice tone="ok">{notice}</Notice>}
       <section className="card" aria-labelledby="new-share">
         <h2 className="card-title" id="new-share">新建分享</h2>
         {error && <Notice tone="error">{error}</Notice>}
-        <Field label="分享标题"><input maxLength={80} value={title} onChange={e => { setTitle(e.target.value); setPreview(null); }} placeholder="例如：周末清淡好店" /></Field>
+        <Field label="分享标题"><input maxLength={80} value={title} onChange={e => { setTitle(e.target.value); setPreview(null); }} /></Field>
         <Group label="选择店铺">
           {!restaurants.data ? <LoadState error={restaurants.error} onRetry={restaurants.reload} />
             : restaurants.data.length === 0 ? <p className="muted small">还没有店铺可以分享。</p>
             : <div className="chips">{restaurants.data.map(r => <Chip key={r.id} on={picked.includes(r.id)} onClick={() => { setPicked(picked.includes(r.id) ? picked.filter(x => x !== r.id) : [...picked, r.id]); setPreview(null); }}>{r.name}</Chip>)}</div>}
-          <span className="field-hint">默认只带上被评为喜欢/想再吃的菜和对应评价，不包含私人备注、金额和就餐记录。</span>
         </Group>
         <label className="check"><input type="checkbox" checked={showPeople} onChange={e => { setShowPeople(e.target.checked); setPreview(null); }} />显示评价人的名字</label>
         <PeriodPicker label="有效期" value={period} onChange={setPeriod} />
@@ -117,7 +116,7 @@ export function Shares() {
       </section>
       {preview && (
         <section className="preview" aria-labelledby="preview-title">
-          <h2 className="section-title" id="preview-title">访客将看到：{preview.title}</h2>
+          <h2 className="section-title" id="preview-title">{preview.title}</h2>
           <SnapshotView data={preview} photoSrc={photoSrc} />
         </section>
       )}
