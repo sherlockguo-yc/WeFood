@@ -45,13 +45,14 @@ function pin(count: number, color: string) {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
-export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, onCenter, variant = 'private' }: { points?: MapPoint[]; center?: { lat: number; lng: number } | null; onSelect?: (id: string) => void; onPick?: (p: { lat: number; lng: number }) => void; onNear?: (p: { lat: number; lng: number }) => void; onPoi?: (p: MapPoi) => void; onCenter?: (p: { lat: number; lng: number }) => void; variant?: 'private' | 'candidate' }) {
+export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, onCenter, variant = 'private', autoLocate = false }: { points?: MapPoint[]; center?: { lat: number; lng: number } | null; onSelect?: (id: string) => void; onPick?: (p: { lat: number; lng: number }) => void; onNear?: (p: { lat: number; lng: number }) => void; onPoi?: (p: MapPoi) => void; onCenter?: (p: { lat: number; lng: number }) => void; variant?: 'private' | 'candidate'; autoLocate?: boolean }) {
   const config = useLoad(() => api<MapConfig>('/maps/config'), []);
   const element = useRef<HTMLDivElement>(null);
   const refs = useRef({ points, onSelect, onPick, onNear, onPoi, onCenter }); refs.current = { points, onSelect, onPick, onNear, onPoi, onCenter };
   const mapRef = useRef<MapInstance | null>(null);
   const drawRef = useRef<() => void>(() => undefined);
   const fitRef = useRef<() => void>(() => undefined);
+  const autoTried = useRef(false);
   const [tick, setTick] = useState(0), [error, setError] = useState(''), [ready, setReady] = useState(false), [locating, setLocating] = useState(false);
   const key = config.data?.jsKey;
 
@@ -105,16 +106,22 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
   useEffect(() => { drawRef.current(); fitRef.current(); }, [points]);
   useEffect(() => { if (center && mapRef.current && window.TMap) { mapRef.current.setCenter(new window.TMap.LatLng(center.lat, center.lng)); mapRef.current.setZoom(15); } }, [center]);
 
-  async function near() {
-    if (!navigator.geolocation) { setError('浏览器不支持定位，请手动浏览地图'); return; }
-    setLocating(true); setError('');
+  async function near(silent = false) {
+    if (!navigator.geolocation) { if (!silent) setError('浏览器不支持定位，请手动浏览地图'); return; }
+    setLocating(true); if (!silent) setError('');
     try {
       const raw = await new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10_000, maximumAge: 60_000 }));
       const pos = await api<{ lat: number; lng: number }>('/maps/translate', { method: 'POST', json: { lat: raw.coords.latitude, lng: raw.coords.longitude } });
       if (mapRef.current && window.TMap) { mapRef.current.setCenter(new window.TMap.LatLng(pos.lat, pos.lng)); mapRef.current.setZoom(15); }
       refs.current.onNear?.(pos);
-    } catch (e) { setError(e && typeof e === 'object' && 'code' in e && typeof e.code === 'number' ? '定位不可用或未获授权，可以手动浏览地图' : message(e)); } finally { setLocating(false); }
+    } catch (e) { if (!silent) setError(e && typeof e === 'object' && 'code' in e && typeof e.code === 'number' ? '定位不可用或未获授权，可以手动浏览地图' : message(e)); } finally { setLocating(false); }
   }
+
+  useEffect(() => {
+    if (!autoLocate || !ready || autoTried.current) return;
+    autoTried.current = true;
+    void near(true);
+  }, [autoLocate, ready]);
 
   return <div className="food-map">
     {!config.data ? <Notice tone={config.error ? 'error' : 'info'}>{config.error ?? '正在读取地图配置…'}{config.error && <Button variant="soft" onClick={config.reload}>重试</Button>}</Notice>

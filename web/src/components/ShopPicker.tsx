@@ -108,7 +108,7 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
 
   return <>
     <p className="muted small">点地图空白处标记一家地图上没有的店；也可以点自己的店或搜索店名。</p>
-    <FoodMap points={points} variant={searchMode && !manual ? 'candidate' : 'private'}
+    <FoodMap points={points} variant={searchMode && !manual ? 'candidate' : 'private'} autoLocate
       onPick={startManual}
       onPoi={p => { setManual(null); void places.poi(p); }}
       onSelect={id => {
