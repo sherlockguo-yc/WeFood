@@ -69,6 +69,7 @@ function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurant
   return (
     <form className="card inset" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
+      {dish && <p className="muted small">这里只改菜品资料；每个人对这道菜的感受，请到下方“就餐记录”点“改评价”。</p>}
       <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
       <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={dishGroups} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => setV({ ...v, note: e.target.value })} /></Field>
@@ -272,7 +273,7 @@ export function RestaurantPage({ id }: { id: string }) {
                       {m.amount !== null && <span className="muted small">{yuan(m.amount)}</span>}
                     </div>
                     <div className="meal-actions">
-                      <Button variant="ghost" aria-label="编辑这次记录" onClick={() => navigate(`/record/${encodeURIComponent(m.id)}/edit`)}><Pencil size={16} aria-hidden /></Button>
+                      <Button variant="soft" onClick={() => navigate(`/record/${encodeURIComponent(m.id)}/edit`)}><Pencil size={16} aria-hidden />改评价</Button>
                       <Button variant="ghost" aria-label="删除这次记录" onClick={() => { if (confirm('删除这次就餐记录和其中的评价？')) void act(() => api(`/meals/${m.id}`, { method: 'DELETE' }), '已删除这次记录'); }}><Trash2 size={16} aria-hidden /></Button>
                     </div>
                   </div>
