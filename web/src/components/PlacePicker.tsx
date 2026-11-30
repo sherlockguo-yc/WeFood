@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { FoodLocation } from '../../../shared/geo.js';
+import { cityFromAddress, type FoodLocation } from '../../../shared/geo.js';
 import { api } from '../api.js';
 import { Button, Field, Notice, useLoad } from './Ui.js';
 import { FoodMap, type MapConfig } from './FoodMap.js';
@@ -10,7 +10,6 @@ export type PlaceValue = { address: string; location: FoodLocation | null; name?
 export function PlacePicker({ address, location, required = false, keyword = '', onChange }: { address: string; location?: FoodLocation | null; required?: boolean; keyword?: string; onChange: (v: PlaceValue) => void }) {
   const [open, setOpen] = useState(false);
   const places = usePlaces();
-  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(location ?? null);
   const config = useLoad(() => open ? api<MapConfig>('/maps/config') : Promise.resolve(null), [open]);
   const { candidate } = places;
   const points = useMemo(() => {
@@ -31,8 +30,8 @@ export function PlacePicker({ address, location, required = false, keyword = '',
     {open && <section className="place-panel" aria-label="店铺位置选择">
       <div className="split"><h3>选择店铺位置</h3><Button variant="ghost" onClick={cancel}>取消选址</Button></div>
       {config.error && <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>}
-      {config.data && <PlaceSearch places={places} enabled={config.data.searchEnabled} keyword={keyword} mapCenter={mapCenter} />}
-      <FoodMap points={points} center={places.center ?? location} variant="candidate" onPick={p => void places.pick(p)} onPoi={p => void places.poi(p)} onCenter={setMapCenter}
+      {config.data && <PlaceSearch places={places} enabled={config.data.searchEnabled} keyword={keyword} initialRegion={cityFromAddress(address)} />}
+      <FoodMap points={points} center={places.center ?? location} variant="candidate" onPick={p => void places.pick(p)} onPoi={p => void places.poi(p)}
         onSelect={id => { const row = places.rows[Number(id)]; if (row) places.choose(row); }} onNear={places.setCenter} />
       {candidate && <section className="card candidate" aria-label="待确认位置">
         <strong>{candidate.name || '手动选中的位置'}</strong>

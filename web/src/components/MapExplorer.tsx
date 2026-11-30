@@ -4,13 +4,12 @@ import { navigate } from '../router.js';
 import { Button, Link, Notice, useLoad } from './Ui.js';
 import { FoodMap, type MapConfig } from './FoodMap.js';
 import { PlaceSearch, PlaceResults, usePlaces } from './usePlaces.js';
-import type { MapPoint } from '../../../shared/geo.js';
+import { cityFromAddress, type MapPoint } from '../../../shared/geo.js';
 
 export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[]; onSelect: (id: string) => void; onRefresh: () => void }) {
   const places = usePlaces();
   const config = useLoad(() => api<MapConfig>('/maps/config'), []);
   const library = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
-  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(null);
   const [saving, setSaving] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [saveKeys] = useState(() => new Map<string, string>());
   const { candidate } = places;
@@ -18,6 +17,14 @@ export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[
   const candidates = useMemo(() => candidate ? [{ id: 'candidate', ...candidate.location }]
     : places.rows.map((p, i) => ({ id: `poi:${i}`, ...p.location })), [candidate, places.rows]);
   const searchMode = !!(candidate || places.rows.length);
+  const defaultRegion = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const restaurant of library.data ?? []) {
+      const city = cityFromAddress(restaurant.address);
+      if (city) counts.set(city, (counts.get(city) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  }, [library.data]);
 
   async function save() {
     if (!candidate || !candidate.address.trim() || !candidate.name.trim()) return;
@@ -36,9 +43,9 @@ export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[
 
   return <>
     {config.error && <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>}
-    {config.data && <PlaceSearch places={places} enabled={config.data.searchEnabled} mapCenter={mapCenter} />}
+    {config.data && <PlaceSearch places={places} enabled={config.data.searchEnabled} initialRegion={defaultRegion} />}
     <p className="muted small">{searchMode ? '蓝色标记是地图候选，不是自己的推荐' : '橙色标记是自己的食记'}。点底图店名查看，或搜索店铺名称。</p>
-    <FoodMap points={searchMode ? candidates : points} center={places.center} variant={searchMode ? 'candidate' : 'private'} onCenter={setMapCenter} onNear={places.setCenter}
+    <FoodMap points={searchMode ? candidates : points} center={places.center} variant={searchMode ? 'candidate' : 'private'} onNear={places.setCenter}
       onPoi={p => { setNotice(''); setError(''); onSelect(''); void places.poi(p); }}
       onSelect={id => { if (searchMode) { const p = places.rows[Number(id.slice(4))]; if (p) places.choose(p); } else onSelect(id); }} />
     {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); library.reload(); onRefresh(); }}>回到自己的店铺</Button>}

@@ -15,6 +15,11 @@ export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number
 export type MapPoint = { id: string; lat: number; lng: number };
 export type PointCluster = { id: string; lat: number; lng: number; members: MapPoint[] };
 
+/** 从中文地址中取城市名，例如“广东省深圳市南山区…”→“深圳市”，“内蒙古自治区呼和浩特市…”→“呼和浩特市”。取不到时返回空串。 */
+export function cityFromAddress(address: string): string {
+  return address.match(/(?:[^省市]{2,10}(?:省|自治区))?([^市]{2,10}市)/)?.[1] ?? '';
+}
+
 export function clusterPoints(points: MapPoint[], zoom: number): PointCluster[] {
   const scale = 256 * 2 ** Math.min(20, Math.max(0, zoom));
   const buckets = new Map<string, MapPoint[]>();

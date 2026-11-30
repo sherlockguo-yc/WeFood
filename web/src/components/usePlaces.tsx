@@ -16,7 +16,7 @@ export function usePlaces() {
   function clear(resetRows = false) { request.current++; setBusy(false); setCandidate(null); setError(''); if (resetRows) { setRows([]); setMore(false); setSearched(false); setCenter(null); } }
 
   async function search(input: SearchInput, nextPage = 1) {
-    if (!input.keyword.trim() || (!input.region?.trim() && !input.center)) { setError('请填写店名和城市/区域，或选择地图中心附近'); return; }
+    if (!input.keyword.trim() || (!input.region?.trim() && !input.center)) { setError('请填写店名和城市/区域'); return; }
     if (nextPage === 1) { lastQuery.current = input; setRows([]); setPage(0); setMore(false); setSearched(false); }
     const ticket = ++request.current; setBusy(true); setError(''); setCandidate(null);
     try {
@@ -53,18 +53,25 @@ export function usePlaces() {
   return { rows, candidate, busy, error, searched, more, center, choose, clear, search, poi, pick, setCenter, loadMore: () => lastQuery.current ? search(lastQuery.current, page + 1) : Promise.resolve() };
 }
 
-export function PlaceSearch({ places, enabled, keyword = '', mapCenter }: { places: ReturnType<typeof usePlaces>; enabled: boolean; keyword?: string; mapCenter?: { lat: number; lng: number } | null }) {
-  const [region, setRegion] = useState(''), [text, setText] = useState(keyword), [nearby, setNearby] = useState(false);
-  const submit = () => void places.search(nearby && mapCenter ? { keyword: text.trim(), center: { ...mapCenter, crs: 'GCJ-02' }, radiusMeters: 1000 } : { keyword: text.trim(), region: region.trim() });
+export function PlaceSearch({ places, enabled, keyword = '', initialRegion = '' }: { places: ReturnType<typeof usePlaces>; enabled: boolean; keyword?: string; initialRegion?: string }) {
+  const [region, setRegion] = useState(initialRegion), [text, setText] = useState(keyword);
+  const seeded = useRef(false);
+  useEffect(() => {
+    if (seeded.current || !initialRegion) return;
+    seeded.current = true;
+    setRegion(initialRegion);
+  }, [initialRegion]);
+  const submit = () => void places.search({ keyword: text.trim(), region: region.trim() });
   return <div className="place-search" role="group" aria-label="搜索地图店铺">
     {!enabled && <Notice tone="warn">尚未配置腾讯 WebService Key，无法搜索店铺或解析地址；可以手填地址。</Notice>}
-    <Field label="城市或区域"><input value={region} maxLength={80} onChange={e => setRegion(e.target.value)} placeholder="例如：广州、广州天河区" disabled={nearby} /></Field>
+    <Field label="城市或区域" hint="填城市（如：深圳市）搜全城；填“深圳市南山区”只搜该区">
+      <input value={region} maxLength={80} onChange={e => { seeded.current = true; setRegion(e.target.value); }} placeholder="例如：深圳市、深圳市南山区" />
+    </Field>
     <div className="inline-add">
       <input aria-label="地图搜索店名" value={text} maxLength={96} onChange={e => setText(e.target.value)} placeholder="输入店铺名"
         onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); if (enabled) submit(); } }} />
       <Button variant="soft" disabled={places.busy || !enabled} onClick={submit}>{places.busy ? '查询中…' : '搜索店铺'}</Button>
     </div>
-    <label className="check"><input type="checkbox" checked={nearby} disabled={!mapCenter} onChange={e => setNearby(e.target.checked)} />搜索地图中心附近（1 公里）</label>
     {places.error && <Notice tone="error">{places.error}</Notice>}
     {places.busy && <p className="muted small" role="status">正在查询店铺资料…</p>}
   </div>;
@@ -76,7 +83,7 @@ export function PlaceResults({ places, onChoose, disabled = false }: { places: R
       <div><strong>{p.name}</strong><p className="small">{p.address || '地址缺失，请补充'}</p><p className="muted small">{p.category}</p></div>
       <Button variant="soft" disabled={disabled} onClick={() => onChoose ? onChoose(p) : places.choose(p)}>{onChoose ? '选这家店' : '选这家'}</Button>
     </li>)}</ul>}
-    {places.searched && !places.rows.length && !places.busy && <p className="muted small">没有找到，换个区域/关键词，或手动标点。</p>}
+    {places.searched && !places.rows.length && !places.busy && <p className="muted small">没有找到，换个城市/区县或关键词再试。</p>}
     {places.more && <Button variant="soft" disabled={places.busy || disabled} onClick={() => void places.loadMore()}>更多地点</Button>}
   </>;
 }

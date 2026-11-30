@@ -3,7 +3,7 @@ import { api, message, newKey, type Restaurant } from '../api.js';
 import { Button, Field, Notice, useLoad } from './Ui.js';
 import { FoodMap, type MapConfig } from './FoodMap.js';
 import { PlaceSearch, PlaceResults, usePlaces } from './usePlaces.js';
-import type { MapPoint, Place } from '../../../shared/geo.js';
+import { cityFromAddress, type MapPoint, type Place } from '../../../shared/geo.js';
 
 type ManualPoint = { lat: number; lng: number; name: string; address: string };
 
@@ -19,7 +19,6 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
   const shops = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [mapCenter, setMapCenter] = useState<{ lat: number; lng: number } | null>(null);
   const [manual, setManual] = useState<ManualPoint | null>(null);
   const [reverseBusy, setReverseBusy] = useState(false);
   const [manualSaving, setManualSaving] = useState(false);
@@ -29,6 +28,14 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
   const own = useMemo<MapPoint[]>(() => (shops.data ?? []).flatMap(r => !r.archived && r.location ? [{ id: r.id, ...r.location }] : []), [shops.data]);
   const candidates = useMemo<MapPoint[]>(() => places.rows.map((p, i) => ({ id: `poi:${i}`, ...p.location })), [places.rows]);
   const searchMode = places.rows.length > 0;
+  const defaultRegion = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const restaurant of shops.data ?? []) {
+      const city = cityFromAddress(restaurant.address);
+      if (city) counts.set(city, (counts.get(city) ?? 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+  }, [shops.data]);
   const manualPoint = useMemo<MapPoint[] | null>(() => manual ? [{ id: 'manual', lat: manual.lat, lng: manual.lng }] : null, [manual?.lat, manual?.lng]);
   const points = manualPoint ?? (searchMode ? candidates : own);
 
@@ -102,7 +109,6 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
   return <>
     <p className="muted small">点地图空白处标记一家地图上没有的店；也可以点自己的店或搜索店名。</p>
     <FoodMap points={points} variant={searchMode && !manual ? 'candidate' : 'private'}
-      onCenter={setMapCenter}
       onPick={startManual}
       onPoi={p => { setManual(null); void places.poi(p); }}
       onSelect={id => {
@@ -130,12 +136,12 @@ export function ShopPicker({ onPick }: { onPick: (restaurant: Restaurant) => voi
     </section>}
     {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); setError(''); }}>回到我的店铺</Button>}
     {config.data
-      ? <PlaceSearch places={places} enabled={config.data.searchEnabled} mapCenter={mapCenter} />
+      ? <PlaceSearch places={places} enabled={config.data.searchEnabled} initialRegion={defaultRegion} />
       : config.error
         ? <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>
         : <p className="muted small">正在读取地图配置…</p>}
     {shops.error && <Notice tone="error" action={<Button variant="soft" onClick={shops.reload}>重试加载店铺</Button>}>{shops.error}</Notice>}
     <PlaceResults places={places} onChoose={place => void choosePlace(place)} disabled={busy} />
-    <p className="muted small">地图只用于选店；菜品和评价在选好之后填写。</p>
+    <p className="muted small">地图只用于选店；搜不到就点地图空白处标点并手填店名。</p>
   </>;
 }
