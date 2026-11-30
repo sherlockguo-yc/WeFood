@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { PenLine, UserRound, Utensils } from 'lucide-react';
+import { Store, UserRound, Utensils } from 'lucide-react';
 import { api, message, onUnauthorized, setCsrf, type UserInfo } from './api.js';
 import { useLocation } from './router.js';
 import { Button, Empty, Link, Notice } from './components/Ui.js';
@@ -7,8 +7,7 @@ import { BrandLogo } from './components/BrandLogo.js';
 import { AuthPage } from './pages/Auth.js';
 import { Discover } from './pages/Discover.js';
 import { RestaurantPage } from './pages/Restaurant.js';
-import { Record } from './pages/Record.js';
-import { RecordList } from './pages/RecordList.js';
+import { ShopList } from './pages/ShopList.js';
 import { Account } from './pages/Account.js';
 import { Manage } from './pages/Manage.js';
 import { Shares } from './pages/Shares.js';
@@ -43,18 +42,15 @@ function Private({ path }: { path: string }) {
 
 const TABS = [
   { to: '/', label: '吃什么', Icon: Utensils },
-  { to: '/record', label: '记录', Icon: PenLine },
+  { to: '/shops', label: '店铺', Icon: Store },
   { to: '/me', label: '我的', Icon: UserRound }
 ];
 
 function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSignedOut: () => void }) {
   const restaurant = path.match(/^\/restaurants\/([^/]+)$/);
-  const editMeal = path.match(/^\/record\/([^/]+)\/edit$/);
   let page;
   if (path === '/') page = <Discover />;
-  else if (path === '/record') page = <RecordList />;
-  else if (path === '/record/new') page = <Record />;
-  else if (editMeal) page = <Record mealId={decodeURIComponent(editMeal[1])} />;
+  else if (path === '/shops' || path === '/record') page = <ShopList />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
   else if (path === '/me/manage') page = <Manage />;
   else if (path === '/me') page = <Account user={user} onSignedOut={onSignedOut} />;
@@ -62,25 +58,23 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
   else page = <Empty title="页面不存在"><Link to="/" className="btn btn-primary">回到首页</Link></Empty>;
 
   const onRestaurant = path.startsWith('/restaurants');
-  const fromRecord = onRestaurant && new URLSearchParams(location.search).get('from') === 'record';
-  const focused = path === '/record/new' || !!editMeal;
-  const active = (to: string) => to === '/record'
-    ? path.startsWith('/record') || fromRecord
+  const active = (to: string) => to === '/shops'
+    ? path === '/shops' || path === '/record' || onRestaurant
     : to === '/'
-      ? path === '/' || (onRestaurant && !fromRecord)
+      ? path === '/'
       : path.startsWith(to) || (to === '/me' && path.startsWith('/shares'));
 
   return (
-    <div className={`app${focused ? ' focused' : ''}`}>
+    <div className="app">
       <header className="site-head"><BrandLogo /></header>
       <main className="main">{page}</main>
-      {!focused && <nav className="tabbar" aria-label="主导航">
+      <nav className="tabbar" aria-label="主导航">
         {TABS.map(({ to, label, Icon }) => (
           <Link key={to} to={to} className={`tab${active(to) ? ' is-on' : ''}`} current={active(to)}>
             <Icon size={22} aria-hidden /><span>{label}</span>
           </Link>
         ))}
-      </nav>}
+      </nav>
     </div>
   );
 }

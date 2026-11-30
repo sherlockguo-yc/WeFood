@@ -1,16 +1,15 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { MapPin, ExternalLink, Archive, Pencil, Trash2 } from 'lucide-react';
-import { ApiError, api, message, newKey, type Dish, type Meal, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
-import { Button, Chip, Field, FeelingIcon, FeelingPicker, Group, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, fmtTime, isNegative, isPositive, useLoad, yuan } from '../components/Ui.js';
-import { navigate } from '../router.js';
+import { MapPin, ExternalLink, Archive, Pencil } from 'lucide-react';
+import { ApiError, api, message, newKey, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
+import { Button, Chip, Field, FeelingIcon, FeelingPicker, Group, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, isNegative, isPositive, useLoad } from '../components/Ui.js';
 
 import { PlacePicker } from '../components/PlacePicker.js';
 import type { FoodLocation } from '../api.js';
 
-type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; link: string; note: string; tags: string[]; budget: number | null; photos: string[] };
-type Overview = { restaurant: Restaurant; dishes: Dish[]; meals: Meal[]; opinions: Opinion[]; people: Person[] };
+export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; link: string; note: string; tags: string[]; budget: number | null; photos: string[] };
+type Overview = { restaurant: Restaurant; dishes: Dish[]; opinions: Opinion[]; people: Person[] };
 
-function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
+export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
   const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', link: '', note: '', tags: [], budget: null, photos: [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -69,7 +68,7 @@ function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurant
   return (
     <form className="card inset" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
-      {dish && <p className="muted small">这里只改菜品资料；每个人对这道菜的感受，请到下方“就餐记录”点“改评价”。</p>}
+      {dish && <p className="muted small">这里只改菜品资料；每个人对这道菜的感受，请点菜品旁的“评价”。</p>}
       <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
       <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={dishGroups} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => setV({ ...v, note: e.target.value })} /></Field>
@@ -80,16 +79,25 @@ function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurant
   );
 }
 
-function OpinionForm({ restaurantId, people, dishes, onDone, onCancel }: { restaurantId: string; people: Person[]; dishes: Dish[]; onDone: () => void; onCancel: () => void }) {
+function OpinionForm({ restaurantId, people, dishes, opinions, initialDishId = '', onDone, onCancel }: { restaurantId: string; people: Person[]; dishes: Dish[]; opinions: Opinion[]; initialDishId?: string; onDone: () => void; onCancel: () => void }) {
   const active = people.filter(p => !p.archived);
-  const [personId, setPersonId] = useState(active[0]?.id ?? '');
-  const [dishId, setDishId] = useState('');
-  const [rating, setRating] = useState<{ feeling: Feeling | null; again: boolean | null }>({ feeling: null, again: null });
-  const [note, setNote] = useState('');
+  const initialPersonId = active[0]?.id ?? '';
+  const initial = opinions.find(o => o.personId === initialPersonId && (o.dishId ?? '') === initialDishId);
+  const [personId, setPersonId] = useState(initialPersonId);
+  const [dishId, setDishId] = useState(initialDishId);
+  const [rating, setRating] = useState<{ feeling: Feeling | null; again: boolean | null }>({ feeling: initial?.feeling ?? null, again: initial?.again ?? null });
+  const [note, setNote] = useState(initial?.note ?? '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [key] = useState(newKey);
   const pname = active.find(p => p.id === personId)?.name ?? '';
+  const applyLatest = (pid: string, did: string) => {
+    const latest = opinions.find(o => o.personId === pid && (o.dishId ?? '') === did);
+    setRating({ feeling: latest?.feeling ?? null, again: latest?.again ?? null });
+    setNote(latest?.note ?? '');
+  };
+  const changePerson = (pid: string) => { setPersonId(pid); applyLatest(pid, dishId); };
+  const changeDish = (did: string) => { setDishId(did); applyLatest(personId, did); };
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (rating.feeling === null && rating.again === null && !note.trim()) { setError('请至少选择一种感受或写一句评价'); return; }
@@ -101,10 +109,10 @@ function OpinionForm({ restaurantId, people, dishes, onDone, onCancel }: { resta
   }
   return (
     <form className="card inset" onSubmit={submit}>
-      <p className="muted small">记不清哪天吃的也没关系；会作为“补充评价”出现在下方的就餐记录里。</p>
+      <p className="muted small">评价会直接更新这家店的记忆，不分哪一顿。</p>
       {error && <Notice tone="error">{error}</Notice>}
-      <Field label="谁的感受"><select value={personId} onChange={e => setPersonId(e.target.value)}>{active.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
-      <Field label="评价对象"><select value={dishId} onChange={e => setDishId(e.target.value)}><option value="">整家店</option>{dishes.filter(d => !d.archived).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
+      <Field label="谁的感受"><select value={personId} onChange={e => changePerson(e.target.value)}>{active.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+      <Field label="评价对象"><select value={dishId} onChange={e => changeDish(e.target.value)}><option value="">整家店</option>{dishes.filter(d => !d.archived).map(d => <option key={d.id} value={d.id}>{d.name}</option>)}</select></Field>
       <FeelingPicker name={pname} feeling={rating.feeling} again={rating.again} onChange={setRating} />
       <Field label="一句话（可选）"><input maxLength={2000} value={note} onChange={e => setNote(e.target.value)} /></Field>
       <div className="row form-actions"><Button type="submit" disabled={busy || !personId}>{busy ? '保存中…' : '保存评价'}</Button><Button variant="ghost" onClick={onCancel}>取消</Button></div>
@@ -115,14 +123,14 @@ function OpinionForm({ restaurantId, people, dishes, onDone, onCancel }: { resta
 export function RestaurantPage({ id }: { id: string }) {
   const ov = useLoad(() => api<Overview>(`/restaurants/${encodeURIComponent(id)}/overview`), [id]);
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
-  const [panel, setPanel] = useState<'' | 'edit' | 'dish' | 'opinion' | `dish:${string}`>('');
+  const [panel, setPanel] = useState<'' | 'edit' | 'dish' | 'opinion' | `dish:${string}` | `opinion:${string}`>('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const version = useRef(0);
-  const back = new URLSearchParams(location.search).get('from') === 'record' ? '/record' : '/';
+  const back = '/shops';
 
   if (!ov.data) return <><PageHead title="店铺" back={back} /><LoadState error={ov.error} onRetry={ov.reload} /></>;
-  const { restaurant: r, dishes, meals, opinions, people } = ov.data;
+  const { restaurant: r, dishes, opinions, people } = ov.data;
   if (!version.current || version.current < r.version) version.current = r.version;
   const tagGroups = groups.data ?? [];
   const personIndex = new Map([...people].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((p, i) => [p.id, i]));
@@ -134,12 +142,6 @@ export function RestaurantPage({ id }: { id: string }) {
     return [...seen.values()].sort((a, b) => (personIndex.get(a.personId) ?? 999) - (personIndex.get(b.personId) ?? 999));
   };
   const dishOps = (did: string) => opinions.filter(o => o.dishId === did);
-  const standalone = opinions.filter(o => !o.mealId);
-  const supplement = [...new Set(standalone.map(o => o.dishId ?? ''))].map(did => ({
-    key: did || 'all',
-    name: did ? dname(did) : '整体',
-    ops: latestByPerson(standalone.filter(o => (o.dishId ?? '') === did))
-  }));
   const opinionLine = (list: Opinion[]) => {
     const groups = new Map<string, { feeling: Feeling | null; again: boolean | null; names: string[] }>();
     for (const o of [...list].sort((a, b) => (personIndex.get(a.personId) ?? 999) - (personIndex.get(b.personId) ?? 999))) {
@@ -210,7 +212,7 @@ export function RestaurantPage({ id }: { id: string }) {
             <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
             {r.archived
               ? <Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button>
-              : <Button variant="ghost" onClick={() => { if (confirm('归档后不会出现在推荐、新记录和记录列表中；历史保留，可在记录页点“显示已归档记录”找回。确定归档？')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
+              : <Button variant="ghost" onClick={() => { if (confirm('归档后不会出现在推荐和店铺列表中；历史保留。确定归档？')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
           </div>
         </section>
       )}
@@ -226,14 +228,15 @@ export function RestaurantPage({ id }: { id: string }) {
       </section>
 
       <section className="card" aria-labelledby="feel-title">
-        <div className="card-head"><h2 className="card-title" id="feel-title">大家的感受</h2><Button variant="soft" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>补一条评价</Button></div>
-        {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} dishes={dishes} onDone={() => done('已保存评价')} onCancel={() => setPanel('')} />}
+        <div className="card-head"><h2 className="card-title" id="feel-title">大家的感受</h2><Button variant="soft" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>整体评价</Button></div>
+        {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} dishes={dishes} opinions={opinions} onDone={() => done('已保存整体评价')} onCancel={() => setPanel('')} />}
         {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
           : <p className="muted small">还没有整体评价。</p>}
       </section>
 
       <section className="card" aria-labelledby="dish-title">
         <div className="card-head"><h2 className="card-title" id="dish-title">菜品</h2><Button variant="soft" onClick={() => setPanel(panel === 'dish' ? '' : 'dish')}>添加菜品</Button></div>
+        <p className="muted small">点每道菜的“评价”更新每个人对它的感受；菜品旁的铅笔只改菜名和标签。</p>
         {panel === 'dish' && <DishForm restaurantId={r.id} groups={tagGroups} onDone={() => done('已添加菜品')} onCancel={() => setPanel('')} />}
         {dishes.length ? (
           <div>
@@ -241,88 +244,34 @@ export function RestaurantPage({ id }: { id: string }) {
               if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} onDone={() => done('已保存菜品')} onCancel={() => setPanel('')} />;
               const ops = latestByPerson(dishOps(d.id));
               return (
-                <div className="dish-row" key={d.id}>
-                  <div className="list-main">
-                    <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}</h3>
-                    {d.tags.length > 0 && <p className="tags-line">{d.tags.join(' · ')}</p>}
-                    {d.origin && <details className="small">
-                      <summary>菜名来源 · {(d.origin.evidence ?? [d.origin]).length} 个来源 · 非完整菜单</summary>
-                      {(d.origin.evidence ?? [d.origin]).map(origin => <p key={origin.url ?? origin.photoId}><a href={origin.url ?? `/api/photos/${origin.photoId}`} target="_blank" rel="noopener noreferrer">{origin.publisher}</a> · {origin.scope === 'branch' ? origin.restaurantName ?? '分店参考' : '品牌参考'} · {origin.publishedAt ?? '发布日期未知'} · 核查于 {origin.checkedAt}{origin.rawName && ` · 原名：${origin.rawName}`}</p>)}
-                    </details>}
-                    {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
-                    {ops.some(o => o.note) && <p className="small muted">{ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</p>}
-                    <PhotoStrip ids={d.photos} />
+                <div key={d.id}>
+                  <div className="dish-row">
+                    <div className="list-main">
+                      <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}</h3>
+                      {d.tags.length > 0 && <p className="tags-line">{d.tags.join(' · ')}</p>}
+                      {d.origin && <details className="small">
+                        <summary>菜名来源 · {(d.origin.evidence ?? [d.origin]).length} 个来源 · 非完整菜单</summary>
+                        {(d.origin.evidence ?? [d.origin]).map(origin => <p key={origin.url ?? origin.photoId}><a href={origin.url ?? `/api/photos/${origin.photoId}`} target="_blank" rel="noopener noreferrer">{origin.publisher}</a> · {origin.scope === 'branch' ? origin.restaurantName ?? '分店参考' : '品牌参考'} · {origin.publishedAt ?? '发布日期未知'} · 核查于 {origin.checkedAt}{origin.rawName && ` · 原名：${origin.rawName}`}</p>)}
+                      </details>}
+                      {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
+                      {ops.some(o => o.note) && <p className="small muted">{ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</p>}
+                      <PhotoStrip ids={d.photos} />
+                    </div>
+                    <div className="row">
+                      {!d.archived && <Button variant="soft" onClick={() => setPanel(panel === `opinion:${d.id}` ? '' : `opinion:${d.id}`)}>评价</Button>}
+                      <Button variant="ghost" aria-label={`编辑 ${d.name}`} onClick={() => setPanel(`dish:${d.id}`)}><Pencil size={16} aria-hidden /></Button>
+                      {!d.archived && <Button variant="ghost" aria-label={`归档 ${d.name}`} onClick={() => { if (confirm(`归档「${d.name}」？历史评价会保留。`)) void act(() => api(`/dishes/${d.id}`, { method: 'DELETE' }), '已归档菜品'); }}><Archive size={16} aria-hidden /></Button>}
+                    </div>
                   </div>
-                  <div className="row">
-                    <Button variant="ghost" aria-label={`编辑 ${d.name}`} onClick={() => setPanel(`dish:${d.id}`)}><Pencil size={16} aria-hidden /></Button>
-                    {!d.archived && <Button variant="ghost" aria-label={`归档 ${d.name}`} onClick={() => { if (confirm(`归档「${d.name}」？历史评价会保留。`)) void act(() => api(`/dishes/${d.id}`, { method: 'DELETE' }), '已归档菜品'); }}><Archive size={16} aria-hidden /></Button>}
-                  </div>
+                  {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} dishes={dishes} opinions={opinions} initialDishId={d.id} onDone={() => done(`已保存「${d.name}」的评价`)} onCancel={() => setPanel('')} />}
                 </div>
               );
             })}
           </div>
-        ) : <p className="muted small">还没有菜品，记一顿或手动添加。</p>}
+        ) : <p className="muted small">还没有菜品，先添加一道。</p>}
       </section>
 
-      <section className="card" aria-labelledby="meal-title">
-        <h2 className="card-title" id="meal-title">就餐记录</h2>
-        {meals.length ? (
-          <ol className="timeline">
-            {meals.map(m => {
-              const overall = m.opinions.filter(o => !o.dishId);
-              const attendees = [...m.people].sort((a, b) => (personIndex.get(a) ?? 999) - (personIndex.get(b) ?? 999)).map(pname).join('、') || '—';
-              return (
-                <li className="timeline-item" key={m.id}>
-                  <div className="meal-head">
-                    <div className="meal-meta">
-                      <strong>{fmtTime(m.date)}</strong>
-                      {m.amount !== null && <span className="muted small">{yuan(m.amount)}</span>}
-                    </div>
-                    <div className="meal-actions">
-                      <Button variant="soft" onClick={() => navigate(`/record/${encodeURIComponent(m.id)}/edit`)}><Pencil size={16} aria-hidden />改评价</Button>
-                      <Button variant="ghost" aria-label="删除这次记录" onClick={() => { if (confirm('删除这次就餐记录和其中的评价？')) void act(() => api(`/meals/${m.id}`, { method: 'DELETE' }), '已删除这次记录'); }}><Trash2 size={16} aria-hidden /></Button>
-                    </div>
-                  </div>
-                  <p className="small muted">和 {attendees}</p>
-                  <div className="meal-opinions">
-                    {m.dishes.map(id => {
-                      const ops = m.opinions.filter(o => o.dishId === id);
-                      return <div className="meal-opinion" key={id}>
-                        <strong>{dname(id)}</strong>
-                        <div>
-                          {ops.length ? <span className="small">{opinionLine(ops)}</span> : <span className="muted small">还没评价</span>}
-                          {ops.some(o => o.note) && <span className="muted small">{ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</span>}
-                        </div>
-                      </div>;
-                    })}
-                    {overall.length > 0 && <div className="meal-opinion">
-                      <strong>整体</strong>
-                      <div>
-                        <span className="small">{opinionLine(overall)}</span>
-                        {overall.some(o => o.note) && <span className="muted small">{overall.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</span>}
-                      </div>
-                    </div>}
-                  </div>
-                  {m.note && <p className="note">{m.note}</p>}
-                  <PhotoStrip ids={m.photos} />
-                </li>
-              );
-            })}
-          </ol>
-        ) : <p className="muted small">还没有按顿记录。</p>}
-        {supplement.length > 0 && <div className="meal-supplement">
-          <h3 className="sub-title">补充评价</h3>
-          <p className="muted small">未关联到某一顿饭，和上面的菜品、整体感受共用同一份评价。</p>
-          {supplement.map(g => <div className="meal-opinion" key={g.key}>
-            <strong>{g.name}</strong>
-            <div>
-              <span className="small">{opinionLine(g.ops)}</span>
-              {g.ops.some(o => o.note) && <span className="muted small">{g.ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</span>}
-            </div>
-          </div>)}
-        </div>}
-      </section>
-      <p className="center"><Link to={back} className="muted small">{back === '/record' ? '返回记录' : '回到首页'}</Link></p>
+      <p className="center"><Link to={back} className="muted small">返回店铺</Link></p>
     </>
   );
 }

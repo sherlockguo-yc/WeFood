@@ -178,4 +178,19 @@ describe('选店与统计', () => {
     const overview = (await a.agent.get(`/api/restaurants/${r.id}/overview`)).body.data as { people: { id: string }[] };
     expect(overview.people.map(p => p.id)).toEqual(expected);
   });
+  it('同一人同一菜品的直接评价更新原记录，不重复追加', async () => {
+    const { app } = fixture();
+    const a = await owner(app);
+    const me = (await a.agent.get('/api/people')).body.data[0] as { id: string };
+    const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '直接评价店', address: '测试路 4 号' })).body.data as { id: string };
+    const dish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '蒸饺', restaurantId: r.id })).body.data as { id: string };
+    const first = await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: dish.id, feeling: 'like', again: null, note: '第一次' });
+    expect(first.status).toBe(201);
+    const second = await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: dish.id, feeling: 'dislike', again: false, note: '第二次' });
+    expect(second.status).toBe(201);
+    expect(second.body.data.id).toBe(first.body.data.id);
+    const all = (await a.agent.get('/api/opinions')).body.data as { id: string; dishId?: string; feeling: string; note: string }[];
+    expect(all.filter(o => o.dishId === dish.id)).toHaveLength(1);
+    expect(all.find(o => o.id === first.body.data.id)).toMatchObject({ feeling: 'dislike', note: '第二次' });
+  });
 });

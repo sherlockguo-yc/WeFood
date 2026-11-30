@@ -1,46 +1,9 @@
 import { useState } from 'react';
 import { ChevronRight, Download, KeyRound, LogOut, Share2, Smartphone, UserPlus, Users } from 'lucide-react';
 import { api, message, type UserInfo } from '../api.js';
-import { Button, Field, Link, LoadState, Notice, PageHead, fmtTime, useLoad, yuan } from '../components/Ui.js';
+import { Button, Field, Link, LoadState, Notice, PageHead, fmtTime, useLoad } from '../components/Ui.js';
 
 type Session = { id: string; device: string; lastSeen: number; current: boolean };
-type Stats = { totalMeals: number; monthly: { month: string; count: number }[]; topRestaurants: { id: string; name: string; count: number }[]; againDishes: number; unratedMeals: number; amount: { total: number; withAmount: number; missing: number }; range: { from: string; to: string } | null };
-
-function StatsCard() {
-  const s = useLoad(() => api<Stats>('/stats'), []);
-  if (!s.data) return (
-    <section className="card" aria-labelledby="stats-title">
-      <h2 className="card-title" id="stats-title">回顾</h2>
-      <LoadState error={s.error} onRetry={s.reload} />
-    </section>
-  );
-  const d = s.data;
-  const max = Math.max(1, ...d.monthly.map(m => m.count));
-  return (
-    <section className="card" aria-labelledby="stats-title">
-      <div className="card-head">
-        <h2 className="card-title" id="stats-title">回顾</h2>
-        <Link to="/record" className="muted small">全部记录</Link>
-      </div>
-      {d.totalMeals === 0 ? <p className="muted small">还没有就餐记录。</p> : (<>
-        <div className="stat-grid">
-          <div className="stat"><b>{d.totalMeals}</b><span>已记录的就餐</span></div>
-          <div className="stat"><b>{d.againDishes}</b><span>想再吃的菜</span></div>
-          <div className="stat"><b>{d.unratedMeals}</b><span>还没评价的记录</span></div>
-        </div>
-        <div className="bars" aria-label="近 12 个月就餐次数">
-          {d.monthly.map(m => <div key={m.month} className="bar" style={{ height: `${(m.count / max) * 100}%` }} title={`${m.month}：${m.count} 次`} />)}
-        </div>
-        <div className="bar-labels" aria-hidden>{d.monthly.map(m => <span key={m.month}>{Number(m.month.slice(5))}</span>)}</div>
-        {d.topRestaurants.length > 0 && <p className="small">常去：{d.topRestaurants.map(r => `${r.name}（${r.count} 次）`).join('、')}</p>}
-        <p className="small muted">
-          有金额的 {d.amount.withAmount} 次共 {yuan(d.amount.total)}；{d.amount.missing} 次没填金额，不计入。
-          {d.range && ` 记录范围：${fmtTime(d.range.from)} 至 ${fmtTime(d.range.to)}，只统计你记下来的经历。`}
-        </p>
-      </>)}
-    </section>
-  );
-}
 
 function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }) {
   const sessions = useLoad(() => api<Session[]>('/auth/sessions'), []);
@@ -142,13 +105,11 @@ export function Account({ user, onSignedOut }: { user: UserInfo; onSignedOut: ()
 
       <section className="card" aria-labelledby="manage-title">
         <h2 className="card-title" id="manage-title">数据管理</h2>
-        <p className="muted small">口味人物和标签会影响记录与推荐。</p>
+        <p className="muted small">口味人物和标签会影响推荐。</p>
         <div className="quick-list">
           <Link to="/me/manage" className="quick-link"><Users size={18} aria-hidden /><span>口味人物与标签</span><ChevronRight className="chev" size={18} aria-hidden /></Link>
         </div>
       </section>
-
-      <StatsCard />
     </>
   );
 }

@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { MapExplorer } from '../components/MapExplorer.js';
 import { api, type Person, type Restaurant, type TagGroup } from '../api.js';
-import { Button, Chip, Empty, Field, Link, LoadState, PageHead, fmtDay, useLoad } from '../components/Ui.js';
+import { Button, Chip, Empty, Field, Link, LoadState, PageHead, useLoad } from '../components/Ui.js';
 
-type Result = { restaurant: Restaurant; reasons: string[]; warnings: string[]; mustOrder: string[]; avoid: string[]; lastVisit: string | null; rated: boolean };
+type Result = { restaurant: Restaurant; reasons: string[]; warnings: string[]; mustOrder: string[]; avoid: string[]; rated: boolean };
 
 export function Discover() {
   const people = useLoad(() => api<Person[]>('/people'), []);
@@ -69,7 +69,7 @@ export function Discover() {
             </div>}
           </section>
         ) : res.data.libraryEmpty ? (
-          <Empty title="还没有吃饭记录">添加记录后，这里会按你们自己的口味推荐。</Empty>
+          <Empty title="还没有店铺">先添加一家店和菜品，这里会按你们自己的口味推荐。<br /><Link to="/shops" className="btn btn-soft">添加店铺</Link></Empty>
         ) : !res.data.results.length ? (
           <Empty title="没有符合这些条件的店">条件不会被偷偷放宽，可以减少几个条件再看看。<br /><Button variant="soft" onClick={clear}>清空条件</Button></Empty>
         ) : (
@@ -83,7 +83,6 @@ export function Discover() {
                   {r.mustOrder.length > 0 && <p className="must"><strong>必点</strong>{r.mustOrder.join('、')}</p>}
                   {r.avoid.length > 0 && <p className="avoid"><strong>注意</strong>{r.avoid.join('；')}</p>}
                   {r.warnings.length > 0 && <p className="warn-line">{r.warnings.join('；')}</p>}
-                  {r.lastVisit && <p className="muted small">上次：{fmtDay(r.lastVisit)}</p>}
                   <p className="result-more">查看店铺详情 <ChevronRight size={14} aria-hidden /></p>
                 </Link>
               </li>

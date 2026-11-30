@@ -108,6 +108,10 @@ export function libraryRouter(db: FoodDB) {
       if (existing) return existing;
     }
     if (t === 'tags' && s.all('tags', owner).some(x => x.name === d.name)) fail(409, 'DUPLICATE', '这个标签已经存在');
+    if (t === 'opinions' && !d.mealId) {
+      const existing = s.all('opinions', owner).find(o => !o.mealId && o.restaurantId === d.restaurantId && o.personId === d.personId && (o.dishId ?? '') === (d.dishId ?? ''));
+      if (existing) return s.update('opinions', owner, existing.id, existing.version, d);
+    }
     if (t !== 'meals') return s.insert(t, owner, d);
     const { opinions: _ops, ...meal } = d;
     const rec = s.insert('meals', owner, meal);
