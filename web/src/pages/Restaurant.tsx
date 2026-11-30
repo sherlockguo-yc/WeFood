@@ -128,13 +128,13 @@ export function RestaurantPage({ id }: { id: string }) {
   const dishOps = (did: string) => opinions.filter(o => o.dishId === did);
   const opinionLine = (list: Opinion[]) => {
     const groups = new Map<string, string[]>();
-    for (const o of list) {
+    for (const o of [...list].sort((a, b) => (personIndex.get(a.personId) ?? 999) - (personIndex.get(b.personId) ?? 999))) {
       const label = feelingText(o.feeling, o.again);
       const names = groups.get(label) ?? [];
       names.push(pname(o.personId));
       groups.set(label, names);
     }
-    return [...groups.entries()].map(([label, names]) => `${names.join('、')}：${label}`).join(' · ');
+    return [...groups.entries()].map(([label, names]) => `${names.join('、')}：${label}`).join('；');
   };
   const goodGroups = (() => {
     const groups = new Map<string, { key: string; names: string[]; dishes: string[] }>();
@@ -250,21 +250,47 @@ export function RestaurantPage({ id }: { id: string }) {
         <h2 className="card-title" id="meal-title">就餐记录</h2>
         {meals.length ? (
           <ol className="timeline">
-            {meals.map(m => (
-              <li className="timeline-item" key={m.id}>
-                <div className="split">
-                  <div><strong>{fmtTime(m.date)}</strong> <span className="badge">{m.mode === 'takeaway' ? '外卖' : '堂食'}</span>{m.amount !== null && <span className="muted small"> {yuan(m.amount)}</span>}</div>
-                  <div className="row">
-                    <Button variant="ghost" aria-label="编辑这次记录" onClick={() => navigate(`/record/${encodeURIComponent(m.id)}/edit`)}><Pencil size={16} aria-hidden /></Button>
-                    <Button variant="ghost" aria-label="删除这次记录" onClick={() => { if (confirm('删除这次就餐记录和其中的评价？')) void act(() => api(`/meals/${m.id}`, { method: 'DELETE' }), '已删除这次记录'); }}><Trash2 size={16} aria-hidden /></Button>
+            {meals.map(m => {
+              const overall = m.opinions.filter(o => !o.dishId);
+              const attendees = [...m.people].sort((a, b) => (personIndex.get(a) ?? 999) - (personIndex.get(b) ?? 999)).map(pname).join('、') || '—';
+              return (
+                <li className="timeline-item" key={m.id}>
+                  <div className="meal-head">
+                    <div className="meal-meta">
+                      <strong>{fmtTime(m.date)}</strong>
+                      <span className="badge">{m.mode === 'takeaway' ? '外卖' : '堂食'}</span>
+                      {m.amount !== null && <span className="muted small">{yuan(m.amount)}</span>}
+                    </div>
+                    <div className="meal-actions">
+                      <Button variant="ghost" aria-label="编辑这次记录" onClick={() => navigate(`/record/${encodeURIComponent(m.id)}/edit`)}><Pencil size={16} aria-hidden /></Button>
+                      <Button variant="ghost" aria-label="删除这次记录" onClick={() => { if (confirm('删除这次就餐记录和其中的评价？')) void act(() => api(`/meals/${m.id}`, { method: 'DELETE' }), '已删除这次记录'); }}><Trash2 size={16} aria-hidden /></Button>
+                    </div>
                   </div>
-                </div>
-                <p className="small muted">和 {m.people.map(pname).join('、') || '—'}{m.dishes.length > 0 && ` · 吃了 ${m.dishes.map(dname).join('、')}`}</p>
-                {m.opinions.length > 0 && <ul className="op-list">{m.opinions.map(o => <li key={o.id}>{pname(o.personId)} · {o.dishId ? dname(o.dishId) : '整体'}：{feelingText(o.feeling, o.again)}{o.note && ` — ${o.note}`}</li>)}</ul>}
-                {m.note && <p className="note">{m.note}</p>}
-                <PhotoStrip ids={m.photos} />
-              </li>
-            ))}
+                  <p className="small muted">和 {attendees}</p>
+                  <div className="meal-opinions">
+                    {m.dishes.map(id => {
+                      const ops = m.opinions.filter(o => o.dishId === id);
+                      return <div className="meal-opinion" key={id}>
+                        <strong>{dname(id)}</strong>
+                        <div>
+                          {ops.length ? <span className="small">{opinionLine(ops)}</span> : <span className="muted small">还没评价</span>}
+                          {ops.some(o => o.note) && <span className="muted small">{ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</span>}
+                        </div>
+                      </div>;
+                    })}
+                    {overall.length > 0 && <div className="meal-opinion">
+                      <strong>整体</strong>
+                      <div>
+                        <span className="small">{opinionLine(overall)}</span>
+                        {overall.some(o => o.note) && <span className="muted small">{overall.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</span>}
+                      </div>
+                    </div>}
+                  </div>
+                  {m.note && <p className="note">{m.note}</p>}
+                  <PhotoStrip ids={m.photos} />
+                </li>
+              );
+            })}
           </ol>
         ) : <p className="muted small">还没有就餐记录。</p>}
       </section>

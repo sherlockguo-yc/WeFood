@@ -196,6 +196,14 @@ textarea { min-height: 88px; resize: vertical; }
 .timeline-item:first-child { border-top: 0; padding-top: 0; }
 .timeline-item .btn { border-color: transparent; }
 @media (hover: hover) { .timeline-item .btn:hover { background: var(--paper-deep); } }
+.meal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.meal-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 1; min-width: 0; }
+.meal-actions { display: flex; flex: none; gap: 4px; }
+.meal-opinions { margin-top: 8px; }
+.meal-opinion { display: grid; grid-template-columns: minmax(4em, 7em) minmax(0, 1fr); gap: 2px 10px; padding: 6px 0; border-top: 1px dashed var(--line); }
+.meal-opinion:first-child { border-top: 0; padding-top: 0; }
+.meal-opinion strong { font-size: 14px; overflow-wrap: anywhere; }
+.meal-opinion > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .share-row { padding: 12px 0; border-top: 1px solid var(--line); }
 .share-row:first-child { border-top: 0; padding-top: 0; }
 
