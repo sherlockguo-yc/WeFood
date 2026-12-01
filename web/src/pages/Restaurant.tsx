@@ -116,7 +116,7 @@ export function RestaurantPage({ id }: { id: string }) {
           {r.location && <p><Link to={`/?view=map&restaurant=${r.id}`}>在地图上查看这家店</Link></p>}
           {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
           {r.note && <p className="note">{r.note}</p>}
-          <PhotoStrip ids={r.photos} />
+          <PhotoStrip ids={r.photos.slice(1)} />
           <div className="row">
             {!r.archived && <button type="button" className="dish-rate" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>评价</button>}
             <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
@@ -174,7 +174,7 @@ export function RestaurantPage({ id }: { id: string }) {
                       {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
                       {ops.some(o => o.note) && <p className="small muted">{ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</p>}
                       {!d.archived && unrated.length > 0 && <p className="small muted">未评价：{unrated.map(p => p.name).join('、')}</p>}
-                      <PhotoStrip ids={d.photos} />
+                      <PhotoStrip ids={d.photos.slice(1)} />
                     </div>
                   </div>
                   {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} dish={d} onDone={() => done(`已保存「${d.name}」的评价`)} onClear={() => done('已清除评价')} onCancel={() => setPanel('')} />}
@@ -185,7 +185,6 @@ export function RestaurantPage({ id }: { id: string }) {
         ) : <p className="muted small">还没有菜品。</p>}
       </section>
 
-      <p className="center"><Link to={back} className="muted small">返回店铺</Link></p>
     </>
   );
 }

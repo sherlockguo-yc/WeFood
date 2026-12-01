@@ -16,7 +16,7 @@ export function SnapshotView({ data, photoSrc }: { data: PublicSnapshot; photoSr
           {r.tags.length > 0 && <p className="tags-line">{r.tags.join(' · ')}</p>}
           {r.photos[0] && <CoverImage src={withPhotoSize(photoSrc(r.photos[0]), 'medium')} alt={r.name} className="share-cover" />}
           {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.address}</p>}
-          <PhotoStrip ids={r.photos} src={photo} />
+          <PhotoStrip ids={r.photos.slice(1)} src={photo} />
           {r.opinions.length > 0 && <ul className="op-list">{r.opinions.map((o, j) => <li key={j}>{opinionLine(o)}</li>)}</ul>}
           <h3 className="sub-title">推荐菜</h3>
           {r.dishes.length ? (
@@ -29,7 +29,7 @@ export function SnapshotView({ data, photoSrc }: { data: PublicSnapshot; photoSr
                     {d.tags.length > 0 && <span className="tags-line"> {d.tags.join(' · ')}</span>}
                   </div>
                   {d.opinions.map((o, k) => <p className="small" key={k}>{opinionLine(o)}</p>)}
-                  <PhotoStrip ids={d.photos} src={photo} />
+                  <PhotoStrip ids={d.photos.slice(1)} src={photo} />
                 </li>
               ))}
             </ul>
