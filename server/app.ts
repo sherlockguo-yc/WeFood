@@ -8,11 +8,8 @@ import { libraryRouter } from './library.js';
 import { mediaRouter } from './media.js';
 import { publicShareRouter, shareRouter } from './shares.js';
 import { mapsRouter, type MapsConfig } from './maps.js';
-import { dishReferencesRouter } from './dish-references.js';
-import { dishCandidatesRouter, type CandidateOptions } from './dish-candidates.js';
-import { menuOcrRouter, type OcrOptions } from './menu-ocr.js';
 
-export type AppOptions = { db: FoodDB; dataDir: string; setupToken: string; origins: string[]; secureCookie: boolean; staticDir?: string; maps?: MapsConfig; mapsFetch?: typeof fetch; dishCandidates?: CandidateOptions; ocr?: OcrOptions };
+export type AppOptions = { db: FoodDB; dataDir: string; setupToken: string; origins: string[]; secureCookie: boolean; staticDir?: string; maps?: MapsConfig; mapsFetch?: typeof fetch };
 
 export function createApp(o: AppOptions) {
   const app = express();
@@ -34,11 +31,8 @@ export function createApp(o: AppOptions) {
   app.use('/api', auth.requireAuth);
   app.use('/api/maps', mapsRouter(o.db, o.maps, o.mapsFetch));
   app.use('/api', mediaRouter(o.db, o.dataDir));
-  app.use('/api', menuOcrRouter(o.db, o.dataDir, o.ocr));
   app.use('/api', shareRouter(o.db));
   app.use('/api', insightsRouter(o.db));
-  app.use('/api', dishReferencesRouter());
-  app.use('/api', dishCandidatesRouter(o.db, o.dishCandidates));
   app.use('/api', libraryRouter(o.db));
   app.use('/api', (_req, res) => { res.status(404).json({ error: { code: 'NOT_FOUND', message: '接口不存在' } }); });
 

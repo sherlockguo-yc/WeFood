@@ -37,18 +37,17 @@ describe('账号及记忆库', () => {
   it('拒绝跨站写入和非法关联，幂等保存并检测版本冲突', async () => {
     const f = fixture(); const headers = await setup(f);
     expect((await f.agent.post('/api/restaurants').set({ ...headers, Origin: 'https://evil.example' }).send({ name: '店' })).status).toBe(403);
-    const restaurant = (await f.agent.post('/api/restaurants').set(headers).send({ name: '好吃的小店', address: '测试路 1 号', tags: ['清淡'] })).body.data;
-    const dish = (await f.agent.post('/api/dishes').set(headers).send({ name: '清蒸鱼', restaurantId: restaurant.id })).body.data;
-    const people = (await f.agent.get('/api/people')).body.data;
-    const meal = { restaurantId: restaurant.id, date: '2026-10-28T12:00:00+08:00', dishes: [dish.id], people: [people[0].id], opinions: [{ personId: people[0].id, dishId: dish.id, feeling: 'like', again: true, note: '鲜嫩' }], photos: [] };
-    const r = await f.agent.post('/api/meals').set({ ...headers, 'Idempotency-Key': 'test-meal-save-key' }).send(meal);
-    expect(r.status).toBe(201);
-    expect((await f.agent.post('/api/meals').set({ ...headers, 'Idempotency-Key': 'test-meal-save-key' }).send(meal)).body.data.id).toBe(r.body.data.id);
-    expect((await f.agent.get('/api/meals')).body.data).toHaveLength(1);
+    const body = { name: '好吃的小店', address: '测试路 1 号', tags: ['清淡'] };
+    const created = await f.agent.post('/api/restaurants').set({ ...headers, 'Idempotency-Key': 'test-save-key' }).send(body);
+    expect(created.status).toBe(201);
+    const replay = await f.agent.post('/api/restaurants').set({ ...headers, 'Idempotency-Key': 'test-save-key' }).send(body);
+    expect(replay.status).toBe(200);
+    expect(replay.body.data.id).toBe(created.body.data.id);
+    expect((await f.agent.get('/api/restaurants')).body.data).toHaveLength(1);
+    expect((await f.agent.post('/api/dishes').set(headers).send({ name: '清蒸鱼', restaurantId: 'nonexistent' })).status).toBe(404);
+    const restaurant = created.body.data;
     expect((await f.agent.put(`/api/restaurants/${restaurant.id}`).set(headers).send({ name: '新名字', version: restaurant.version })).status).toBe(200);
     expect((await f.agent.put(`/api/restaurants/${restaurant.id}`).set(headers).send({ name: '覆盖', version: restaurant.version })).status).toBe(409);
-    expect((await f.agent.post('/api/meals').set(headers).send({ ...meal, dishes: ['nonexistent'] })).status).toBe(404);
-    expect((await f.agent.get('/api/meals')).body.data).toHaveLength(1);
   });
   it('独立账号不能读取、引用或分享别人的对象', async () => {
     const f = fixture(); const a = await setup(f);

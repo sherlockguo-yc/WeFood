@@ -16,10 +16,10 @@ export const photoDir = (dataDir: string) => {
   return dir;
 };
 
-/** 收集所有仍被店铺、菜品、就餐或未撤销分享引用的照片。 */
+/** 收集所有仍被店铺、菜品或未撤销分享引用的照片。 */
 export function referencedPhotos(db: FoodDB, owner?: string) {
   const ids = new Set<string>();
-  for (const table of ['restaurants', 'dishes', 'meals']) {
+  for (const table of ['restaurants', 'dishes']) {
     const rows = (owner
       ? db.prepare(`SELECT data FROM ${table} WHERE owner_id=?`).all(owner)
       : db.prepare(`SELECT data FROM ${table}`).all()) as { data: string }[];

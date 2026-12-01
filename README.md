@@ -67,7 +67,6 @@ npm start          # 同源提供页面和 API，默认 http://127.0.0.1:4318
 ```bash
 npm run typecheck
 npm test           # API 测试（账号隔离、多设备、CSRF、幂等、冲突、照片、分享）
-npm run test:e2e   # 用本机 Chrome 以手机视口跑完整流程，使用临时数据目录
 ```
 
 ## 品牌资源

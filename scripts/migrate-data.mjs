@@ -16,7 +16,7 @@ if (existsSync(join(source, 'photos'))) cpSync(join(source, 'photos'), join(work
 const snapshot = new Database(join(work, 'data/wefood.sqlite'), { readonly: true });
 const integrity = snapshot.pragma('integrity_check', { simple: true });
 if (integrity !== 'ok') throw new Error('Migration backup integrity failed');
-const counts = Object.fromEntries(['users', 'restaurants', 'dishes', 'meals', 'opinions', 'attachments', 'shares'].map(t => [t, snapshot.prepare(`SELECT count(*) n FROM ${t}`).get().n]));
+const counts = Object.fromEntries(['users', 'restaurants', 'dishes', 'opinions', 'attachments', 'shares'].map(t => [t, snapshot.prepare(`SELECT count(*) n FROM ${t}`).get().n]));
 snapshot.close();
 const archive = join(work, 'wefood-private-data.tar.gz');
 execFileSync('tar', ['-czf', archive, '-C', work, 'data'], { env: { ...process.env, COPYFILE_DISABLE: '1' } });

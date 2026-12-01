@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3';
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 export function openDatabase(dataDir: string) {
   mkdirSync(dataDir, { recursive: true, mode: 0o700 });
@@ -7,7 +7,7 @@ export function openDatabase(dataDir: string) {
   db.pragma('foreign_keys = ON'); db.pragma('journal_mode = WAL'); db.pragma('busy_timeout = 5000');
   db.exec(readFileSync(new URL('./migrations/001-core.sql', import.meta.url), 'utf8'));
   migrateSceneTags(db);
-  migrateMealMode(db);
+  migrateDropMeals(db, dataDir);
   return db;
 }
 export type FoodDB = ReturnType<typeof openDatabase>;
@@ -49,15 +49,20 @@ function migrateSceneTags(db: FoodDB) {
   run();
 }
 
-function migrateMealMode(db: FoodDB) {
-  const run = db.transaction(() => {
-    const rows = db.prepare('SELECT id, data FROM meals').all() as { id: string; data: string }[];
-    for (const row of rows) {
-      const data = JSON.parse(row.data) as Record<string, unknown>;
-      if (!('mode' in data)) continue;
-      delete data.mode;
-      db.prepare('UPDATE meals SET data=? WHERE id=?').run(JSON.stringify(data), row.id);
+function migrateDropMeals(db: FoodDB, dataDir: string) {
+  const exists = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='meals'").get();
+  if (exists) {
+    const rows = db.prepare('SELECT id, version, created_at, updated_at, data FROM meals').all() as { id: string; version: number; created_at: string; updated_at: string; data: string }[];
+    if (rows.length) {
+      const backup = rows.map(r => ({ ...JSON.parse(r.data), id: r.id, version: r.version, createdAt: r.created_at, updatedAt: r.updated_at }));
+      const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+      writeFileSync(join(dataDir, `meals-backup-${stamp}.json`), JSON.stringify(backup, null, 2), { mode: 0o600 });
     }
-  });
-  run();
+  }
+  db.transaction(() => {
+    db.exec('DROP TABLE IF EXISTS meals; DROP TABLE IF EXISTS schema_version;');
+    db.prepare("UPDATE opinions SET data=json_remove(data,'$.mealId') WHERE json_extract(data,'$.mealId') IS NOT NULL").run();
+    db.prepare("DELETE FROM idempotency_keys WHERE json_extract(result,'$.resource')='meals'").run();
+    db.exec("DELETE FROM opinions WHERE rowid IN (SELECT o.rowid FROM opinions o WHERE EXISTS (SELECT 1 FROM opinions x WHERE x.owner_id=o.owner_id AND json_extract(x.data,'$.restaurantId')=json_extract(o.data,'$.restaurantId') AND json_extract(x.data,'$.personId')=json_extract(o.data,'$.personId') AND COALESCE(json_extract(x.data,'$.dishId'),'')=COALESCE(json_extract(o.data,'$.dishId'),'') AND (x.updated_at > o.updated_at OR (x.updated_at = o.updated_at AND x.rowid > o.rowid))))");
+  })();
 }

@@ -182,6 +182,4 @@ export function TagInput({ value, onChange, groups, label, exclude = [] }: { val
 }
 
 const BJ = 'Asia/Shanghai';
-export const fmtDay = (v: string | number) => new Intl.DateTimeFormat('zh-CN', { timeZone: BJ, year: 'numeric', month: 'long', day: 'numeric' }).format(new Date(v));
 export const fmtTime = (v: string | number) => new Intl.DateTimeFormat('zh-CN', { timeZone: BJ, year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(new Date(v));
-export const yuan = (cents: number) => `¥${(cents / 100).toFixed(cents % 100 ? 2 : 0)}`;

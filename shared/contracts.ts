@@ -38,17 +38,7 @@ export const schemas = {
     archived: z.boolean().default(false),
     photos: ids
   }),
-  meals: z.object({
-    restaurantId: z.string().min(1).max(100),
-    date: z.string().max(40).refine(v => Number.isFinite(Date.parse(v)), '日期无效'),
-    amount: z.number().int().nonnegative().max(100000000).nullable().default(null),
-    note: text(4000).default(''),
-    people: ids,
-    dishes: ids,
-    opinions: z.array(opinionSchema).max(300).default([]),
-    photos: ids
-  }),
-  opinions: opinionSchema.extend({ restaurantId: z.string().min(1).max(100), mealId: z.string().min(1).max(100).optional() }),
+  opinions: opinionSchema.extend({ restaurantId: z.string().min(1).max(100) }),
   tags: z.object({ name: text(40).min(1, '请填写标签名'), category: z.enum(['口味', '场景', '自定义']).default('自定义') })
 };
 
