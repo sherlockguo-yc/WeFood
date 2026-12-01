@@ -368,6 +368,6 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .order-menu summary { display: flex; align-items: center; gap: 6px; }
 .order-menu summary .muted { margin-left: auto; }
 .order-menu-body { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 0 0 4px; }
-.order-qr { width: 180px; max-width: 100%; height: auto; display: block; border-radius: var(--radius-sm); }
+.order-qr { width: 220px; max-width: 100%; height: auto; display: block; border-radius: var(--radius-sm); }
 .order-menu-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .order-menu-body .muted { margin: 0; }

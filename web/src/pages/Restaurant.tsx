@@ -157,7 +157,7 @@ export function RestaurantPage({ id }: { id: string }) {
                 {r.menuUrl && <Button variant="ghost" onClick={async () => setNotice(await copyText(r.menuUrl!) ? '已复制菜单链接，请到微信聊天中粘贴打开' : '复制失败，请保存二维码后用微信/美团扫码')}>复制链接</Button>}
                 {r.menuQr && <a className="btn btn-ghost" href={photoMedium(r.menuQr)} download={`${r.name}-点餐二维码.jpg`}>保存二维码</a>}
               </div>
-              <p className="muted small">{menuDirectOpen ? '点餐页可能需要在对应 App 中登录；打不开时请复制链接或保存二维码。' : isSqbeMenu ? '收钱吧菜单会按设备分流：iPhone Safari 才能直接看到菜单；Android/桌面会跳收钱吧官网，微信会打开异常授权页。请用 iPhone Safari 打开，或保存二维码用收钱吧/手机相机扫描。' : '微信不能把网页链接直接传给扫一扫。请点“在美团中打开菜单”，或复制链接到微信聊天中打开；也可以保存二维码用另一台手机扫描。'}</p>
+              <p className="muted small">{menuDirectOpen ? '点餐页可能需要在对应 App 中登录；打不开时请复制链接或保存二维码。' : isSqbeMenu ? '收钱吧菜单会按环境分流。微信内请长按二维码识别；iPhone Safari 可直接打开；Android/桌面会跳收钱吧官网。' : '微信不能把网页链接直接传给扫一扫。请点“在美团中打开菜单”，或复制链接到微信聊天中打开；也可以保存二维码用另一台手机扫描。'}</p>
             </div>
           </details>}
           <h3 className="sub-title">店铺评价</h3>
