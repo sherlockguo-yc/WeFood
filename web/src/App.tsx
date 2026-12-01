@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Store, UserRound, Utensils } from 'lucide-react';
 import { api, message, onUnauthorized, setCsrf, type UserInfo } from './api.js';
-import { useLocation } from './router.js';
+import { navigate, useLocation } from './router.js';
 import { Button, Empty, Link, Notice } from './components/Ui.js';
 import { BrandLogo } from './components/BrandLogo.js';
 import { AuthPage } from './pages/Auth.js';
@@ -43,7 +43,8 @@ function Private({ path }: { path: string }) {
 }
 
 function JoinPage({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }) {
-  const family = new URLSearchParams(location.search).has('family');
+  const familyToken = new URLSearchParams(location.search).get('family') ?? '';
+  const family = !!familyToken;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function leave() {
@@ -51,13 +52,22 @@ function JoinPage({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => vo
     try { await api('/auth/logout', { method: 'POST' }); onSignedOut(); }
     catch (e) { setError(message(e)); setBusy(false); }
   }
+  async function joinFamily() {
+    setBusy(true); setError('');
+    try {
+      await api('/auth/family/join', { method: 'POST', json: { token: familyToken } });
+      navigate('/', true);
+      onSignedOut();
+    } catch (e) { setError(message(e)); setBusy(false); }
+  }
   return (
     <div className="auth">
       <BrandLogo size="lg" tagline="私人食记" className="auth-logo" />
-      <h1 className="auth-title">{family ? '邀请加入家庭' : '邀请注册'}</h1>
-      <Notice tone="info">{family ? `你当前已登录为 ${user.username}。家庭邀请需要注册一个新账号；请先退出当前账号，再用这个链接注册并加入家庭。` : `你当前已登录为 ${user.username}。邀请链接用于创建一个独立账号，不会加入当前账号的数据。请先退出当前账号，再用这个链接注册。`}</Notice>
+      <h1 className="auth-title">{family ? '加入家庭' : '邀请注册'}</h1>
+      <Notice tone="info">{family ? `你当前已登录为 ${user.username}。可以直接用当前账号加入家庭；如果当前账号已有自己的数据，请退出后注册新账号。` : `你当前已登录为 ${user.username}。邀请链接用于创建一个独立账号，不会加入当前账号的数据。请先退出当前账号，再用这个链接注册。`}</Notice>
       {error && <Notice tone="error">{error}</Notice>}
-      <Button className="btn-block" disabled={busy} onClick={leave}>{busy ? '正在退出…' : '退出当前账号并继续'}</Button>
+      {family && <Button className="btn-block" disabled={busy} onClick={joinFamily}>{busy ? '正在加入…' : '用当前账号加入家庭'}</Button>}
+      <Button className="btn-block" variant={family ? 'ghost' : 'primary'} disabled={busy} onClick={leave}>{family ? '退出后注册新账号' : '退出当前账号并继续'}</Button>
       <p className="center"><Link to="/" className="muted small">回到首页</Link></p>
     </div>
   );

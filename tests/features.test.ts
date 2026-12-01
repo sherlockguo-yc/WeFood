@@ -84,6 +84,16 @@ describe('初始化与邀请', () => {
     const after = (await a.agent.get('/api/auth/family')).body.data as { members: unknown[] };
     expect(after.members).toHaveLength(1);
   });
+  it('已有独立账号没有数据时可以直接加入家庭', async () => {
+    const { app } = fixture();
+    const a = await owner(app);
+    await a.agent.post('/api/restaurants').set(a.headers).send({ name: '家庭店', address: '测试路 2 号' });
+    const b = await friend(app, a);
+    const invite = (await a.agent.post('/api/auth/family-invites').set(a.headers).send({})).body.data.token;
+    expect((await b.agent.post('/api/auth/family/join').set(b.headers).send({ token: invite })).status).toBe(200);
+    expect((await b.agent.get('/api/restaurants')).body.data).toHaveLength(1);
+    expect((await b.agent.get('/api/auth/family')).body.data.members).toHaveLength(2);
+  });
   it('缺少 CSRF 令牌的写请求被拒绝，修改密码后旧会话失效', async () => {
     const { app } = fixture();
     const a = await owner(app);

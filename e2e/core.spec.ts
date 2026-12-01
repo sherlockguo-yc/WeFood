@@ -155,8 +155,8 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await page.getByRole('button', { name: '复制邀请链接' }).click();
   const invite = await page.evaluate(() => navigator.clipboard.readText());
   await page.goto(invite);
-  await expect(page.getByRole('heading', { name: '邀请加入家庭' })).toBeVisible();
-  await page.getByRole('button', { name: '退出当前账号并继续' }).click();
+  await expect(page.getByRole('heading', { name: '加入家庭' })).toBeVisible();
+  await page.getByRole('button', { name: '退出后注册新账号' }).click();
   await expect(page.getByRole('heading', { name: '加入家庭' })).toBeVisible();
   await page.getByLabel('用户名').fill('friend_e2e');
   await page.getByLabel('密码').fill('friend-password-123');

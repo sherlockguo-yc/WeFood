@@ -27,7 +27,9 @@ export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone
   const params = new URLSearchParams(location.search);
   const invite = params.get('invite') ?? '';
   const familyInvite = params.get('family') ?? '';
-  const kind = familyInvite || invite ? 'register' : initialized ? 'login' : 'setup';
+  const inviteLink = !!(familyInvite || invite);
+  const [loginMode, setLoginMode] = useState(false);
+  const kind = inviteLink ? (loginMode ? 'login' : 'register') : initialized ? 'login' : 'setup';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [setupToken, setSetupToken] = useState('');
@@ -41,7 +43,7 @@ export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone
     try {
       const r = await api<{ csrf: string; user: UserInfo }>(`/auth/${kind}`, { method: 'POST', json: { username, password, device: deviceName(), clientId: clientId(), setupToken, invite, familyInvite } });
       setCsrf(r.csrf);
-      if (invite || familyInvite) navigate('/', true);
+      if (kind === 'register' && inviteLink) navigate('/', true);
       onDone();
     } catch (x) { setError(message(x)); } finally { setBusy(false); }
   }
@@ -50,7 +52,7 @@ export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone
     <div className="auth">
       <BrandLogo size="lg" tagline="私人食记" className="auth-logo" />
       <h1 className="auth-title">{title}</h1>
-      {familyInvite && <Notice tone="info">注册后会加入邀请人的家庭，共享店铺、菜品和评价。</Notice>}
+      {familyInvite && <Notice tone="info">{loginMode ? '登录后会回到家庭邀请页，再确认加入。' : '注册后会加入邀请人的家庭，共享店铺、菜品和评价。'}</Notice>}
       <form className="card" onSubmit={submit}>
         {error && <Notice tone="error">{error}</Notice>}
         <Field label="用户名" hint="2-60 个字符，可用中文、字母、数字、下划线">
@@ -65,6 +67,7 @@ export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone
           </Field>
         )}
         <Button type="submit" className="btn-block" disabled={busy}>{busy ? '请稍候…' : kind === 'setup' ? '创建账号' : kind === 'register' ? '注册并登录' : '登录'}</Button>
+        {inviteLink && <Button type="button" variant="ghost" className="btn-block" onClick={() => { setLoginMode(v => !v); setError(''); }}>{loginMode ? '没有账号？注册新账号' : '已有账号？登录后加入'}</Button>}
       </form>
     </div>
   );

@@ -43,7 +43,8 @@
 
 - 一个家庭由管理员账号和若干成员账号组成，共用同一份店铺、菜品、评价、人物和标签。
 - 家庭成员可以编辑家庭数据并查看成员列表；只有家庭管理员可以生成家庭邀请和移除成员。
-- 家庭邀请针对新账号：对方注册后直接加入家庭，不会创建独立数据。
+- 家庭邀请支持新账号注册后加入；已有账号也可以登录后接受邀请。
+- 已有账号只有在没有自己的店铺、菜品、评价、标签、分享、照片数据时才能直接加入，否则需要新账号或先导出清理。
 - 移除成员会注销该成员当前会话；成员账号保留，并变成一个只有自己“我”人物的独立家庭。
 - 旧版独立邀请接口仍保留兼容，但界面只提供家庭邀请。
 
@@ -95,7 +96,7 @@
 | `GET /api/auth/status` · `POST /auth/setup` · `POST /auth/login` · `POST /auth/register` | 初始化与登录 |
 | `GET /api/auth/sessions` · `DELETE /auth/sessions/:id` | 登录会话 |
 | `POST /api/auth/logout` · `POST /auth/password` | 退出、改密 |
-| `GET /api/auth/family` · `POST /auth/family-invites` · `DELETE /auth/family/members/:id` | 家庭成员、家庭邀请、移除成员 |
+| `GET /api/auth/family` · `POST /auth/family-invites` · `POST /auth/family/join` · `DELETE /auth/family/members/:id` | 家庭成员、家庭邀请、已有账号加入、移除成员 |
 | `GET/POST /api/people` · `GET/PUT/DELETE /api/people/:id` | 人物 |
 | `GET/POST /api/restaurants` · `GET/PUT/DELETE /api/restaurants/:id` | 店铺 |
 | `DELETE /api/restaurants/:id/permanent` | 彻底删除店铺并撤销相关分享 |
@@ -129,6 +130,6 @@
 
 ## 9. 验证
 
-- `npm test`：33 项 API/迁移测试。
+- `npm test`：35 项 API/迁移测试。
 - `npm run test:e2e`：当前主流程 E2E（初始化、人物、店铺、菜品、评价、搜索、分享、家庭邀请）。
 - `npm run typecheck`、`npm run build` 必须通过。

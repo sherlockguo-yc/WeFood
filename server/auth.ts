@@ -136,6 +136,27 @@ export function authSystem(options: AuthOptions) {
     res.json({ data: { ok: true } });
   });
 
+  router.post('/family/join', (req, res) => {
+    const input = z.object({ token: z.string().min(10).max(200) }).parse(req.body);
+    const tokenHash = digest(input.token);
+    const invite = db.prepare('SELECT family_owner_id familyOwnerId FROM family_invites WHERE hash=? AND expires_at>?').get(tokenHash, Date.now()) as { familyOwnerId: string } | undefined;
+    if (!invite) fail(403, 'FAMILY_INVITE_INVALID', '家庭邀请已过期或被使用');
+    const userId = req.identity!.id;
+    const user = db.prepare('SELECT family_owner_id familyOwnerId FROM users WHERE id=?').get(userId) as { familyOwnerId: string | null } | undefined;
+    const currentOwnerId = user?.familyOwnerId || userId;
+    if (currentOwnerId === invite.familyOwnerId) fail(409, 'ALREADY_FAMILY', '你已经在这个家庭里了');
+    if (userId === invite.familyOwnerId) fail(400, 'FAMILY_OWNER', '你是这个家庭的管理员，不需要加入');
+    if (currentOwnerId !== userId) fail(409, 'OTHER_FAMILY', '当前账号已属于另一个家庭，不能重复加入');
+    if (db.prepare('SELECT id FROM users WHERE family_owner_id=? AND id<>? LIMIT 1').get(userId, userId)) fail(409, 'HAS_MEMBERS', '当前账号已有家庭成员，不能直接加入其他家庭');
+    const dataTables = ['restaurants', 'dishes', 'opinions', 'tags', 'shares', 'attachments'];
+    if (dataTables.some(t => db.prepare(`SELECT 1 FROM ${t} WHERE owner_id=? LIMIT 1`).get(userId))) fail(409, 'HAS_DATA', '当前账号已有自己的数据，不能直接加入家庭；请使用新账号，或先导出并清理现有数据');
+    db.transaction(() => {
+      db.prepare('UPDATE users SET family_owner_id=? WHERE id=?').run(invite.familyOwnerId, userId);
+      db.prepare('DELETE FROM family_invites WHERE hash=?').run(tokenHash);
+    })();
+    res.json({ data: { ok: true } });
+  });
+
   router.post('/invites', (req, res) => { if (req.identity!.role !== 'admin') fail(403, 'ADMIN', '仅管理员可以创建邀请'); const token = secret(); db.prepare('INSERT INTO invites VALUES (?,?,?)').run(digest(token), req.identity!.id, Date.now() + 7 * 86400_000); res.status(201).json({ data: { token } }); });
   return { attach, protect, requireAuth, router };
 }

@@ -11,7 +11,6 @@ CREATE TABLE IF NOT EXISTS attachments (id TEXT PRIMARY KEY, owner_id TEXT NOT N
 CREATE TABLE IF NOT EXISTS idempotency_keys (owner_id TEXT NOT NULL REFERENCES users(id), key TEXT NOT NULL, digest TEXT NOT NULL, result TEXT NOT NULL, PRIMARY KEY(owner_id,key));
 CREATE TABLE IF NOT EXISTS shares (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id), token TEXT UNIQUE NOT NULL, title TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT, revoked INTEGER NOT NULL DEFAULT 0, selection TEXT NOT NULL, snapshot TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS idx_sessions_owner ON sessions(owner_id);
-CREATE INDEX IF NOT EXISTS idx_users_family ON users(family_owner_id);
 CREATE INDEX IF NOT EXISTS idx_people_owner ON people(owner_id);
 CREATE INDEX IF NOT EXISTS idx_restaurants_owner ON restaurants(owner_id);
 CREATE INDEX IF NOT EXISTS idx_dishes_owner ON dishes(owner_id);
