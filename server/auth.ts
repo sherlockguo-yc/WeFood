@@ -5,7 +5,7 @@ import { z } from 'zod';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
 export type AuthOptions = { db: FoodDB; setupToken: string; origins: string[]; secureCookie: boolean };
-export type Identity = { id: string; username: string; role: string; sessionId: string; csrf: string };
+export type Identity = { id: string; username: string; role: string; ownerId: string; sessionId: string; csrf: string };
 declare global { namespace Express { interface Request { identity?: Identity } } }
 export const digest = (v: string) => createHash('sha256').update(v).digest('hex');
 const secret = () => randomBytes(32).toString('base64url');
@@ -17,7 +17,7 @@ export function authSystem(options: AuthOptions) {
   const attach: RequestHandler = (req, _res, next) => {
     const token = cookie(req, 'wefood_session');
     if (token) {
-      const row = db.prepare('SELECT u.id,u.username,u.role,s.id sessionId,s.csrf FROM sessions s JOIN users u ON u.id=s.owner_id WHERE s.token_hash=? AND s.expires_at>?').get(digest(token), Date.now()) as Identity | undefined;
+      const row = db.prepare('SELECT u.id,u.username,u.role,COALESCE(u.family_owner_id,u.id) ownerId,s.id sessionId,s.csrf FROM sessions s JOIN users u ON u.id=s.owner_id WHERE s.token_hash=? AND s.expires_at>?').get(digest(token), Date.now()) as Identity | undefined;
       if (row) { req.identity = row; const now = Date.now(); db.prepare('UPDATE sessions SET last_seen=? WHERE id=? AND last_seen<?').run(now, row.sessionId, now - 60_000); }
     }
     next();
@@ -60,7 +60,7 @@ export function authSystem(options: AuthOptions) {
     const user = db.transaction(() => {
       if (db.prepare('SELECT id FROM users LIMIT 1').get()) fail(409, 'INITIALIZED', '服务已初始化，请登录');
       const user = { id: randomUUID(), username: c.username, role: 'admin' };
-      db.prepare('INSERT INTO users VALUES (?,?,?,?)').run(user.id, user.username, password, user.role);
+      db.prepare('INSERT INTO users (id,username,password,role,family_owner_id) VALUES (?,?,?,?,?)').run(user.id, user.username, password, user.role, user.id);
       const now = new Date().toISOString();
       db.prepare('INSERT INTO people VALUES (?,?,?,?,?,?)').run(randomUUID(), user.id, 1, now, now, JSON.stringify({ name: '我', archived: false }));
       return user;
@@ -74,12 +74,22 @@ export function authSystem(options: AuthOptions) {
     res.json({ data: login(res, { id: row.id, username: row.username, role: row.role }, c.device, c.clientId) });
   });
   router.post('/register', rateLimit, async (req, res) => {
-    const c = credentials.parse(req.body), tokenHash = digest(String(req.body.invite || ''));
+    const c = credentials.parse(req.body);
+    const tokenHash = digest(String(req.body.invite || ''));
+    const familyTokenHash = digest(String(req.body.familyInvite || ''));
     const password = await hash(c.password, 12);
     const user = db.transaction(() => {
-      if (!db.prepare('SELECT hash FROM invites WHERE hash=? AND expires_at>?').get(tokenHash, Date.now())) fail(403, 'INVITE_INVALID', '邀请已过期或被使用');
+      const familyInvite = req.body.familyInvite ? db.prepare('SELECT family_owner_id familyOwnerId FROM family_invites WHERE hash=? AND expires_at>?').get(familyTokenHash, Date.now()) as { familyOwnerId: string } | undefined : undefined;
+      const legacyInvite = !familyInvite && req.body.invite ? db.prepare('SELECT hash FROM invites WHERE hash=? AND expires_at>?').get(tokenHash, Date.now()) : undefined;
+      if (familyInvite) {
+        const user = { id: randomUUID(), username: c.username, role: 'user' };
+        db.prepare('INSERT INTO users (id,username,password,role,family_owner_id) VALUES (?,?,?,?,?)').run(user.id, user.username, password, user.role, familyInvite.familyOwnerId);
+        db.prepare('DELETE FROM family_invites WHERE hash=?').run(familyTokenHash);
+        return user;
+      }
+      if (!legacyInvite) fail(403, 'INVITE_INVALID', '邀请已过期或被使用');
       const user = { id: randomUUID(), username: c.username, role: 'user' };
-      db.prepare('INSERT INTO users VALUES (?,?,?,?)').run(user.id, user.username, password, user.role);
+      db.prepare('INSERT INTO users (id,username,password,role,family_owner_id) VALUES (?,?,?,?,?)').run(user.id, user.username, password, user.role, user.id);
       db.prepare('DELETE FROM invites WHERE hash=?').run(tokenHash);
       const now = new Date().toISOString(); db.prepare('INSERT INTO people VALUES (?,?,?,?,?,?)').run(randomUUID(), user.id, 1, now, now, JSON.stringify({ name: '我', archived: false })); return user;
     })();
@@ -98,6 +108,34 @@ export function authSystem(options: AuthOptions) {
     db.transaction(() => { db.prepare('UPDATE users SET password=? WHERE id=?').run(h, req.identity!.id); db.prepare('DELETE FROM sessions WHERE owner_id=?').run(req.identity!.id); })();
     res.clearCookie('wefood_session', { path: '/' }); res.json({ data: { ok: true } });
   });
+  router.get('/family', (req, res) => {
+    const ownerId = req.identity!.ownerId;
+    const rows = db.prepare('SELECT id,username,role FROM users WHERE id=? OR family_owner_id=? ORDER BY (id=?) DESC, username').all(ownerId, ownerId, ownerId) as { id: string; username: string; role: string }[];
+    res.json({ data: { ownerId, members: rows.map(u => ({ ...u, isOwner: u.id === ownerId })) } });
+  });
+  router.post('/family-invites', (req, res) => {
+    if (req.identity!.id !== req.identity!.ownerId) fail(403, 'FAMILY_OWNER', '仅家庭管理员可以邀请成员');
+    const token = secret();
+    db.prepare('INSERT INTO family_invites VALUES (?,?,?,?)').run(digest(token), req.identity!.id, req.identity!.ownerId, Date.now() + 7 * 86400_000);
+    res.status(201).json({ data: { token } });
+  });
+  router.delete('/family/members/:id', (req, res) => {
+    const ownerId = req.identity!.ownerId;
+    if (req.identity!.id !== ownerId) fail(403, 'FAMILY_OWNER', '仅家庭管理员可以移除成员');
+    if (req.params.id === ownerId) fail(400, 'FAMILY_OWNER', '不能移除家庭管理员');
+    const member = db.prepare('SELECT id FROM users WHERE id=? AND family_owner_id=?').get(req.params.id, ownerId);
+    if (!member) fail(404, 'NOT_FOUND', '家庭成员不存在');
+    db.transaction(() => {
+      db.prepare('UPDATE users SET family_owner_id=id WHERE id=? AND family_owner_id=?').run(req.params.id, ownerId);
+      db.prepare('DELETE FROM sessions WHERE owner_id=?').run(req.params.id);
+      if (!db.prepare('SELECT id FROM people WHERE owner_id=? LIMIT 1').get(req.params.id)) {
+        const now = new Date().toISOString();
+        db.prepare('INSERT INTO people VALUES (?,?,?,?,?,?)').run(randomUUID(), req.params.id, 1, now, now, JSON.stringify({ name: '我', archived: false }));
+      }
+    })();
+    res.json({ data: { ok: true } });
+  });
+
   router.post('/invites', (req, res) => { if (req.identity!.role !== 'admin') fail(403, 'ADMIN', '仅管理员可以创建邀请'); const token = secret(); db.prepare('INSERT INTO invites VALUES (?,?,?)').run(digest(token), req.identity!.id, Date.now() + 7 * 86400_000); res.status(201).json({ data: { token } }); });
   return { attach, protect, requireAuth, router };
 }

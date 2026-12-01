@@ -55,7 +55,7 @@ const digest = (v: string) => createHash('sha256').update(v).digest('hex');
 export function libraryRouter(db: FoodDB) {
   const s = createStore(db);
   const router = Router();
-  const me = (req: Request) => req.identity!.id;
+  const me = (req: Request) => req.identity!.ownerId;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function check(t: Resource, owner: string, d: any) {

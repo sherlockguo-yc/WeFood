@@ -1,15 +1,14 @@
 import { useState } from 'react';
-import { ChevronRight, Copy, Download, KeyRound, LogOut, Share2, Smartphone, UserPlus, Users } from 'lucide-react';
+import { ChevronRight, Download, House, KeyRound, LogOut, Share2, Smartphone, Users } from 'lucide-react';
 import { api, message, type UserInfo } from '../api.js';
-import { Button, Field, Link, LoadState, Notice, copyText, fmtTime, useLoad } from '../components/Ui.js';
+import { Button, Field, Link, LoadState, Notice, fmtTime, useLoad } from '../components/Ui.js';
 
 type Session = { id: string; device: string; createdAt: number; lastSeen: number; current: boolean };
 
-function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }) {
+function SecurityCard({ onSignedOut }: { onSignedOut: () => void }) {
   const sessions = useLoad(() => api<Session[]>('/auth/sessions'), []);
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
-  const [invite, setInvite] = useState('');
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const fail = (x: unknown) => setMsg({ tone: 'error', text: message(x) });
   const sessionMeta = sessions.data ? `${sessions.data.length} 个` : sessions.error ? '加载失败' : '…';
@@ -60,22 +59,6 @@ function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () =
             </div>
           </details>
         </li>
-        {user.role === 'admin' && (
-          <li>
-            <details>
-              <summary>
-                <UserPlus size={18} aria-hidden />
-                <span>邀请朋友注册</span>
-                <ChevronRight className="chev" size={18} aria-hidden />
-              </summary>
-              <div className="settings-body">
-                <p className="muted small">邀请会创建一个独立账号，不共享当前数据；7 天内有效，只能用一次。</p>
-                {invite ? <Button variant="soft" onClick={async () => setMsg(await copyText(invite) ? { text: '已复制邀请链接', tone: 'ok' } : { text: '复制失败，请稍后重试', tone: 'error' })}><Copy size={16} aria-hidden />复制邀请链接</Button>
-                  : <Button variant="soft" onClick={async () => { try { const r = await api<{ token: string }>('/auth/invites', { method: 'POST' }); setInvite(`${location.origin}/join?invite=${r.token}`); } catch (x) { fail(x); } }}>生成邀请链接</Button>}
-              </div>
-            </details>
-          </li>
-        )}
       </ul>
       <Button variant="danger" className="btn-block logout" onClick={async () => { try { await api('/auth/logout', { method: 'POST' }); onSignedOut(); } catch (x) { fail(x); } }}><LogOut size={18} aria-hidden />退出这台设备</Button>
     </section>
@@ -102,11 +85,12 @@ export function Account({ user, onSignedOut }: { user: UserInfo; onSignedOut: ()
       <section className="card" aria-labelledby="manage-title">
         <h2 className="card-title" id="manage-title">数据管理</h2>
         <div className="quick-list">
+          <Link to="/me/family" className="quick-link"><House size={18} aria-hidden /><span>家庭管理</span><ChevronRight className="chev" size={18} aria-hidden /></Link>
           <Link to="/me/manage" className="quick-link"><Users size={18} aria-hidden /><span>人物与标签</span><ChevronRight className="chev" size={18} aria-hidden /></Link>
         </div>
       </section>
 
-      <SecurityCard user={user} onSignedOut={onSignedOut} />
+      <SecurityCard onSignedOut={onSignedOut} />
     </>
   );
 }

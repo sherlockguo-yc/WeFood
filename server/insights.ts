@@ -18,7 +18,7 @@ export function insightsRouter(db: FoodDB) {
   const router = Router();
 
   router.get('/tag-options', (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const known = new Set(Object.values(DEFAULT_TAGS).flat());
     const custom = new Set<string>();
     for (const t of s.all('tags', owner)) if (!known.has(t.name) && !RETIRED_TAGS.has(t.name)) custom.add(t.name);
@@ -27,7 +27,7 @@ export function insightsRouter(db: FoodDB) {
   });
 
   router.delete('/tags/:name', (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const name = req.params.name;
     if (Object.values(DEFAULT_TAGS).flat().includes(name) || RETIRED_TAGS.has(name)) fail(400, 'BUILTIN_TAG', '内置标签不能删除');
     let changed = 0;
@@ -46,7 +46,7 @@ export function insightsRouter(db: FoodDB) {
   });
 
   router.get('/discover', (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const tags = list(req.query.tags), selected = list(req.query.people);
     const budgetText = str(req.query.budget).trim();
     const budget = budgetText ? Number(budgetText) : null;
@@ -100,7 +100,7 @@ export function insightsRouter(db: FoodDB) {
   });
 
   router.get('/export', (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const shares = (db.prepare('SELECT id,title,created_at createdAt,expires_at expiresAt,revoked FROM shares WHERE owner_id=?').all(owner));
     const payload = {
       format: 'wefood-export', version: 1, exportedAt: new Date().toISOString(), username: req.identity!.username,

@@ -24,22 +24,24 @@ const clientId = () => {
 };
 
 export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone: () => void }) {
-  const invite = new URLSearchParams(location.search).get('invite') ?? '';
-  const kind = invite ? 'register' : initialized ? 'login' : 'setup';
+  const params = new URLSearchParams(location.search);
+  const invite = params.get('invite') ?? '';
+  const familyInvite = params.get('family') ?? '';
+  const kind = familyInvite || invite ? 'register' : initialized ? 'login' : 'setup';
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [setupToken, setSetupToken] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const title = kind === 'setup' ? '初始化 WeFood' : kind === 'register' ? '加入 WeFood' : '登录 WeFood';
+  const title = kind === 'setup' ? '初始化 WeFood' : kind === 'register' ? (familyInvite ? '加入家庭' : '加入 WeFood') : '登录 WeFood';
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await api<{ csrf: string; user: UserInfo }>(`/auth/${kind}`, { method: 'POST', json: { username, password, device: deviceName(), clientId: clientId(), setupToken, invite } });
+      const r = await api<{ csrf: string; user: UserInfo }>(`/auth/${kind}`, { method: 'POST', json: { username, password, device: deviceName(), clientId: clientId(), setupToken, invite, familyInvite } });
       setCsrf(r.csrf);
-      if (invite) navigate('/', true);
+      if (invite || familyInvite) navigate('/', true);
       onDone();
     } catch (x) { setError(message(x)); } finally { setBusy(false); }
   }
@@ -48,6 +50,7 @@ export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone
     <div className="auth">
       <BrandLogo size="lg" tagline="私人食记" className="auth-logo" />
       <h1 className="auth-title">{title}</h1>
+      {familyInvite && <Notice tone="info">注册后会加入邀请人的家庭，共享店铺、菜品和评价。</Notice>}
       <form className="card" onSubmit={submit}>
         {error && <Notice tone="error">{error}</Notice>}
         <Field label="用户名" hint="2-60 个字符，可用中文、字母、数字、下划线">

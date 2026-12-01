@@ -102,6 +102,6 @@ export function createMaps(options: Options) {
 export function mapsRouter(db: FoodDB, config: MapsConfig = {}, fetchImpl?: typeof fetch) {
   const router = Router(); const maps = createMaps({ db, ...config, fetchImpl });
   router.get('/config', (_req, res) => res.json({ data: { jsKey: config.jsKey ?? '', searchEnabled: !!config.key?.trim(), provider: 'tencent' } }));
-  for (const operation of ['search', 'detail', 'reverse', 'translate'] as const) router.post(`/${operation}`, async (req, res) => res.json({ data: await maps[operation](req.body, req.identity!.id) }));
+  for (const operation of ['search', 'detail', 'reverse', 'translate'] as const) router.post(`/${operation}`, async (req, res) => res.json({ data: await maps[operation](req.body, req.identity!.ownerId) }));
   return router;
 }

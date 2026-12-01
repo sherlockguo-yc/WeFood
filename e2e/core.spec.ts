@@ -149,19 +149,25 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(publicPage.locator('.share-cover')).toBeVisible();
 
   await nav(page, '我的').click();
-  await page.getByText('邀请朋友注册').click();
-  await page.getByRole('button', { name: '生成邀请链接' }).click();
+  await page.getByRole('link', { name: '家庭管理' }).click();
+  await expect(page.getByRole('heading', { name: '家庭', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: '生成家庭邀请链接' }).click();
   await page.getByRole('button', { name: '复制邀请链接' }).click();
   const invite = await page.evaluate(() => navigator.clipboard.readText());
   await page.goto(invite);
-  await expect(page.getByRole('heading', { name: '邀请注册' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '邀请加入家庭' })).toBeVisible();
   await page.getByRole('button', { name: '退出当前账号并继续' }).click();
-  await expect(page.getByRole('heading', { name: '加入 WeFood' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '加入家庭' })).toBeVisible();
   await page.getByLabel('用户名').fill('friend_e2e');
   await page.getByLabel('密码').fill('friend-password-123');
   await page.getByRole('button', { name: '注册并登录' }).click();
   await expect(page.getByRole('heading', { name: '今天吃什么' })).toBeVisible();
-  await expect(page.getByText('还没有店铺')).toBeVisible();
+  await expect(page.getByText('测试小馆')).toBeVisible();
+  await nav(page, '我的').click();
+  await page.getByRole('link', { name: '家庭管理' }).click();
+  await expect(page.getByText('2 人')).toBeVisible();
+  await expect(page.getByText('e2e_owner')).toBeVisible();
+  await expect(page.getByText('friend_e2e')).toBeVisible();
 
   expect(errors).toEqual([]);
   await ctx.close();

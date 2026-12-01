@@ -9,6 +9,7 @@ import { Discover } from './pages/Discover.js';
 import { RestaurantPage } from './pages/Restaurant.js';
 import { ShopList } from './pages/ShopList.js';
 import { Account } from './pages/Account.js';
+import { Family } from './pages/Family.js';
 import { Manage } from './pages/Manage.js';
 import { Shares } from './pages/Shares.js';
 import { PublicShare } from './pages/PublicShare.js';
@@ -42,6 +43,7 @@ function Private({ path }: { path: string }) {
 }
 
 function JoinPage({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }) {
+  const family = new URLSearchParams(location.search).has('family');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function leave() {
@@ -52,8 +54,8 @@ function JoinPage({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => vo
   return (
     <div className="auth">
       <BrandLogo size="lg" tagline="私人食记" className="auth-logo" />
-      <h1 className="auth-title">邀请注册</h1>
-      <Notice tone="info">你当前已登录为 {user.username}。邀请链接用于创建一个独立账号，不会加入当前账号的数据。请先退出当前账号，再用这个链接注册。</Notice>
+      <h1 className="auth-title">{family ? '邀请加入家庭' : '邀请注册'}</h1>
+      <Notice tone="info">{family ? `你当前已登录为 ${user.username}。家庭邀请需要注册一个新账号；请先退出当前账号，再用这个链接注册并加入家庭。` : `你当前已登录为 ${user.username}。邀请链接用于创建一个独立账号，不会加入当前账号的数据。请先退出当前账号，再用这个链接注册。`}</Notice>
       {error && <Notice tone="error">{error}</Notice>}
       <Button className="btn-block" disabled={busy} onClick={leave}>{busy ? '正在退出…' : '退出当前账号并继续'}</Button>
       <p className="center"><Link to="/" className="muted small">回到首页</Link></p>
@@ -73,6 +75,7 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
   if (path === '/') page = <Discover />;
   else if (path === '/shops' || path === '/record') page = <ShopList />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
+  else if (path === '/me/family') page = <Family user={user} />;
   else if (path === '/me/manage') page = <Manage />;
   else if (path === '/me') page = <Account user={user} onSignedOut={onSignedOut} />;
   else if (path === '/shares') page = <Shares />;

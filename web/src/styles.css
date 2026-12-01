@@ -355,3 +355,11 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
+.member-list { margin-top: 4px; }
+.plain-list li.member-row { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; min-height: 58px; border-bottom: 1px solid var(--line); }
+.member-row:last-child { border-bottom: 0; }
+.member-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.member-avatar { width: 36px; height: 36px; font-size: 16px; }
+.member-row p { margin: 2px 0 0; }
+.member-row strong { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
+.family-note { display: flex; align-items: center; gap: 6px; }

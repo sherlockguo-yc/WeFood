@@ -82,18 +82,18 @@ export function shareRouter(db: FoodDB) {
     (db.prepare('SELECT * FROM shares WHERE owner_id=? AND id=?').get(owner, shareId) as ShareRow | undefined) ?? fail(404, 'NOT_FOUND', '分享不存在');
 
   router.get('/shares', (req, res) => {
-    const rows = db.prepare('SELECT * FROM shares WHERE owner_id=? ORDER BY created_at DESC').all(req.identity!.id) as ShareRow[];
+    const rows = db.prepare('SELECT * FROM shares WHERE owner_id=? ORDER BY created_at DESC').all(req.identity!.ownerId) as ShareRow[];
     res.json({ data: rows.map(view) });
   });
 
   router.post('/shares/preview', (req, res) => {
     const sel = selectionSchema.parse(req.body);
-    const { photos: _photos, ...snapshot } = buildSnapshot(db, req.identity!.id, sel);
+    const { photos: _photos, ...snapshot } = buildSnapshot(db, req.identity!.ownerId, sel);
     res.json({ data: snapshot });
   });
 
   router.post('/shares', (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const input = selectionSchema.extend({ period: periodSchema }).parse(req.body);
     const { period, ...sel } = input;
     const snapshot = buildSnapshot(db, owner, sel);
@@ -104,7 +104,7 @@ export function shareRouter(db: FoodDB) {
   });
 
   router.put('/shares/:id', (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const current = row(owner, req.params.id);
     if (current.revoked) fail(409, 'REVOKED', '分享已撤销，请重新创建');
     const sel = selectionSchema.parse({ ...JSON.parse(current.selection), ...(req.body ?? {}) });
@@ -114,7 +114,7 @@ export function shareRouter(db: FoodDB) {
   });
 
   router.post('/shares/:id/renew', (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const current = row(owner, req.params.id);
     if (current.revoked) fail(409, 'REVOKED', '已撤销的分享不能续期，请重新创建');
     const period = periodSchema.parse(req.body?.period);
@@ -123,7 +123,7 @@ export function shareRouter(db: FoodDB) {
   });
 
   router.delete('/shares/:id', (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const current = row(owner, req.params.id);
     db.prepare('UPDATE shares SET revoked=1 WHERE id=? AND owner_id=?').run(current.id, owner);
     res.json({ data: { ok: true } });

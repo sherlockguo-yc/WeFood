@@ -5,7 +5,8 @@
 
 ## 1. 数据模型
 
-- `users`：登录账号，角色为 `admin` 或 `user`。
+- `users`：登录账号，角色为 `admin` 或 `user`；`family_owner_id` 指向家庭管理员，账号的数据归属到该管理员。
+- `family_invites`：家庭邀请 token，7 天有效、一次性使用；注册后账号加入邀请人的家庭。
 - `people`：账号下的人物（如“我”“小宝”），不是登录账号；用于区分每个人的评价。
 - `restaurants`：店铺，含地址、链接、备注、标签、人均、照片、地图位置。
 - `dishes`：菜品，属于店铺，含口味标签、备注、来源、照片。
@@ -35,7 +36,16 @@
   - 个人信息、分享管理、导出数据。
   - 人物与标签管理。
   - 登录会话：显示 `Android · Chrome`、`Android · 微信`、登录时间、最近使用；同一浏览器重复登录会合并。
-  - 账号与安全置底：登录会话、修改密码、邀请注册、退出当前设备。
+  - 家庭管理：查看家庭成员、邀请家人、管理员移除成员。
+  - 账号与安全置底：登录会话、修改密码、退出当前设备。
+
+### 家庭共享
+
+- 一个家庭由管理员账号和若干成员账号组成，共用同一份店铺、菜品、评价、人物和标签。
+- 家庭成员可以编辑家庭数据并查看成员列表；只有家庭管理员可以生成家庭邀请和移除成员。
+- 家庭邀请针对新账号：对方注册后直接加入家庭，不会创建独立数据。
+- 移除成员会注销该成员当前会话；成员账号保留，并变成一个只有自己“我”人物的独立家庭。
+- 旧版独立邀请接口仍保留兼容，但界面只提供家庭邀请。
 
 ### 图片展示与存储
 
@@ -75,6 +85,7 @@
 - 会话最后使用时间最多每分钟写一次。
 - 设备名由 UA 生成：系统 · 浏览器（如 `Android · Chrome`、`Android · 微信`），主屏幕应用会追加标记。
 - 修改密码会退出所有设备。
+- 家庭邀请注册的新账号没有独立人物，直接使用家庭已有的人物档案。
 
 ## 6. API
 
@@ -83,7 +94,8 @@
 | `GET /api/health` | 健康检查 |
 | `GET /api/auth/status` · `POST /auth/setup` · `POST /auth/login` · `POST /auth/register` | 初始化与登录 |
 | `GET /api/auth/sessions` · `DELETE /auth/sessions/:id` | 登录会话 |
-| `POST /api/auth/logout` · `POST /auth/password` · `POST /auth/invites` | 退出、改密、邀请 |
+| `POST /api/auth/logout` · `POST /auth/password` | 退出、改密 |
+| `GET /api/auth/family` · `POST /auth/family-invites` · `DELETE /auth/family/members/:id` | 家庭成员、家庭邀请、移除成员 |
 | `GET/POST /api/people` · `GET/PUT/DELETE /api/people/:id` | 人物 |
 | `GET/POST /api/restaurants` · `GET/PUT/DELETE /api/restaurants/:id` | 店铺 |
 | `DELETE /api/restaurants/:id/permanent` | 彻底删除店铺并撤销相关分享 |
@@ -104,6 +116,8 @@
 - 迁移记录在 `schema_migrations`；启动时只执行未执行过的迁移。
 - 旧餐次数据删除前会导出 `data/meals-backup-*.json`。
 - `idx_opinions_target` 唯一索引保证同一人同一对象的评价唯一。
+- `idx_tags_owner_name` 唯一索引避免自定义标签重复。
+- 家庭成员的数据仍存放在管理员 `owner_id` 下；成员通过 `family_owner_id` 获得同一数据访问权。
 - 照片孤儿在启动时清理，保留 7 天；分享快照引用的照片不清理。
 
 ## 8. 安全与部署
@@ -115,6 +129,6 @@
 
 ## 9. 验证
 
-- `npm test`：30 项 API/迁移测试。
-- `npm run test:e2e`：当前主流程 E2E（初始化、人物、店铺、菜品、评价、搜索、分享）。
+- `npm test`：33 项 API/迁移测试。
+- `npm run test:e2e`：当前主流程 E2E（初始化、人物、店铺、菜品、评价、搜索、分享、家庭邀请）。
 - `npm run typecheck`、`npm run build` 必须通过。

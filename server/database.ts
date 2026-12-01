@@ -35,6 +35,7 @@ function migrate(db: FoodDB, dataDir: string) {
   run('004-drop-meals', () => migrateDropMeals(db, dataDir));
   run('005-drop-restaurant-link', () => migrateDropRestaurantLink(db));
   run('006-unique-tag-names', () => migrateUniqueTagNames(db));
+  run('007-family-members', () => migrateFamilyMembers(db));
 }
 
 function migrateSessionClientId(db: FoodDB) {
@@ -69,6 +70,14 @@ function migrateSceneTags(db: FoodDB) {
     }
   });
   run();
+}
+
+function migrateFamilyMembers(db: FoodDB) {
+  const columns = db.prepare('PRAGMA table_info(users)').all() as { name: string }[];
+  if (!columns.some(c => c.name === 'family_owner_id')) db.exec('ALTER TABLE users ADD COLUMN family_owner_id TEXT');
+  db.prepare('UPDATE users SET family_owner_id=id WHERE family_owner_id IS NULL').run();
+  db.exec('CREATE TABLE IF NOT EXISTS family_invites (hash TEXT PRIMARY KEY, created_by TEXT NOT NULL REFERENCES users(id), family_owner_id TEXT NOT NULL REFERENCES users(id), expires_at INTEGER NOT NULL)');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_users_family ON users(family_owner_id)');
 }
 
 function migrateUniqueTagNames(db: FoodDB) {

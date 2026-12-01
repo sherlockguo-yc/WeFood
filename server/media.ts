@@ -70,7 +70,7 @@ export function mediaRouter(db: FoodDB, dataDir: string) {
   });
 
   router.post('/photos', upload.array('photos', MAX_FILES), async (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const files = (req.files as Express.Multer.File[] | undefined) ?? [];
     if (!files.length) fail(400, 'NO_PHOTO', '请选择 JPG、PNG 或 WebP 图片');
     const saved: { id: string }[] = [];
@@ -100,13 +100,13 @@ export function mediaRouter(db: FoodDB, dataDir: string) {
   });
 
   router.get('/photos/:id', (req, res) => {
-    const row = db.prepare('SELECT id, filename FROM attachments WHERE owner_id=? AND id=?').get(req.identity!.id, req.params.id) as { id: string; filename: string } | undefined;
+    const row = db.prepare('SELECT id, filename FROM attachments WHERE owner_id=? AND id=?').get(req.identity!.ownerId, req.params.id) as { id: string; filename: string } | undefined;
     if (!row) fail(404, 'NOT_FOUND', '照片不存在或无权访问');
     res.sendFile(join(dir, choosePhotoFile(dir, row.id, row.filename, String(req.query.size ?? ''))), { headers: { 'Cache-Control': 'private, no-store', 'Content-Type': 'image/webp' } });
   });
 
   router.delete('/photos/:id', (req, res) => {
-    const owner = req.identity!.id;
+    const owner = req.identity!.ownerId;
     const row = db.prepare('SELECT id, filename FROM attachments WHERE owner_id=? AND id=?').get(owner, req.params.id) as { id: string; filename: string } | undefined;
     if (!row) fail(404, 'NOT_FOUND', '照片不存在或无权访问');
     if (referencedPhotos(db, owner).has(req.params.id)) fail(409, 'PHOTO_IN_USE', '照片仍在记录或分享中使用，请先从对应内容中移除');

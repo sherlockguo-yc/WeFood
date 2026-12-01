@@ -58,6 +58,32 @@ describe('初始化与邀请', () => {
     const u2 = request.agent(app); const h4 = await u2.get('/api/auth/status');
     expect((await u2.post('/api/auth/register').set({ Origin: O, 'X-CSRF-Token': h4.body.data.csrf }).send({ username: 'u2', password: 'password-12345', invite: token })).status).toBe(403);
   });
+  it('家庭邀请共享数据，成员不能邀请，管理员可移除成员', async () => {
+    const { app } = fixture();
+    const a = await owner(app);
+    const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '家庭店', address: '测试路 1 号' })).body.data as { id: string };
+    const invite = await a.agent.post('/api/auth/family-invites').set(a.headers).send({});
+    expect(invite.status).toBe(201);
+    const b = request.agent(app);
+    const h = await b.get('/api/auth/status');
+    const reg = await b.post('/api/auth/register').set({ Origin: O, 'X-CSRF-Token': h.body.data.csrf }).send({ username: 'family1', password: 'family-password-1', familyInvite: invite.body.data.token });
+    expect(reg.status).toBe(201);
+    const bh = { Origin: O, 'X-CSRF-Token': reg.body.data.csrf };
+
+    expect((await b.get('/api/restaurants')).body.data).toHaveLength(1);
+    expect((await b.post('/api/dishes').set(bh).send({ name: '家庭菜', restaurantId: r.id })).status).toBe(201);
+    expect((await a.agent.get(`/api/dishes?restaurantId=${r.id}`)).body.data.some((d: { name: string }) => d.name === '家庭菜')).toBe(true);
+    const family = (await b.get('/api/auth/family')).body.data as { ownerId: string; members: { id: string; isOwner: boolean }[] };
+    expect(family.members).toHaveLength(2);
+    expect(family.members.find(m => m.isOwner)?.id).toBe(family.ownerId);
+    expect(family.members.find(m => m.id === reg.body.data.user.id)?.isOwner).toBe(false);
+    expect((await b.post('/api/auth/family-invites').set(bh).send({})).status).toBe(403);
+
+    expect((await a.agent.delete(`/api/auth/family/members/${reg.body.data.user.id}`).set(a.headers)).status).toBe(200);
+    expect((await b.get('/api/restaurants')).status).toBe(401);
+    const after = (await a.agent.get('/api/auth/family')).body.data as { members: unknown[] };
+    expect(after.members).toHaveLength(1);
+  });
   it('缺少 CSRF 令牌的写请求被拒绝，修改密码后旧会话失效', async () => {
     const { app } = fixture();
     const a = await owner(app);
