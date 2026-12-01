@@ -93,7 +93,8 @@ img { max-width: 100%; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
 .split { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .split > :first-child { min-width: 0; }
-.form-actions { margin-top: 16px; }
+.form-actions { margin-top: 16px; flex-wrap: nowrap; gap: 6px; }
+.form-actions .btn { padding: 0 10px; }
 .center { text-align: center; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -120,7 +121,7 @@ img { max-width: 100%; }
 .restaurant-form .tag-input .inline-add { margin-top: 6px; }
 .restaurant-form .form-actions { margin-top: 10px; }
 .restaurant-form .form-actions .photo-input { margin: 0; flex: none; }
-.restaurant-form .form-actions .btn { padding: 0 12px; }
+.restaurant-form .form-actions .btn { padding: 0 10px; }
 .restaurant-form textarea { min-height: 68px; }
 .restaurant-form .photos { margin: 6px 0; }
 .restaurant-form .photo-input { margin-top: 4px; }
