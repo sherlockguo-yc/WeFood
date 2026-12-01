@@ -20,12 +20,14 @@ export function PlacePicker({ address, location, required = false, keyword = '',
   function cancel() { places.clear(); setOpen(false); }
 
   return <div className="place-picker">
-    <Field label={required ? '店铺地址（必填）' : '店铺地址'}>
-      <input required={required} maxLength={300} value={address}
-        onChange={e => onChange({ address: e.target.value, location: null })} />
-    </Field>
+    <div className="place-address-row">
+      <Field label={required ? '店铺地址（必填）' : '店铺地址'}>
+        <input required={required} maxLength={300} value={address}
+          onChange={e => onChange({ address: e.target.value, location: null })} />
+      </Field>
+      <Button variant="soft" onClick={() => { if (open) cancel(); else setOpen(true); }} aria-expanded={open}>地图选店</Button>
+    </div>
     {location && <p className="muted small">已标记地图位置<Button variant="ghost" onClick={() => onChange({ address, location: null })}>移除位置</Button></p>}
-    <Button variant="soft" onClick={() => { if (open) cancel(); else setOpen(true); }} aria-expanded={open}>地图选店</Button>
     {open && <section className="place-panel" aria-label="店铺位置选择">
       <div className="split"><h3>选择店铺位置</h3><Button variant="ghost" onClick={cancel}>取消选址</Button></div>
       {config.error && <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>}

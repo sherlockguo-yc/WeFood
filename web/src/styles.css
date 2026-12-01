@@ -108,6 +108,24 @@ img { max-width: 100%; }
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field-label { font-size: 14px; font-weight: 600; }
 .field-hint { font-size: 13px; color: var(--muted); }
+.restaurant-form { padding: 14px; }
+.restaurant-form .field { margin-bottom: 10px; gap: 4px; }
+.restaurant-form .form-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 8px; }
+.restaurant-form .tag-input { margin-bottom: 10px; }
+.restaurant-form .tag-group { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.restaurant-form .tag-cat { flex: none; width: 4.5em; margin-bottom: 0; white-space: nowrap; }
+.restaurant-form .tag-group .chips { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
+.restaurant-form .tag-group .chips::-webkit-scrollbar { display: none; }
+.restaurant-form .tag-group .chip { flex: none; min-height: 32px; padding: 6px 10px; font-size: 13px; }
+.restaurant-form .tag-input .inline-add { margin-top: 6px; }
+.restaurant-form .form-actions { margin-top: 10px; }
+.restaurant-form textarea { min-height: 68px; }
+.restaurant-form .photos { margin: 6px 0; }
+.restaurant-form .photo-input { margin-top: 4px; }
+.restaurant-form .place-picker { margin: 0 0 10px; }
+.place-address-row { display: flex; align-items: flex-end; gap: 8px; }
+.place-address-row .field { flex: 1; min-width: 0; margin-bottom: 0; }
+.place-address-row .btn { flex: none; }
 input, select, textarea {
   font: inherit; font-size: 16px; color: var(--ink); background: #FFF;
   border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; min-height: 44px; width: 100%;

@@ -19,15 +19,18 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
     try { await onSubmit(v); } catch (x) { setError(message(x)); } finally { setBusy(false); }
   }
   return (
-    <form className="card" onSubmit={submit}>
+    <form className="card restaurant-form" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
       <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
       <PlacePicker address={v.address} location={v.location} keyword={v.name} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
-      <Field label="店铺链接（可选）"><input type="url" inputMode="url" maxLength={1500} value={v.link} onChange={e => set({ link: e.target.value })} placeholder="https://" /></Field>
-      <Field label="人均（元，可选）"><input inputMode="numeric" value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
-      {sceneNames.length > 0 && <Group label="适合场景">
+      <div className="form-row">
+        <Field label="店铺链接"><input type="url" inputMode="url" maxLength={1500} value={v.link} onChange={e => set({ link: e.target.value })} placeholder="https://" /></Field>
+        <Field label="人均（元）"><input inputMode="numeric" value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
+      </div>
+      {sceneNames.length > 0 && <div className="tag-group" role="group" aria-label="适合场景">
+        <span className="tag-cat">适合场景</span>
         <div className="chips scroll-chips">{sceneNames.map(t => <Chip key={t} on={v.tags.includes(t)} onClick={() => toggleTag(t)}>{t}</Chip>)}</div>
-      </Group>}
+      </div>}
       <TagInput label="其他标签" value={v.tags} onChange={tags => set({ tags })} groups={otherGroups} exclude={sceneNames} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => set({ note: e.target.value })} /></Field>
       <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
