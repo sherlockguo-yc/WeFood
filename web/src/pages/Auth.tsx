@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { api, message, setCsrf, type UserInfo } from '../api.js';
+import { navigate } from '../router.js';
 import { Button, Field, Notice } from '../components/Ui.js';
 import { BrandLogo } from '../components/BrandLogo.js';
 
@@ -38,7 +39,7 @@ export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone
     try {
       const r = await api<{ csrf: string; user: UserInfo }>(`/auth/${kind}`, { method: 'POST', json: { username, password, device: deviceName(), clientId: clientId(), setupToken, invite } });
       setCsrf(r.csrf);
-      if (invite) history.replaceState(null, '', '/');
+      if (invite) navigate('/', true);
       onDone();
     } catch (x) { setError(message(x)); } finally { setBusy(false); }
   }

@@ -37,7 +37,28 @@ function Private({ path }: { path: string }) {
   if (boot.status === 'loading') return <div className="boot">正在打开 WeFood…</div>;
   if (boot.status === 'error') return <div className="auth"><Notice tone="error" action={<Button variant="soft" onClick={() => void load()}>重试</Button>}>{boot.error}</Notice></div>;
   if (boot.status === 'auth') return <AuthPage initialized={boot.initialized} onDone={() => void load()} />;
+  if (path === '/join') return <JoinPage user={boot.user} onSignedOut={() => void load()} />;
   return <Shell user={boot.user} path={path} onSignedOut={() => void load()} />;
+}
+
+function JoinPage({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  async function leave() {
+    setBusy(true); setError('');
+    try { await api('/auth/logout', { method: 'POST' }); onSignedOut(); }
+    catch (e) { setError(message(e)); setBusy(false); }
+  }
+  return (
+    <div className="auth">
+      <BrandLogo size="lg" tagline="私人食记" className="auth-logo" />
+      <h1 className="auth-title">邀请注册</h1>
+      <Notice tone="info">你当前已登录为 {user.username}。邀请链接用于创建一个独立账号，不会加入当前账号的数据。请先退出当前账号，再用这个链接注册。</Notice>
+      {error && <Notice tone="error">{error}</Notice>}
+      <Button className="btn-block" disabled={busy} onClick={leave}>{busy ? '正在退出…' : '退出当前账号并继续'}</Button>
+      <p className="center"><Link to="/" className="muted small">回到首页</Link></p>
+    </div>
+  );
 }
 
 const TABS = [

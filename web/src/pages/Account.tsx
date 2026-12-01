@@ -69,7 +69,7 @@ function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () =
                 <ChevronRight className="chev" size={18} aria-hidden />
               </summary>
               <div className="settings-body">
-                <p className="muted small">邀请 7 天内有效，只能用一次。</p>
+                <p className="muted small">邀请会创建一个独立账号，不共享当前数据；7 天内有效，只能用一次。</p>
                 {invite ? <Field label="邀请链接"><input readOnly value={invite} onFocus={e => e.target.select()} /></Field>
                   : <Button variant="soft" onClick={async () => { try { const r = await api<{ token: string }>('/auth/invites', { method: 'POST' }); setInvite(`${location.origin}/join?invite=${r.token}`); } catch (x) { fail(x); } }}>生成邀请链接</Button>}
               </div>
