@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ChevronRight, Download, KeyRound, LogOut, Share2, Smartphone, UserPlus, Users } from 'lucide-react';
+import { ChevronRight, Copy, Download, KeyRound, LogOut, Share2, Smartphone, UserPlus, Users } from 'lucide-react';
 import { api, message, type UserInfo } from '../api.js';
-import { Button, Field, Link, LoadState, Notice, fmtTime, useLoad } from '../components/Ui.js';
+import { Button, Field, Link, LoadState, Notice, copyText, fmtTime, useLoad } from '../components/Ui.js';
 
 type Session = { id: string; device: string; createdAt: number; lastSeen: number; current: boolean };
 
@@ -70,7 +70,7 @@ function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () =
               </summary>
               <div className="settings-body">
                 <p className="muted small">邀请会创建一个独立账号，不共享当前数据；7 天内有效，只能用一次。</p>
-                {invite ? <Field label="邀请链接"><input readOnly value={invite} onFocus={e => e.target.select()} /></Field>
+                {invite ? <Button variant="soft" onClick={async () => setMsg(await copyText(invite) ? { text: '已复制邀请链接', tone: 'ok' } : { text: '复制失败，请稍后重试', tone: 'error' })}><Copy size={16} aria-hidden />复制邀请链接</Button>
                   : <Button variant="soft" onClick={async () => { try { const r = await api<{ token: string }>('/auth/invites', { method: 'POST' }); setInvite(`${location.origin}/join?invite=${r.token}`); } catch (x) { fail(x); } }}>生成邀请链接</Button>}
               </div>
             </details>

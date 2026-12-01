@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { Copy, ExternalLink, RefreshCw } from 'lucide-react';
 import { expiryFrom } from '../../../shared/period.js';
 import { api, message, type Period, type PublicSnapshot, type Restaurant } from '../api.js';
-import { Button, Chip, Field, Group, LoadState, Notice, PageHead, fmtTime, photoSrc, useLoad } from '../components/Ui.js';
+import { Button, Chip, Field, Group, LoadState, Notice, PageHead, copyText, fmtTime, photoSrc, useLoad } from '../components/Ui.js';
 import { SnapshotView } from './PublicShare.js';
 
 type ShareView = { id: string; token: string; title: string; createdAt: string; expiresAt: string | null; status: 'active' | 'expired' | 'revoked'; restaurantCount: number };
@@ -31,26 +31,27 @@ function PeriodPicker({ value, onChange, label }: { value: Period; onChange: (p:
   );
 }
 
-async function copy(text: string, input: HTMLInputElement | null) {
-  try { await navigator.clipboard.writeText(text); return '已复制链接'; }
-  catch { input?.select(); return '请长按链接手动复制'; }
-}
-
 function ShareItem({ s, onChanged }: { s: ShareView; onChanged: (text: string) => void }) {
   const [renewing, setRenewing] = useState(false);
   const [period, setPeriod] = useState<Period>({ unit: 'day', count: 7 });
   const [error, setError] = useState('');
-  const input = useRef<HTMLInputElement>(null);
+  const [copied, setCopied] = useState(false);
   const run = async (fn: () => Promise<unknown>, ok: string) => { setError(''); try { await fn(); onChanged(ok); } catch (x) { setError(message(x)); } };
+  async function copyLink() {
+    setError('');
+    if (await copyText(linkOf(s.token))) {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } else setError('复制失败，请稍后重试');
+  }
   return (
     <li className="share-row">
       <div className="split"><h3>{s.title}</h3><span className={`badge status-${s.status}`}>{STATUS[s.status]}</span></div>
       <p className="muted small">{s.restaurantCount} 家店 · 创建于 {fmtTime(s.createdAt)} · {s.expiresAt ? `${s.status === 'expired' ? '已于' : '将于'} ${fmtTime(s.expiresAt)} 到期` : '永久'}</p>
       {error && <Notice tone="error">{error}</Notice>}
       {s.status !== 'revoked' && (<>
-        <Field label="分享链接"><input ref={input} readOnly value={linkOf(s.token)} onFocus={e => e.target.select()} /></Field>
         <div className="row">
-          <Button variant="soft" onClick={async () => onChanged(await copy(linkOf(s.token), input.current))}><Copy size={16} aria-hidden />复制</Button>
+          <Button variant="soft" onClick={copyLink}><Copy size={16} aria-hidden />{copied ? '已复制' : '复制链接'}</Button>
           <a className="btn btn-ghost" href={`/s/${s.token}`} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden />打开</a>
           <Button variant="ghost" onClick={() => run(() => api(`/shares/${s.id}`, { method: 'PUT', json: {} }), '已按当前记录更新分享内容，有效期不变')}><RefreshCw size={16} aria-hidden />更新内容</Button>
           <Button variant="ghost" onClick={() => setRenewing(!renewing)} aria-expanded={renewing}>续期</Button>
@@ -79,7 +80,6 @@ export function Shares() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const createdInput = useRef<HTMLInputElement>(null);
   const selection = { title: title.trim(), restaurants: picked, showPeople };
   const valid = !!title.trim() && picked.length > 0;
   const run = async (fn: () => Promise<void>) => { setBusy(true); setError(''); try { await fn(); } catch (x) { setError(message(x)); } finally { setBusy(false); } };
@@ -109,8 +109,7 @@ export function Shares() {
         {created && (
           <Notice tone="ok">
             已生成「{created.title}」。
-            <Field label="新分享链接"><input ref={createdInput} readOnly value={linkOf(created.token)} onFocus={e => e.target.select()} /></Field>
-            <Button variant="soft" onClick={async () => setNotice(await copy(linkOf(created.token), createdInput.current))}><Copy size={16} aria-hidden />复制链接</Button>
+            <Button variant="soft" onClick={async () => setNotice(await copyText(linkOf(created.token)) ? '已复制链接' : '复制失败，请稍后重试')}><Copy size={16} aria-hidden />复制链接</Button>
           </Notice>
         )}
       </section>

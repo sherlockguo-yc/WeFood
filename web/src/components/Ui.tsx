@@ -115,8 +115,26 @@ export function FeelingIcon({ feeling, again, size = 16 }: { feeling: Feeling | 
 export const isPositive = (o: { feeling: Feeling | null; again: boolean | null }) => o.feeling === 'like' || o.feeling === 'good' || o.again === true;
 export const isNegative = (o: { feeling: Feeling | null; again: boolean | null }) => o.feeling === 'dislike' || o.again === false;
 
-export const photoSrc = (id: string) => `/api/photos/${encodeURIComponent(id)}`;
-export const photoThumb = (id: string) => `${photoSrc(id)}?size=thumb`;
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    try {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      const ok = document.execCommand('copy');
+      el.remove();
+      return ok;
+    } catch { return false; }
+  }
+}
+
+export const photoSrc = (id: string) => `/api/photos/${encodeURIComponent(id)}`;export const photoThumb = (id: string) => `${photoSrc(id)}?size=thumb`;
 export const photoMedium = (id: string) => `${photoSrc(id)}?size=medium`;
 export const withPhotoSize = (src: string, size: 'thumb' | 'medium') => `${src}${src.includes('?') ? '&' : '?'}size=${size}`;
 

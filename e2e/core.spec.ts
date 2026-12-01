@@ -22,6 +22,7 @@ async function noHorizontalOverflow(page: Page) {
 
 test('当前主流程：人物、店铺、菜品、评价、搜索与分享', async ({ browser }) => {
   const ctx = await browser.newContext();
+  await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
   const page = await ctx.newPage();
   const errors = watch(page);
   const photo = await sharp({ create: { width: 160, height: 100, channels: 3, background: { r: 196, g: 138, b: 88 } } }).png().toBuffer();
@@ -124,7 +125,8 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await page.getByRole('group', { name: '选择店铺' }).getByRole('button', { name: '测试小馆' }).click();
   await page.getByRole('button', { name: '生成分享' }).click();
   await expect(page.getByText('已生成「测试分享」。')).toBeVisible();
-  const link = await page.getByLabel('新分享链接').inputValue();
+  await page.getByRole('button', { name: '复制链接' }).first().click();
+  const link = await page.evaluate(() => navigator.clipboard.readText());
   const publicPage = await ctx.newPage();
   await publicPage.goto(link);
   await expect(publicPage.getByRole('heading', { name: '测试分享' })).toBeVisible();
@@ -134,7 +136,8 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await nav(page, '我的').click();
   await page.getByText('邀请朋友注册').click();
   await page.getByRole('button', { name: '生成邀请链接' }).click();
-  const invite = await page.getByLabel('邀请链接').inputValue();
+  await page.getByRole('button', { name: '复制邀请链接' }).click();
+  const invite = await page.evaluate(() => navigator.clipboard.readText());
   await page.goto(invite);
   await expect(page.getByRole('heading', { name: '邀请注册' })).toBeVisible();
   await page.getByRole('button', { name: '退出当前账号并继续' }).click();
