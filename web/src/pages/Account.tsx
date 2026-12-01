@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight, Download, KeyRound, LogOut, Share2, Smartphone, UserPlus, Users } from 'lucide-react';
 import { api, message, type UserInfo } from '../api.js';
-import { Button, Field, Link, LoadState, Notice, PageHead, fmtTime, useLoad } from '../components/Ui.js';
+import { Button, Field, Link, LoadState, Notice, fmtTime, useLoad } from '../components/Ui.js';
 
 type Session = { id: string; device: string; createdAt: number; lastSeen: number; current: boolean };
 
@@ -85,8 +85,6 @@ function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () =
 export function Account({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }) {
   return (
     <>
-      <PageHead title="我的" />
-
       <section className="card" aria-labelledby="me-name">
         <div className="profile-head">
           <span className="avatar" aria-hidden>{user.username.slice(0, 1).toUpperCase()}</span>
