@@ -143,7 +143,9 @@ textarea { min-height: 88px; resize: vertical; }
 .empty .btn { margin-top: 16px; }
 
 .filters .filter-row { margin-bottom: 12px; }
-.shop-search { margin-bottom: 10px; }
+.shop-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
+.shop-toolbar input { flex: 1; min-width: 0; }
+.shop-toolbar .btn { flex: none; }
 .budget-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .budget-row .filter-label { margin-bottom: 0; flex: none; }
 .budget-row input { width: 110px; flex: none; min-height: 40px; padding: 8px 10px; }

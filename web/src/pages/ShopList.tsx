@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { api, message, type Restaurant, type TagGroup } from '../api.js';
-import { Button, Empty, Link, LoadState, Notice, PageHead, useLoad } from '../components/Ui.js';
+import { Button, Empty, Link, LoadState, Notice, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
 import { RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
 
@@ -35,8 +35,10 @@ export function ShopList() {
 
   return (
     <>
-      <PageHead title="店铺" action={<Button variant="soft" onClick={() => setAdding(x => !x)}><Plus size={16} aria-hidden />添加店铺</Button>} />
-      <div className="shop-search"><input aria-label="搜索店铺" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索店铺、地址或标签" /></div>
+      <div className="shop-toolbar">
+        <input aria-label="搜索店铺" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索店铺、地址或标签" />
+        <Button variant="soft" onClick={() => setAdding(x => !x)}><Plus size={16} aria-hidden />添加店铺</Button>
+      </div>
       {error && <Notice tone="error">{error}</Notice>}
       {adding && <RestaurantForm groups={groups.data ?? []} submitLabel="添加店铺" onSubmit={create} onCancel={() => setAdding(false)} />}
       {!shops.data ? <LoadState error={shops.error} onRetry={shops.reload} />

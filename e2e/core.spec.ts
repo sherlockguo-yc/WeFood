@@ -41,7 +41,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(peopleCard.getByLabel('小宝的名字')).toBeVisible();
 
   await nav(page, '店铺').click();
-  await page.locator('.page-head').getByRole('button', { name: '添加店铺' }).click();
+  await page.locator('.shop-toolbar').getByRole('button', { name: '添加店铺' }).click();
   const shopForm = page.locator('form.card');
   await shopForm.getByLabel('店名').fill('测试小馆');
   await shopForm.getByLabel('店铺地址').fill('测试路 100 号');
