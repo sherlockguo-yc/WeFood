@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { X } from 'lucide-react';
-import { api, message, type Person, type TagGroup } from '../api.js';
+import { ApiError, api, message, type Person, type TagGroup } from '../api.js';
 import { Button, Field, LoadState, Notice, PageHead, useLoad } from '../components/Ui.js';
 
 function PeopleCard() {
@@ -9,7 +9,16 @@ function PeopleCard() {
   const [name, setName] = useState('');
   const [edit, setEdit] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
-  const run = async (fn: () => Promise<unknown>) => { setError(''); try { await fn(); people.reload(); } catch (x) { setError(message(x)); } };
+  const run = async (fn: () => Promise<unknown>) => {
+    setError('');
+    try { await fn(); people.reload(); }
+    catch (x) {
+      if (x instanceof ApiError && x.code === 'VERSION_CONFLICT') {
+        people.reload();
+        setError('这条记录已在其他设备修改，已加载最新版本；请再保存一次。');
+      } else setError(message(x));
+    }
+  };
   return (
     <section className="card" aria-labelledby="people-title">
       <h2 className="card-title" id="people-title">人物</h2>

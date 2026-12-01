@@ -117,7 +117,7 @@ export function RestaurantPage({ id }: { id: string }) {
           {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
           {r.note && <p className="note">{r.note}</p>}
           <PhotoStrip ids={r.photos.slice(1)} />
-          <div className="row">
+          <div className="row shop-actions">
             {!r.archived && <button type="button" className="dish-rate" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>评价</button>}
             <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
             {r.archived
