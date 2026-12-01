@@ -87,6 +87,7 @@ export function RestaurantPage({ id }: { id: string }) {
         const latest = await api<Restaurant>(`/restaurants/${r.id}`).catch(() => null);
         if (latest) {
           version.current = latest.version;
+          ov.reload();
           throw new FormConflictError<RestaurantInput>(`其他设备刚修改过这家店（最新店名：${latest.name}）。可以加载最新内容，或保留你的修改继续保存。`, {
             name: latest.name,
             address: latest.address,
@@ -158,7 +159,7 @@ export function RestaurantPage({ id }: { id: string }) {
         {sortedDishes.length ? (
           <div>
             {sortedDishes.map(d => {
-              if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} onDone={() => done('已保存菜品')} onCancel={() => setPanel('')} />;
+              if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} onDone={() => done('已保存菜品')} onConflict={() => ov.reload()} onCancel={() => setPanel('')} />;
               const ops = latestByPerson(dishOps(d.id));
               const unrated = activePeople.filter(p => shopParticipants.has(p.id) && !ops.some(o => o.personId === p.id));
               const bothLike = !d.archived && activePeople.length === 2 && ops.filter(o => activePersonIds.has(o.personId) && o.feeling === 'like').length === 2;

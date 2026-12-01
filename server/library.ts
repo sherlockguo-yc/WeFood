@@ -95,6 +95,7 @@ export function libraryRouter(db: FoodDB) {
       return s.insert(t, owner, d);
     } catch (error) {
       const unique = (error as { code?: string; message?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE' || /UNIQUE constraint failed/.test((error as Error).message ?? '');
+      if (t === 'tags' && unique) fail(409, 'DUPLICATE', '这个标签已经存在');
       if (t === 'opinions' && unique) {
         const existing = findOpinion();
         if (existing) {

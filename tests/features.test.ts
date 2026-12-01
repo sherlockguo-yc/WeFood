@@ -161,6 +161,7 @@ describe('选店推荐', () => {
     const { app } = fixture();
     const a = await owner(app);
     expect((await a.agent.post('/api/tags').set(a.headers).send({ name: '宵夜救命' })).status).toBe(201);
+    expect((await a.agent.post('/api/tags').set(a.headers).send({ name: '宵夜救命' })).status).toBe(409);
     const restaurant = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '标签删除店', tags: ['清淡', '宵夜救命'] })).body.data as { id: string };
     expect((await a.agent.get('/api/tag-options')).body.data.flatMap((g: { names: string[] }) => g.names)).toContain('宵夜救命');
     expect((await a.agent.delete(`/api/tags/${encodeURIComponent('宵夜救命')}`).set(a.headers)).status).toBe(200);

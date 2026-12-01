@@ -34,6 +34,7 @@ function migrate(db: FoodDB, dataDir: string) {
   run('003-scene-tags', () => migrateSceneTags(db));
   run('004-drop-meals', () => migrateDropMeals(db, dataDir));
   run('005-drop-restaurant-link', () => migrateDropRestaurantLink(db));
+  run('006-unique-tag-names', () => migrateUniqueTagNames(db));
 }
 
 function migrateSessionClientId(db: FoodDB) {
@@ -68,6 +69,11 @@ function migrateSceneTags(db: FoodDB) {
     }
   });
   run();
+}
+
+function migrateUniqueTagNames(db: FoodDB) {
+  db.exec("DELETE FROM tags WHERE rowid NOT IN (SELECT MIN(rowid) FROM tags GROUP BY owner_id, json_extract(data,'$.name'))");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_tags_owner_name ON tags(owner_id, json_extract(data,'$.name'))");
 }
 
 function migrateDropRestaurantLink(db: FoodDB) {

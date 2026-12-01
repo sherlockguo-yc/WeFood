@@ -54,7 +54,16 @@ function TagsCard() {
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const all = [...new Set((groups.data ?? []).flatMap(g => g.names))];
   const custom = groups.data?.find(g => g.category === '我的标签')?.names ?? [];
-  const run = async (fn: () => Promise<string>) => { setMsg(null); try { setMsg({ tone: 'ok', text: await fn() }); groups.reload(); } catch (x) { setMsg({ tone: 'error', text: message(x) }); } };
+  const run = async (fn: () => Promise<string>) => {
+    setMsg(null);
+    try { setMsg({ tone: 'ok', text: await fn() }); groups.reload(); }
+    catch (x) {
+      if (x instanceof ApiError && x.code === 'VERSION_CONFLICT') {
+        groups.reload();
+        setMsg({ tone: 'error', text: '标签数据已在其他设备修改，已刷新，请重试。' });
+      } else setMsg({ tone: 'error', text: message(x) });
+    }
+  };
   const removeTag = (tag: string) => {
     if (!confirm(`删除标签「${tag}」？会从所有店铺和菜品中移除。`)) return;
     void run(async () => { await api(`/tags/${encodeURIComponent(tag)}`, { method: 'DELETE' }); return '已删除标签'; });

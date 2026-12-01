@@ -59,7 +59,7 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
   );
 }
 
-export function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurantId: string; dish?: Dish; groups: TagGroup[]; onDone: () => void; onCancel: () => void }) {
+export function DishForm({ restaurantId, dish, groups, onDone, onConflict, onCancel }: { restaurantId: string; dish?: Dish; groups: TagGroup[]; onDone: () => void; onConflict?: () => void; onCancel: () => void }) {
   const [v, setV] = useState<DishInput>({ name: dish?.name ?? '', variant: dish?.variant ?? '', note: dish?.note ?? '', tags: dish?.tags ?? [], photos: dish?.photos ?? [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -78,6 +78,7 @@ export function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { res
         const latest = await api<Dish>(`/dishes/${dish.id}`).catch(() => null);
         if (latest) {
           version.current = latest.version;
+          onConflict?.();
           setConflict({
             latest: { name: latest.name, variant: latest.variant ?? '', note: latest.note, tags: latest.tags, photos: latest.photos },
             message: `其他设备刚修改过这道菜（最新名称：${latest.name}）。可以加载最新内容，或保留你的修改继续保存。`
