@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { MapPin, ExternalLink, Archive, Pencil, Trash2 } from 'lucide-react';
+import { MapPin, Archive, Pencil, Trash2 } from 'lucide-react';
 import { ApiError, api, message, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
 import { Button, CoverImage, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
@@ -107,14 +107,13 @@ export function RestaurantPage({ id }: { id: string }) {
       {error && <Notice tone="error">{error}</Notice>}
 
       {panel === 'edit' ? (
-        <RestaurantForm initial={{ name: r.name, address: r.address, location: r.location ?? null, link: r.link, note: r.note, tags: r.tags, budget: r.budget, photos: r.photos }} groups={tagGroups} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
+        <RestaurantForm initial={{ name: r.name, address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, photos: r.photos }} groups={tagGroups} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
       ) : (
         <section className="card">
           {r.photos[0] && <CoverImage src={photoMedium(r.photos[0])} alt={r.name} className="shop-cover" />}
           {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.address}</p>}
           {r.location && <p><Link to={`/?view=map&restaurant=${r.id}`}>在地图上查看这家店</Link></p>}
           {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
-          {r.link && <p className="meta"><ExternalLink size={16} aria-hidden /><a href={r.link} target="_blank" rel="noopener noreferrer">打开店铺链接</a></p>}
           {r.note && <p className="note">{r.note}</p>}
           <PhotoStrip ids={r.photos} />
           <div className="row">

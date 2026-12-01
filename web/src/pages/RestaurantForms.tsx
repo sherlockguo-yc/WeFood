@@ -4,10 +4,10 @@ import type { FoodLocation } from '../api.js';
 import { Button, Chip, Field, FeelingPicker, Group, Notice, PhotoInput, PhotoStrip, TagInput } from '../components/Ui.js';
 import { PlacePicker } from '../components/PlacePicker.js';
 
-export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; link: string; note: string; tags: string[]; budget: number | null; photos: string[] };
+export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; photos: string[] };
 
 export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
-  const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', link: '', note: '', tags: [], budget: null, photos: [] });
+  const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', note: '', tags: [], budget: null, photos: [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const set = (patch: Partial<RestaurantInput>) => setV(x => ({ ...x, ...patch }));
@@ -23,10 +23,7 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
       {error && <Notice tone="error">{error}</Notice>}
       <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
       <PlacePicker address={v.address} location={v.location} keyword={v.name} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
-      <div className="form-row">
-        <Field label="店铺链接"><input type="url" inputMode="url" maxLength={1500} value={v.link} onChange={e => set({ link: e.target.value })} placeholder="https://" /></Field>
-        <Field label="人均（元）"><input inputMode="numeric" value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
-      </div>
+      <Field label="人均（元）"><input className="restaurant-budget" inputMode="numeric" value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
       {sceneNames.length > 0 && <div className="tag-group" role="group" aria-label="适合场景">
         <span className="tag-cat">适合场景</span>
         <div className="chips scroll-chips">{sceneNames.map(t => <Chip key={t} on={v.tags.includes(t)} onClick={() => toggleTag(t)}>{t}</Chip>)}</div>

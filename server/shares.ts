@@ -28,7 +28,7 @@ export type PublicOpinion = { person: string; feeling: string | null; again: boo
 export type Snapshot = {
   title: string;
   photos: string[];
-  restaurants: { name: string; address: string; link: string; tags: string[]; photos: string[]; opinions: PublicOpinion[]; dishes: { name: string; variant: string; tags: string[]; photos: string[]; opinions: PublicOpinion[] }[] }[];
+  restaurants: { name: string; address: string; tags: string[]; photos: string[]; opinions: PublicOpinion[]; dishes: { name: string; variant: string; tags: string[]; photos: string[]; opinions: PublicOpinion[] }[] }[];
 };
 
 const statusOf = (r: Pick<ShareRow, 'revoked' | 'expires_at'>) =>
@@ -58,7 +58,7 @@ function buildSnapshot(db: FoodDB, owner: string, sel: Selection): Snapshot {
     const rPhotos = ((r.photos ?? []) as string[]).filter(allowPhoto);
     rPhotos.forEach(p => photos.add(p));
     return {
-      name: r.name as string, address: r.address ?? '', link: r.link ?? '', tags: r.tags ?? [], photos: rPhotos,
+      name: r.name as string, address: r.address ?? '', tags: r.tags ?? [], photos: rPhotos,
       opinions: ops.filter(o => !o.dishId).map(pub),
       dishes: dishes.map(d => {
         const dPhotos = ((d.photos ?? []) as string[]).filter(allowPhoto);

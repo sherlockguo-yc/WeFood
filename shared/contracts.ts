@@ -22,7 +22,6 @@ export const schemas = {
     address: text(300).default(''),
     location: locationSchema.nullable().default(null),
     note: text(4000).default(''),
-    link: text(1500).refine(v => !v || /^https?:\/\/[^\s]+$/i.test(v), '链接需使用 http:// 或 https:// 开头').default(''),
     tags: tagList,
     budget: z.number().int().nonnegative().max(1000000).nullable().default(null),
     archived: z.boolean().default(false),

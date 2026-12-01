@@ -33,6 +33,7 @@ function migrate(db: FoodDB, dataDir: string) {
   run('002-session-client-id', () => migrateSessionClientId(db));
   run('003-scene-tags', () => migrateSceneTags(db));
   run('004-drop-meals', () => migrateDropMeals(db, dataDir));
+  run('005-drop-restaurant-link', () => migrateDropRestaurantLink(db));
 }
 
 function migrateSessionClientId(db: FoodDB) {
@@ -67,6 +68,27 @@ function migrateSceneTags(db: FoodDB) {
     }
   });
   run();
+}
+
+function migrateDropRestaurantLink(db: FoodDB) {
+  const rows = db.prepare('SELECT id, data FROM restaurants').all() as { id: string; data: string }[];
+  for (const row of rows) {
+    const data = JSON.parse(row.data) as Record<string, unknown>;
+    if (!('link' in data)) continue;
+    delete data.link;
+    db.prepare('UPDATE restaurants SET data=? WHERE id=?').run(JSON.stringify(data), row.id);
+  }
+  const shares = db.prepare('SELECT id, snapshot FROM shares').all() as { id: string; snapshot: string }[];
+  for (const share of shares) {
+    const snapshot = JSON.parse(share.snapshot) as { restaurants?: Record<string, unknown>[] };
+    let changed = false;
+    for (const restaurant of snapshot.restaurants ?? []) {
+      if (!('link' in restaurant)) continue;
+      delete restaurant.link;
+      changed = true;
+    }
+    if (changed) db.prepare('UPDATE shares SET snapshot=? WHERE id=?').run(JSON.stringify(snapshot), share.id);
+  }
 }
 
 function migrateDropMeals(db: FoodDB, dataDir: string) {
