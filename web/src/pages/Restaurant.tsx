@@ -3,7 +3,7 @@ import { MapPin, Archive, Pencil, Trash2 } from 'lucide-react';
 import { ApiError, api, message, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
 import { Button, CoverImage, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
-import { DishForm, OpinionForm, RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
+import { DishForm, FormConflictError, OpinionForm, RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
 
 type Overview = { restaurant: Restaurant; dishes: Dish[]; opinions: Opinion[]; people: Person[] };
 
@@ -85,8 +85,18 @@ export function RestaurantPage({ id }: { id: string }) {
     } catch (x) {
       if (x instanceof ApiError && x.code === 'VERSION_CONFLICT') {
         const latest = await api<Restaurant>(`/restaurants/${r.id}`).catch(() => null);
-        if (latest) version.current = latest.version;
-        throw new Error(`其他设备刚修改过这家店${latest ? `（最新店名：${latest.name}）` : ''}。你的输入仍保留，再次保存将以你的内容为准。`);
+        if (latest) {
+          version.current = latest.version;
+          throw new FormConflictError<RestaurantInput>(`其他设备刚修改过这家店（最新店名：${latest.name}）。可以加载最新内容，或保留你的修改继续保存。`, {
+            name: latest.name,
+            address: latest.address,
+            location: latest.location ?? null,
+            note: latest.note,
+            tags: latest.tags,
+            budget: latest.budget,
+            photos: latest.photos
+          });
+        }
       }
       throw x;
     }

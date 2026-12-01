@@ -6,20 +6,39 @@ import { PlacePicker } from '../components/PlacePicker.js';
 
 export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; photos: string[] };
 
+export class FormConflictError<T = unknown> extends Error {
+  constructor(message: string, public latest: T) { super(message); this.name = 'FormConflictError'; }
+}
+
+type DishInput = { name: string; variant: string; note: string; tags: string[]; photos: string[] };
+
 export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
   const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', note: '', tags: [], budget: null, photos: [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [conflict, setConflict] = useState<{ latest: RestaurantInput; message: string } | null>(null);
   const set = (patch: Partial<RestaurantInput>) => setV(x => ({ ...x, ...patch }));
   const sceneNames = groups.find(g => g.category === '场景')?.names ?? [];
   const otherGroups = groups.filter(g => g.category !== '场景');
   const toggleTag = (tag: string) => set({ tags: v.tags.includes(tag) ? v.tags.filter(t => t !== tag) : [...v.tags, tag] });
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
-    try { await onSubmit(v); } catch (x) { setError(message(x)); } finally { setBusy(false); }
+    try { await onSubmit(v); } catch (x) {
+      if (x instanceof FormConflictError) {
+        setConflict({ latest: x.latest as RestaurantInput, message: x.message });
+      } else setError(message(x));
+    } finally { setBusy(false); }
   }
   return (
     <form className="card restaurant-form" onSubmit={submit}>
+      {conflict && <Notice tone="error">
+        {conflict.message}
+        <div className="row form-actions">
+          <Button variant="soft" onClick={() => { setV(conflict.latest); setConflict(null); }}>加载最新内容</Button>
+          <Button variant="ghost" onClick={() => setConflict(null)}>保留我的修改</Button>
+          {onCancel && <Button variant="ghost" onClick={onCancel}>取消</Button>}
+        </div>
+      </Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
       <PlacePicker address={v.address} location={v.location} keyword={v.name} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
@@ -33,7 +52,7 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
       <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
       <div className="row form-actions">
         <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
-        <Button type="submit" disabled={busy}>{busy ? '保存中…' : submitLabel}</Button>
+        <Button type="submit" disabled={busy || !!conflict}>{busy ? '保存中…' : submitLabel}</Button>
         {onCancel && <Button variant="ghost" onClick={onCancel}>取消</Button>}
       </div>
     </form>
@@ -41,9 +60,10 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
 }
 
 export function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurantId: string; dish?: Dish; groups: TagGroup[]; onDone: () => void; onCancel: () => void }) {
-  const [v, setV] = useState({ name: dish?.name ?? '', variant: dish?.variant ?? '', note: dish?.note ?? '', tags: dish?.tags ?? [], photos: dish?.photos ?? [] });
+  const [v, setV] = useState<DishInput>({ name: dish?.name ?? '', variant: dish?.variant ?? '', note: dish?.note ?? '', tags: dish?.tags ?? [], photos: dish?.photos ?? [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [conflict, setConflict] = useState<{ latest: DishInput; message: string } | null>(null);
   const version = useRef(dish?.version ?? 0);
   const [key] = useState(newKey);
   const dishGroups = groups.filter(g => g.category === '口味');
@@ -56,20 +76,33 @@ export function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { res
     } catch (x) {
       if (dish && x instanceof ApiError && x.code === 'VERSION_CONFLICT') {
         const latest = await api<Dish>(`/dishes/${dish.id}`).catch(() => null);
-        if (latest) version.current = latest.version;
-        setError(`其他设备刚修改过这道菜${latest ? `（最新名称：${latest.name}）` : ''}。你的输入仍保留，再次保存将以你的内容为准。`);
+        if (latest) {
+          version.current = latest.version;
+          setConflict({
+            latest: { name: latest.name, variant: latest.variant ?? '', note: latest.note, tags: latest.tags, photos: latest.photos },
+            message: `其他设备刚修改过这道菜（最新名称：${latest.name}）。可以加载最新内容，或保留你的修改继续保存。`
+          });
+        } else setError('其他设备刚修改过这道菜，但读取最新内容失败，请取消后刷新页面。');
       } else setError(message(x));
     } finally { setBusy(false); }
   }
   return (
     <form className="card inset" onSubmit={submit}>
+      {conflict && <Notice tone="error">
+        {conflict.message}
+        <div className="row form-actions">
+          <Button variant="soft" onClick={() => { setV(conflict.latest); setConflict(null); }}>加载最新内容</Button>
+          <Button variant="ghost" onClick={() => setConflict(null)}>保留我的修改</Button>
+          <Button variant="ghost" onClick={onCancel}>取消</Button>
+        </div>
+      </Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
       <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={dishGroups} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => setV({ ...v, note: e.target.value })} /></Field>
       <PhotoStrip ids={v.photos} onRemove={id => setV({ ...v, photos: v.photos.filter(p => p !== id) })} />
       <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
-      <div className="row form-actions"><Button type="submit" disabled={busy}>{busy ? '保存中…' : dish ? '保存菜品' : '添加这道菜'}</Button><Button variant="ghost" onClick={onCancel}>取消</Button></div>
+      <div className="row form-actions"><Button type="submit" disabled={busy || !!conflict}>{busy ? '保存中…' : dish ? '保存菜品' : '添加这道菜'}</Button><Button variant="ghost" onClick={onCancel}>取消</Button></div>
     </form>
   );
 }
