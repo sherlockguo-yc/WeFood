@@ -11,7 +11,7 @@ export const digest = (v: string) => createHash('sha256').update(v).digest('hex'
 const secret = () => randomBytes(32).toString('base64url');
 const cookie = (req: Request, name: string) => { const p = (req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith(`${name}=`)); return p?.slice(name.length + 1); };
 const equals = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
-const credentials = z.object({ username: z.string().trim().min(2).max(60).regex(/^[\p{L}\p{N}_-]+$/u, '用户名只能包含文字、数字、下划线和连字符'), password: z.string().min(10).max(72), device: z.string().trim().max(80).default('浏览器') });
+const credentials = z.object({ username: z.string().trim().min(2).max(60).regex(/^[\p{L}\p{N}_-]+$/u, '用户名只能包含文字、数字、下划线和连字符'), password: z.string().min(10).max(72), device: z.string().trim().max(80).default('浏览器'), clientId: z.string().trim().max(100).optional() });
 export function authSystem(options: AuthOptions) {
   const { db } = options;
   const attach: RequestHandler = (req, _res, next) => {
@@ -41,9 +41,10 @@ export function authSystem(options: AuthOptions) {
     if (++v.count > 30) fail(429, 'RATE_LIMIT', '尝试次数过多，请稍后再试');
     attempts.set(key, v); next();
   };
-  function login(res: Response, user: { id: string; username: string; role: string }, device: string) {
+  function login(res: Response, user: { id: string; username: string; role: string }, device: string, clientId?: string) {
+    if (clientId) db.prepare('DELETE FROM sessions WHERE owner_id=? AND client_id=?').run(user.id, clientId);
     const token = secret(), csrf = secret(), sessionId = randomUUID(), now = Date.now();
-    db.prepare('INSERT INTO sessions VALUES (?,?,?,?,?,?,?,?)').run(sessionId, user.id, digest(token), csrf, device, now, now + 30 * 86400_000, now);
+    db.prepare('INSERT INTO sessions (id,owner_id,token_hash,csrf,device,client_id,created_at,expires_at,last_seen) VALUES (?,?,?,?,?,?,?,?,?)').run(sessionId, user.id, digest(token), csrf, device, clientId || null, now, now + 30 * 86400_000, now);
     res.cookie('wefood_session', token, { httpOnly: true, secure: options.secureCookie, sameSite: 'strict', maxAge: 30 * 86400_000, path: '/' });
     return { user, csrf };
   }
@@ -64,13 +65,13 @@ export function authSystem(options: AuthOptions) {
       db.prepare('INSERT INTO people VALUES (?,?,?,?,?,?)').run(randomUUID(), user.id, 1, now, now, JSON.stringify({ name: '我', archived: false }));
       return user;
     })();
-    res.status(201).json({ data: login(res, user, c.device) });
+    res.status(201).json({ data: login(res, user, c.device, c.clientId) });
   });
   router.post('/login', rateLimit, async (req, res) => {
     const c = credentials.parse(req.body);
     const row = db.prepare('SELECT * FROM users WHERE username=?').get(c.username) as { id: string; username: string; role: string; password: string } | undefined;
     if (!row || !await compare(c.password, row.password)) fail(401, 'LOGIN_FAILED', '用户名或密码不正确');
-    res.json({ data: login(res, { id: row.id, username: row.username, role: row.role }, c.device) });
+    res.json({ data: login(res, { id: row.id, username: row.username, role: row.role }, c.device, c.clientId) });
   });
   router.post('/register', rateLimit, async (req, res) => {
     const c = credentials.parse(req.body), tokenHash = digest(String(req.body.invite || ''));
@@ -82,7 +83,7 @@ export function authSystem(options: AuthOptions) {
       db.prepare('DELETE FROM invites WHERE hash=?').run(tokenHash);
       const now = new Date().toISOString(); db.prepare('INSERT INTO people VALUES (?,?,?,?,?,?)').run(randomUUID(), user.id, 1, now, now, JSON.stringify({ name: '我', archived: false })); return user;
     })();
-    res.status(201).json({ data: login(res, user, c.device) });
+    res.status(201).json({ data: login(res, user, c.device, c.clientId) });
   });
   router.use(requireAuth);
   router.get('/me', (req, res) => res.json({ data: { user: { id: req.identity!.id, username: req.identity!.username, role: req.identity!.role }, csrf: req.identity!.csrf } }));

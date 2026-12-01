@@ -3,7 +3,7 @@ import { ChevronRight, Download, KeyRound, LogOut, Share2, Smartphone, UserPlus,
 import { api, message, type UserInfo } from '../api.js';
 import { Button, Field, Link, LoadState, Notice, PageHead, fmtTime, useLoad } from '../components/Ui.js';
 
-type Session = { id: string; device: string; lastSeen: number; current: boolean };
+type Session = { id: string; device: string; createdAt: number; lastSeen: number; current: boolean };
 
 function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () => void }) {
   const sessions = useLoad(() => api<Session[]>('/auth/sessions'), []);
@@ -12,7 +12,7 @@ function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () =
   const [invite, setInvite] = useState('');
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const fail = (x: unknown) => setMsg({ tone: 'error', text: message(x) });
-  const sessionMeta = sessions.data ? `${sessions.data.length} 台` : sessions.error ? '加载失败' : '…';
+  const sessionMeta = sessions.data ? `${sessions.data.length} 个` : sessions.error ? '加载失败' : '…';
 
   return (
     <section className="card" aria-labelledby="sec-title">
@@ -23,7 +23,7 @@ function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () =
           <details>
             <summary>
               <Smartphone size={18} aria-hidden />
-              <span>登录设备</span>
+              <span>登录会话</span>
               <span className="setting-meta">{sessionMeta}</span>
               <ChevronRight className="chev" size={18} aria-hidden />
             </summary>
@@ -34,7 +34,7 @@ function SecurityCard({ user, onSignedOut }: { user: UserInfo; onSignedOut: () =
                     <li key={s.id} className="split">
                       <div>
                         <strong>{s.device}</strong>{s.current && <span className="badge">这台设备</span>}
-                        <p className="muted small">最近使用 {fmtTime(s.lastSeen)}</p>
+                        <p className="muted small">登录于 {fmtTime(s.createdAt)} · 最近使用 {fmtTime(s.lastSeen)}</p>
                       </div>
                       {!s.current && <Button variant="ghost" onClick={async () => { try { await api(`/auth/sessions/${s.id}`, { method: 'DELETE' }); sessions.reload(); } catch (x) { fail(x); } }}>移除</Button>}
                     </li>

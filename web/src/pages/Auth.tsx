@@ -5,12 +5,21 @@ import { BrandLogo } from '../components/BrandLogo.js';
 
 const deviceName = () => {
   const ua = navigator.userAgent;
-  if (/iPhone/.test(ua)) return 'iPhone';
-  if (/iPad/.test(ua)) return 'iPad';
-  if (/Android/.test(ua)) return 'Android 手机';
-  if (/Macintosh/.test(ua)) return 'Mac 浏览器';
-  if (/Windows/.test(ua)) return 'Windows 浏览器';
-  return '浏览器';
+  const os = /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? 'Android' : /Macintosh/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : /Linux/.test(ua) ? 'Linux' : '';
+  const browser = /MicroMessenger/i.test(ua) ? '微信' : /Edg(?:A|iOS)?\//i.test(ua) ? 'Edge' : /OPR\//i.test(ua) ? 'Opera' : /SamsungBrowser/i.test(ua) ? '三星浏览器' : /FxiOS|Firefox/i.test(ua) ? 'Firefox' : /CriOS|Chrome/i.test(ua) ? 'Chrome' : /Safari/i.test(ua) ? 'Safari' : '浏览器';
+  const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return [os, browser, standalone ? '主屏幕应用' : ''].filter(Boolean).join(' · ');
+};
+
+const clientId = () => {
+  try {
+    const key = 'wefood_client_id';
+    const saved = localStorage.getItem(key);
+    if (saved) return saved;
+    const id = crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem(key, id);
+    return id;
+  } catch { return ''; }
 };
 
 export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone: () => void }) {
@@ -27,7 +36,7 @@ export function AuthPage({ initialized, onDone }: { initialized: boolean; onDone
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const r = await api<{ csrf: string; user: UserInfo }>(`/auth/${kind}`, { method: 'POST', json: { username, password, device: deviceName(), setupToken, invite } });
+      const r = await api<{ csrf: string; user: UserInfo }>(`/auth/${kind}`, { method: 'POST', json: { username, password, device: deviceName(), clientId: clientId(), setupToken, invite } });
       setCsrf(r.csrf);
       if (invite) history.replaceState(null, '', '/');
       onDone();

@@ -6,6 +6,7 @@ export function openDatabase(dataDir: string) {
   const db = new Database(join(dataDir, 'wefood.sqlite'));
   db.pragma('foreign_keys = ON'); db.pragma('journal_mode = WAL'); db.pragma('busy_timeout = 5000');
   db.exec(readFileSync(new URL('./migrations/001-core.sql', import.meta.url), 'utf8'));
+  migrateSessionClientId(db);
   migrateSceneTags(db);
   migrateDropMeals(db, dataDir);
   return db;
@@ -19,6 +20,11 @@ const LEGACY_SCENE_TAGS = new Map([
   ['适合外卖', '外卖']
 ]);
 const SCENE_TAGS = new Set(['聚餐', '约会', '快餐', '宵夜', '外卖']);
+
+function migrateSessionClientId(db: FoodDB) {
+  const cols = db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
+  if (!cols.some(c => c.name === 'client_id')) db.exec('ALTER TABLE sessions ADD COLUMN client_id TEXT');
+}
 
 function migrateSceneTags(db: FoodDB) {
   const run = db.transaction(() => {

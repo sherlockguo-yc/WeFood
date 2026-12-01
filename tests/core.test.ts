@@ -34,6 +34,21 @@ describe('账号及记忆库', () => {
     expect((await f.agent.get('/api/auth/me')).status).toBe(401);
     expect((await other.get('/api/auth/me')).status).toBe(200);
   });
+  it('同一浏览器重复登录合并会话，不会留下多条记录', async () => {
+    const f = fixture(); const a = await setup(f);
+    await f.agent.post('/api/auth/logout').set(a);
+    const other = request.agent(f.app);
+    const h = await other.get('/api/auth/status');
+    const headers = { Origin: 'http://localhost', 'X-CSRF-Token': h.body.data.csrf };
+    const body = { username: 'tester', password: 'test-password-123', device: 'Android · Chrome', clientId: 'browser-a' };
+    const first = await other.post('/api/auth/login').set(headers).send(body);
+    expect(first.status).toBe(200);
+    expect((await other.post('/api/auth/login').set({ ...headers, 'X-CSRF-Token': first.body.data.csrf }).send(body)).status).toBe(200);
+    const sessions = await other.get('/api/auth/sessions');
+    expect(sessions.body.data).toHaveLength(1);
+    expect(sessions.body.data[0]).toMatchObject({ device: 'Android · Chrome' });
+    expect(typeof sessions.body.data[0].createdAt).toBe('number');
+  });
   it('拒绝跨站写入和非法关联，幂等保存并检测版本冲突', async () => {
     const f = fixture(); const headers = await setup(f);
     expect((await f.agent.post('/api/restaurants').set({ ...headers, Origin: 'https://evil.example' }).send({ name: '店' })).status).toBe(403);
