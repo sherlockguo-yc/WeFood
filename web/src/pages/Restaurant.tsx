@@ -108,7 +108,9 @@ function OpinionForm({ restaurantId, people, opinions, dish, onDone, onCancel }:
   return (
     <form className="card inset" onSubmit={submit}>
       {error && <Notice tone="error">{error}</Notice>}
-      <Field label="谁的感受"><select value={personId} onChange={e => changePerson(e.target.value)}>{active.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>
+      <Group label="谁的感受">
+        <div className="chips">{active.map(p => <Chip key={p.id} on={personId === p.id} onClick={() => changePerson(p.id)}>{p.name}</Chip>)}</div>
+      </Group>
       <FeelingPicker name={pname} feeling={rating.feeling} again={rating.again} onChange={setRating} />
       <Field label="一句话（可选）"><input maxLength={2000} value={note} onChange={e => setNote(e.target.value)} /></Field>
       <div className="row form-actions"><Button type="submit" disabled={busy || !personId}>{busy ? '保存中…' : '保存评价'}</Button><Button variant="ghost" onClick={onCancel}>取消</Button></div>
