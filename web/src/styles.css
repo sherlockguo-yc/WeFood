@@ -142,7 +142,12 @@ textarea { min-height: 88px; resize: vertical; }
 .empty-title { font-family: var(--font-display); font-size: 20px; color: var(--ink); margin: 0 0 8px; }
 .empty .btn { margin-top: 16px; }
 
-.filters .filter-row { margin-bottom: 12px; }
+.filters .filter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.filters .filter-row .filter-label { flex: none; margin: 0; white-space: nowrap; }
+.filters .filter-row:not(.budget-row) .filter-label { width: 3.5em; }
+.filters .filter-row .chips { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
+.filters .filter-row .chips::-webkit-scrollbar { display: none; }
+.filters .filter-row .chip { flex: none; min-height: 32px; padding: 6px 10px; font-size: 13px; }
 .shop-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
 .shop-toolbar input { flex: 1; min-width: 0; }
 .shop-toolbar .btn { flex: none; }
