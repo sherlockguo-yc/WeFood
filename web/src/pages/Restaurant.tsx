@@ -215,7 +215,7 @@ export function RestaurantPage({ id }: { id: string }) {
                         {(d.origin.evidence ?? [d.origin]).map(origin => <p key={origin.url ?? origin.photoId}><a href={origin.url ?? `/api/photos/${origin.photoId}`} target="_blank" rel="noopener noreferrer">{origin.publisher}</a> · {origin.scope === 'branch' ? origin.restaurantName ?? '分店参考' : '品牌参考'} · {origin.publishedAt ?? '发布日期未知'} · 核查于 {origin.checkedAt}{origin.rawName && ` · 原名：${origin.rawName}`}</p>)}
                       </details>}
                       {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
-                      {ops.some(o => o.note) && <p className="small muted">{ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</p>}
+                      {ops.some(o => o.note) && <ul className="dish-notes">{ops.filter(o => o.note).map(o => <li key={o.id}>{pname(o.personId)}：{o.note}</li>)}</ul>}
                       {!d.archived && unrated.length > 0 && <p className="small muted">未评价：{unrated.map(p => p.name).join('、')}</p>}
                       <PhotoStrip ids={d.photos.slice(1)} />
                     </div>

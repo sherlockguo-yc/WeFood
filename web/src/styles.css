@@ -231,6 +231,7 @@ textarea { min-height: 88px; resize: vertical; }
 .dish-content { margin-top: 2px; min-width: 0; }
 .dish-content p { margin: 1px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .dish-content .tags-line { margin: 2px 0 0; }
+.dish-notes { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .dish-row .btn { border-color: transparent; }
 .dish-row details { margin-top: 6px; }
 .dish-row details summary { min-height: 32px; font-size: 13px; font-weight: 400; color: var(--muted); }
