@@ -260,12 +260,10 @@ export function RestaurantPage({ id }: { id: string }) {
                   <div className="dish-row">
                     <div className="dish-top">
                       <div className="dish-name">
-                        <div className="dish-title-row">
-                          <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}</h3>
-                          {!d.archived && <button type="button" className="dish-rate" onClick={() => setPanel(panel === `opinion:${d.id}` ? '' : `opinion:${d.id}`)}>评价</button>}
-                        </div>
+                        <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}</h3>
                       </div>
                       <div className="dish-actions">
+                        {!d.archived && <button type="button" className="dish-rate" onClick={() => setPanel(panel === `opinion:${d.id}` ? '' : `opinion:${d.id}`)}>评价</button>}
                         <Button variant="ghost" aria-label={`编辑 ${d.name}`} onClick={() => setPanel(`dish:${d.id}`)}><Pencil size={16} aria-hidden /></Button>
                         {!d.archived && <Button variant="ghost" aria-label={`归档 ${d.name}`} onClick={() => { if (confirm(`归档「${d.name}」？历史评价会保留。`)) void act(() => api(`/dishes/${d.id}`, { method: 'DELETE' }), '已归档菜品'); }}><Archive size={16} aria-hidden /></Button>}
                       </div>

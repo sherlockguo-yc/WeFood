@@ -179,12 +179,11 @@ textarea { min-height: 88px; resize: vertical; }
 .dish-row:first-child { border-top: 0; padding-top: 0; }
 .dish-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .dish-name { flex: 1 1 140px; min-width: 0; }
-.dish-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
-.dish-title-row h3 { margin: 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
-.dish-rate { flex: none; border: 0; border-radius: 4px; background: none; color: var(--accent); font: inherit; font-size: 13px; font-weight: 500; padding: 4px 2px; min-height: 28px; cursor: pointer; white-space: nowrap; }
-.dish-rate:hover { text-decoration: underline; }
+.dish-name h3 { margin: 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.dish-rate { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #FFF; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.dish-rate:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .dish-rate:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.dish-actions { display: flex; align-items: center; gap: 0; flex: none; margin-left: auto; }
+.dish-actions { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
 .dish-actions .btn { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
 .dish-content { margin-top: 4px; min-width: 0; }
 .dish-content p { margin: 1px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
