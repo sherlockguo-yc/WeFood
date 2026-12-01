@@ -261,6 +261,10 @@ textarea { min-height: 88px; resize: vertical; }
 .photo-input label { position: relative; }
 
 .tag-input { margin-bottom: 14px; }
+.tag-manage { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tag-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #FFF; color: var(--ink); font-size: 13px; }
+.tag-chip button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.tag-chip button:hover { background: var(--paper-deep); color: var(--dislike); }
 .tag-input .scroll-chips { margin-bottom: 0; }
 .tag-group { margin-bottom: 10px; }
 .tag-cat { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }

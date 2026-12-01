@@ -157,6 +157,17 @@ describe('选店推荐', () => {
     expect(names).not.toContain('油重');
     expect(groups.find(g => g.category === '场景')?.names).toEqual(['聚餐', '约会', '快餐', '宵夜', '外卖']);
   });
+  it('自定义标签可删除，内置标签不能删除', async () => {
+    const { app } = fixture();
+    const a = await owner(app);
+    expect((await a.agent.post('/api/tags').set(a.headers).send({ name: '宵夜救命' })).status).toBe(201);
+    const restaurant = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '标签删除店', tags: ['清淡', '宵夜救命'] })).body.data as { id: string };
+    expect((await a.agent.get('/api/tag-options')).body.data.flatMap((g: { names: string[] }) => g.names)).toContain('宵夜救命');
+    expect((await a.agent.delete(`/api/tags/${encodeURIComponent('宵夜救命')}`).set(a.headers)).status).toBe(200);
+    expect((await a.agent.get('/api/tag-options')).body.data.flatMap((g: { names: string[] }) => g.names)).not.toContain('宵夜救命');
+    expect((await a.agent.get(`/api/restaurants/${restaurant.id}`)).body.data.tags).toEqual(['清淡']);
+    expect((await a.agent.delete('/api/tags/%E6%B8%85%E6%B7%A1').set(a.headers)).status).toBe(400);
+  });
   it('人物按创建时间升序返回，店铺聚合数据保持一致', async () => {
     const { app } = fixture();
     const a = await owner(app);

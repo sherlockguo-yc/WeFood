@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
-import { createStore, list, str, type Rec } from './library.js';
+import { createStore, list, plain, str, type Rec } from './library.js';
 
 export const DEFAULT_TAGS: Record<string, string[]> = {
   口味: ['清淡', '重口', '辣', '酸甜'],
@@ -24,6 +24,25 @@ export function insightsRouter(db: FoodDB) {
     for (const t of s.all('tags', owner)) if (!known.has(t.name) && !RETIRED_TAGS.has(t.name)) custom.add(t.name);
     for (const r of [...s.all('restaurants', owner), ...s.all('dishes', owner)]) for (const t of (r.tags ?? []) as string[]) if (!known.has(t) && !RETIRED_TAGS.has(t)) custom.add(t);
     res.json({ data: [...Object.entries(DEFAULT_TAGS).map(([category, names]) => ({ category, names })), { category: '我的标签', names: [...custom].sort((a, b) => a.localeCompare(b, 'zh-CN')) }] });
+  });
+
+  router.delete('/tags/:name', (req, res) => {
+    const owner = req.identity!.id;
+    const name = req.params.name;
+    if (Object.values(DEFAULT_TAGS).flat().includes(name) || RETIRED_TAGS.has(name)) fail(400, 'BUILTIN_TAG', '内置标签不能删除');
+    let changed = 0;
+    db.transaction(() => {
+      for (const t of ['restaurants', 'dishes'] as const) {
+        for (const row of s.all(t, owner)) {
+          const tags = (row.tags ?? []) as string[];
+          if (!tags.includes(name)) continue;
+          s.update(t, owner, row.id, row.version, { ...plain(row), tags: tags.filter(tag => tag !== name) });
+          changed++;
+        }
+      }
+      for (const tag of s.all('tags', owner)) if (tag.name === name) { s.remove('tags', owner, tag.id); changed++; }
+    })();
+    res.json({ data: { changed } });
   });
 
   router.get('/discover', (req, res) => {

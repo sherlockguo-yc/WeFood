@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
 import { api, message, type Person, type TagGroup } from '../api.js';
 import { Button, Field, LoadState, Notice, PageHead, useLoad } from '../components/Ui.js';
 
@@ -45,10 +46,16 @@ function TagsCard() {
   const all = [...new Set((groups.data ?? []).flatMap(g => g.names))];
   const custom = groups.data?.find(g => g.category === '我的标签')?.names ?? [];
   const run = async (fn: () => Promise<string>) => { setMsg(null); try { setMsg({ tone: 'ok', text: await fn() }); groups.reload(); } catch (x) { setMsg({ tone: 'error', text: message(x) }); } };
+  const removeTag = (tag: string) => {
+    if (!confirm(`删除标签「${tag}」？会从所有店铺和菜品中移除。`)) return;
+    void run(async () => { await api(`/tags/${encodeURIComponent(tag)}`, { method: 'DELETE' }); return '已删除标签'; });
+  };
   return (
     <section className="card" aria-labelledby="tags-title">
       <h2 className="card-title" id="tags-title">标签</h2>
-      {custom.length > 0 && <p className="muted small">{custom.join('、')}</p>}
+      {custom.length > 0 && <div className="tag-manage">
+        {custom.map(tag => <span className="tag-chip" key={tag}>{tag}<button type="button" aria-label={`删除标签 ${tag}`} onClick={() => removeTag(tag)}><X size={14} aria-hidden /></button></span>)}
+      </div>}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       <form className="inline-add" onSubmit={e => { e.preventDefault(); if (name.trim()) void run(async () => { await api('/tags', { method: 'POST', json: { name: name.trim() } }); setName(''); return '已添加标签'; }); }}>
         <input aria-label="新标签" placeholder="如：宵夜救命" value={name} maxLength={40} onChange={e => setName(e.target.value)} />
