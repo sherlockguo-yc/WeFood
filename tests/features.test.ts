@@ -80,6 +80,8 @@ describe('照片', () => {
     const read = await a.agent.get(`/api/photos/${photo}`);
     expect(read.status).toBe(200);
     expect(read.headers['content-type']).toContain('image/webp');
+    expect((await a.agent.get(`/api/photos/${photo}?size=thumb`)).status).toBe(200);
+    expect((await a.agent.get(`/api/photos/${photo}?size=medium`)).status).toBe(200);
     const fake = await a.agent.post('/api/photos').set(a.headers).attach('photos', Buffer.from('not an image'), { filename: 'x.png', contentType: 'image/png' });
     expect(fake.status).toBe(400);
     const b = await friend(app, a);
@@ -96,6 +98,7 @@ describe('照片', () => {
     const s = (await a.agent.post('/api/shares').set(a.headers).send({ title: '图', restaurants: [r.id], period: { unit: 'forever' } })).body.data;
     expect(s.expiresAt).toBeNull();
     expect((await request(app).get(`/api/public/shares/${s.token}/photos/${photo}`)).status).toBe(200);
+    expect((await request(app).get(`/api/public/shares/${s.token}/photos/${photo}?size=thumb`)).status).toBe(200);
     await a.agent.delete(`/api/shares/${s.id}`).set(a.headers);
     expect((await request(app).get(`/api/public/shares/${s.token}/photos/${photo}`)).status).toBe(410);
   });

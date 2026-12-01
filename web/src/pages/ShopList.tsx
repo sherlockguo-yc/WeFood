@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { api, message, type Restaurant, type TagGroup } from '../api.js';
-import { Button, Empty, Link, LoadState, Notice, useLoad } from '../components/Ui.js';
+import { Button, CoverImage, Empty, Link, LoadState, Notice, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
 import { RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
 
@@ -46,10 +46,15 @@ export function ShopList() {
           <ol className="list">
             {active.map(shop => <li key={shop.id}>
               <Link to={`/restaurants/${encodeURIComponent(shop.id)}`} className="card result">
-                <h2>{shop.name}</h2>
-                {shop.address && <p className="muted small">{shop.address}</p>}
-                {shop.tags.length > 0 && <p className="tags-line">{shop.tags.join(' · ')}</p>}
-                <p className="result-more">查看菜品与评价 <ChevronRight size={14} aria-hidden /></p>
+                <div className="result-row">
+                  <CoverImage src={shop.photos[0] ? photoThumb(shop.photos[0]) : undefined} alt={shop.name} className="result-cover" fallback="store" />
+                  <div className="result-main">
+                    <h2>{shop.name}</h2>
+                    {shop.address && <p className="muted small">{shop.address}</p>}
+                    {shop.tags.length > 0 && <p className="tags-line">{shop.tags.join(' · ')}</p>}
+                    <p className="result-more">查看菜品与评价 <ChevronRight size={14} aria-hidden /></p>
+                  </div>
+                </div>
               </Link>
             </li>)}
           </ol>
@@ -63,10 +68,15 @@ export function ShopList() {
           {archived.map(shop => <li key={shop.id}>
             <div className="card result">
               <Link to={`/restaurants/${encodeURIComponent(shop.id)}`} className="result-body">
-                <h2>{shop.name}<span className="badge">已归档</span></h2>
-                {shop.address && <p className="muted small">{shop.address}</p>}
-                {shop.tags.length > 0 && <p className="tags-line">{shop.tags.join(' · ')}</p>}
-                <p className="result-more">查看菜品与评价 <ChevronRight size={14} aria-hidden /></p>
+                <div className="result-row">
+                  <CoverImage src={shop.photos[0] ? photoThumb(shop.photos[0]) : undefined} alt={shop.name} className="result-cover" fallback="store" />
+                  <div className="result-main">
+                    <h2>{shop.name}<span className="badge">已归档</span></h2>
+                    {shop.address && <p className="muted small">{shop.address}</p>}
+                    {shop.tags.length > 0 && <p className="tags-line">{shop.tags.join(' · ')}</p>}
+                    <p className="result-more">查看菜品与评价 <ChevronRight size={14} aria-hidden /></p>
+                  </div>
+                </div>
               </Link>
               <div className="row"><Button variant="danger" onClick={() => destroy(shop)}><Trash2 size={16} aria-hidden />彻底删除</Button></div>
             </div>

@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
-import { Ban, Camera, ChevronLeft, CircleHelp, Frown, Heart, ImageOff, Meh, Repeat2, Smile, X } from 'lucide-react';
+import { Ban, Camera, ChevronLeft, CircleHelp, Frown, Heart, ImageOff, Meh, Repeat2, Smile, Store, X } from 'lucide-react';
 import { api, message, type Feeling, type TagGroup } from '../api.js';
 import { navigate } from '../router.js';
 
@@ -116,6 +116,18 @@ export const isPositive = (o: { feeling: Feeling | null; again: boolean | null }
 export const isNegative = (o: { feeling: Feeling | null; again: boolean | null }) => o.feeling === 'dislike' || o.again === false;
 
 export const photoSrc = (id: string) => `/api/photos/${encodeURIComponent(id)}`;
+export const photoThumb = (id: string) => `${photoSrc(id)}?size=thumb`;
+export const photoMedium = (id: string) => `${photoSrc(id)}?size=medium`;
+export const withPhotoSize = (src: string, size: 'thumb' | 'medium') => `${src}${src.includes('?') ? '&' : '?'}size=${size}`;
+
+export function CoverImage({ src, alt, className, fallback = 'image' }: { src?: string; alt: string; className: string; fallback?: 'store' | 'image' }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) {
+    const Icon = fallback === 'store' ? Store : ImageOff;
+    return <span className={`${className} cover-placeholder`} role="img" aria-label={alt}><Icon size={24} aria-hidden /></span>;
+  }
+  return <img className={className} src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
+}
 
 function PhotoItem({ id, src, alt, onRemove }: { id: string; src: (id: string) => string; alt: string; onRemove?: () => void }) {
   const [failed, setFailed] = useState(false);
@@ -129,7 +141,7 @@ function PhotoItem({ id, src, alt, onRemove }: { id: string; src: (id: string) =
   );
 }
 
-export function PhotoStrip({ ids, src = photoSrc, onRemove }: { ids: string[]; src?: (id: string) => string; onRemove?: (id: string) => void }) {
+export function PhotoStrip({ ids, src = photoThumb, onRemove }: { ids: string[]; src?: (id: string) => string; onRemove?: (id: string) => void }) {
   if (!ids.length) return null;
   return (
     <div className="photos">

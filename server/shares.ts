@@ -6,7 +6,7 @@ import { expiryFrom, type Period } from '../shared/period.js';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
 import { createStore, type Rec } from './library.js';
-import { photoDir } from './media.js';
+import { photoDir, choosePhotoFile } from './media.js';
 
 export { expiryFrom };
 
@@ -168,9 +168,9 @@ export function publicShareRouter(db: FoodDB, dataDir: string) {
     guard(res);
     const r = active(req.params.token);
     if (!(JSON.parse(r.snapshot) as Snapshot).photos.includes(req.params.photo)) fail(404, 'NOT_FOUND', '照片不存在');
-    const a = db.prepare('SELECT filename FROM attachments WHERE owner_id=? AND id=?').get(r.owner_id, req.params.photo) as { filename: string } | undefined;
+    const a = db.prepare('SELECT id, filename FROM attachments WHERE owner_id=? AND id=?').get(r.owner_id, req.params.photo) as { id: string; filename: string } | undefined;
     if (!a) fail(404, 'NOT_FOUND', '照片不存在');
-    res.sendFile(join(dir, a.filename), { headers: { 'Cache-Control': 'no-store', 'Content-Type': 'image/webp' } });
+    res.sendFile(join(dir, choosePhotoFile(dir, a.id, a.filename, String(req.query.size ?? ''))), { headers: { 'Cache-Control': 'no-store', 'Content-Type': 'image/webp' } });
   });
 
   return router;

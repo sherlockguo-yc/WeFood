@@ -165,6 +165,18 @@ textarea { min-height: 88px; resize: vertical; }
 }
 .result-top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
 .result h2 { font-size: 21px; overflow-wrap: anywhere; }
+.result-row { display: flex; align-items: flex-start; gap: 12px; }
+.result-main { flex: 1; min-width: 0; }
+.result-cover { width: 88px; height: 88px; flex: none; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--paper-deep); }
+.cover-placeholder { display: flex; align-items: center; justify-content: center; color: var(--muted); }
+.shop-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--paper-deep); margin-bottom: 10px; }
+.shop-cover.cover-placeholder { display: flex; }
+.dish-thumb { width: 56px; height: 56px; flex: none; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--paper-deep); }
+.dish-thumb.cover-placeholder { display: flex; }
+.share-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--paper-deep); margin: 8px 0; }
+.share-cover.cover-placeholder { display: flex; }
+.share-dish-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.share-dish-title .tags-line { margin: 0; }
 .reasons { margin: 8px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .reasons li::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--like); margin-right: 8px; vertical-align: middle; }
 .must, .avoid { margin: 6px 0; font-size: 15px; }

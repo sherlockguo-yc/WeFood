@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import sharp from 'sharp';
 
 const USER = 'e2e_owner';
 const PASS = 'e2e-password-123';
@@ -23,6 +24,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   const errors = watch(page);
+  const photo = await sharp({ create: { width: 160, height: 100, channels: 3, background: { r: 196, g: 138, b: 88 } } }).png().toBuffer();
 
   await page.goto('/');
   await expect(page.getByRole('heading', { name: '初始化 WeFood' })).toBeVisible();
@@ -45,18 +47,25 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const shopForm = page.locator('form.card');
   await shopForm.getByLabel('店名').fill('测试小馆');
   await shopForm.getByLabel('店铺地址').fill('测试路 100 号');
+  await shopForm.locator('input[type=file]').setInputFiles({ name: 'shop.png', mimeType: 'image/png', buffer: photo });
+  await expect(shopForm.locator('.photo img')).toBeVisible();
   await shopForm.getByRole('button', { name: '添加店铺' }).click();
   await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
+  await expect(page.locator('.shop-cover')).toBeVisible();
 
   await page.getByRole('button', { name: '添加菜品' }).click();
-  await page.locator('form.card.inset').getByLabel('菜名').fill('清蒸鱼');
-  await page.locator('form.card.inset').getByRole('button', { name: '添加这道菜' }).click();
-  await expect(page.locator('.dish-row', { hasText: '清蒸鱼' })).toBeVisible();
+  const dishForm = page.locator('form.card.inset');
+  await dishForm.getByLabel('菜名').fill('清蒸鱼');
+  await dishForm.locator('input[type=file]').setInputFiles({ name: 'fish.png', mimeType: 'image/png', buffer: photo });
+  await expect(dishForm.locator('.photo img')).toBeVisible();
+  await dishForm.getByRole('button', { name: '添加这道菜' }).click();
+  const fish = page.locator('.dish-row', { hasText: '清蒸鱼' });
+  await expect(fish).toBeVisible();
+  await expect(fish.locator('.dish-thumb')).toBeVisible();
   await page.getByRole('button', { name: '添加菜品' }).click();
   await page.locator('form.card.inset').getByLabel('菜名').fill('凉拌木耳');
   await page.locator('form.card.inset').getByRole('button', { name: '添加这道菜' }).click();
 
-  const fish = page.locator('.dish-row', { hasText: '清蒸鱼' });
   await fish.getByRole('button', { name: '评价' }).click();
   await page.getByRole('group', { name: '谁的感受' }).getByRole('button', { name: '小宝' }).click();
   await page.getByRole('group', { name: '小宝的感受' }).getByRole('button', { name: '喜欢' }).click();
@@ -90,6 +99,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await noHorizontalOverflow(page);
 
   await nav(page, '店铺').click();
+  await expect(page.locator('img.result-cover')).toBeVisible();
   const search = page.getByLabel('搜索店铺');
   await search.fill('测试');
   await expect(page.getByRole('heading', { name: '测试小馆', level: 2 })).toBeVisible();
@@ -97,6 +107,9 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(page.getByText('没有找到店铺')).toBeVisible();
   await search.fill('');
   await expect(page.getByRole('heading', { name: '测试小馆', level: 2 })).toBeVisible();
+
+  await nav(page, '吃什么').click();
+  await expect(page.locator('img.result-cover').first()).toBeVisible();
 
   await nav(page, '我的').click();
   await page.getByRole('link', { name: '分享管理' }).click();
@@ -109,6 +122,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await publicPage.goto(link);
   await expect(publicPage.getByRole('heading', { name: '测试分享' })).toBeVisible();
   await expect(publicPage.getByText('测试小馆')).toBeVisible();
+  await expect(publicPage.locator('.share-cover')).toBeVisible();
 
   await nav(page, '我的').click();
   await page.getByText('邀请朋友注册').click();

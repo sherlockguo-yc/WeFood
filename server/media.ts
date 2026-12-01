@@ -2,13 +2,23 @@ import { Router } from 'express';
 import multer from 'multer';
 import sharp from 'sharp';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, rmSync } from 'node:fs';
+import { mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
 
 const MAX_FILES = 8;
 const ORPHAN_RETENTION_MS = 7 * 86400_000;
+const PHOTO_SIZES = ['thumb', 'medium'] as const;
+type PhotoSize = typeof PHOTO_SIZES[number];
+const variantName = (id: string, size: PhotoSize) => `${id}-${size}.webp`;
+const removePhotoFiles = (dir: string, id: string, filename: string) => {
+  for (const name of [filename, variantName(id, 'thumb'), variantName(id, 'medium')]) rmSync(join(dir, name), { force: true });
+};
+export const choosePhotoFile = (dir: string, id: string, filename: string, size?: string) => {
+  const requested = PHOTO_SIZES.includes(size as PhotoSize) ? variantName(id, size as PhotoSize) : filename;
+  return existsSync(join(dir, requested)) ? requested : filename;
+};
 
 export const photoDir = (dataDir: string) => {
   const dir = join(dataDir, 'photos');
@@ -44,7 +54,7 @@ export function cleanupOrphanPhotos(db: FoodDB, dataDir: string, now = Date.now(
   for (const a of old) {
     if (used.has(a.id) || now - Date.parse(a.created_at) < ORPHAN_RETENTION_MS) continue;
     db.prepare('DELETE FROM attachments WHERE id=?').run(a.id);
-    rmSync(join(dir, a.filename), { force: true });
+    removePhotoFiles(dir, a.id, a.filename);
     removed++;
   }
   return removed;
@@ -67,18 +77,22 @@ export function mediaRouter(db: FoodDB, dataDir: string) {
     try {
       for (const f of files) {
         const id = randomUUID();
-        await sharp(f.buffer, { limitInputPixels: 50_000_000, failOn: 'error' })
-          .rotate()
-          .resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true })
-          .webp({ quality: 82 })
-          .toFile(join(dir, `${id}.webp`));
+        try {
+          const image = sharp(f.buffer, { limitInputPixels: 50_000_000, failOn: 'error' }).rotate();
+          await image.clone().resize({ width: 2048, height: 2048, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82 }).toFile(join(dir, `${id}.webp`));
+          await image.clone().resize({ width: 960, height: 960, fit: 'inside', withoutEnlargement: true }).webp({ quality: 80 }).toFile(join(dir, variantName(id, 'medium')));
+          await image.clone().resize({ width: 320, height: 320, fit: 'cover', position: 'attention' }).webp({ quality: 78 }).toFile(join(dir, variantName(id, 'thumb')));
+        } catch (error) {
+          removePhotoFiles(dir, id, `${id}.webp`);
+          throw error;
+        }
         db.prepare('INSERT INTO attachments (id,owner_id,created_at,filename) VALUES (?,?,?,?)').run(id, owner, new Date().toISOString(), `${id}.webp`);
         saved.push({ id });
       }
     } catch {
       for (const s of saved) {
         db.prepare('DELETE FROM attachments WHERE id=?').run(s.id);
-        rmSync(join(dir, `${s.id}.webp`), { force: true });
+        removePhotoFiles(dir, s.id, `${s.id}.webp`);
       }
       fail(400, 'BAD_IMAGE', '无法识别其中的图片，请换用 JPG、PNG 或 WebP 照片');
     }
@@ -86,18 +100,18 @@ export function mediaRouter(db: FoodDB, dataDir: string) {
   });
 
   router.get('/photos/:id', (req, res) => {
-    const row = db.prepare('SELECT filename FROM attachments WHERE owner_id=? AND id=?').get(req.identity!.id, req.params.id) as { filename: string } | undefined;
+    const row = db.prepare('SELECT id, filename FROM attachments WHERE owner_id=? AND id=?').get(req.identity!.id, req.params.id) as { id: string; filename: string } | undefined;
     if (!row) fail(404, 'NOT_FOUND', '照片不存在或无权访问');
-    res.sendFile(join(dir, row.filename), { headers: { 'Cache-Control': 'private, no-store', 'Content-Type': 'image/webp' } });
+    res.sendFile(join(dir, choosePhotoFile(dir, row.id, row.filename, String(req.query.size ?? ''))), { headers: { 'Cache-Control': 'private, no-store', 'Content-Type': 'image/webp' } });
   });
 
   router.delete('/photos/:id', (req, res) => {
     const owner = req.identity!.id;
-    const row = db.prepare('SELECT filename FROM attachments WHERE owner_id=? AND id=?').get(owner, req.params.id) as { filename: string } | undefined;
+    const row = db.prepare('SELECT id, filename FROM attachments WHERE owner_id=? AND id=?').get(owner, req.params.id) as { id: string; filename: string } | undefined;
     if (!row) fail(404, 'NOT_FOUND', '照片不存在或无权访问');
     if (referencedPhotos(db, owner).has(req.params.id)) fail(409, 'PHOTO_IN_USE', '照片仍在记录或分享中使用，请先从对应内容中移除');
     db.prepare('DELETE FROM attachments WHERE owner_id=? AND id=?').run(owner, req.params.id);
-    rmSync(join(dir, row.filename), { force: true });
+    removePhotoFiles(dir, row.id, row.filename);
     res.json({ data: { ok: true } });
   });
 

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import { MapExplorer } from '../components/MapExplorer.js';
 import { api, type Person, type Restaurant, type TagGroup } from '../api.js';
-import { Button, Chip, Empty, Link, LoadState, PageHead, useLoad } from '../components/Ui.js';
+import { Button, Chip, CoverImage, Empty, Link, LoadState, PageHead, photoThumb, useLoad } from '../components/Ui.js';
 
 type Result = { restaurant: Restaurant; reasons: string[]; warnings: string[]; mustOrder: string[]; avoid: string[]; rated: boolean };
 
@@ -80,13 +80,18 @@ export function Discover() {
             {res.data.results.map(r => (
               <li key={r.restaurant.id}>
                 <Link to={`/restaurants/${r.restaurant.id}`} className="card result">
-                  <div className="result-top"><h2>{r.restaurant.name}</h2>{!r.rated && <span className="badge">尚未评价</span>}</div>
-                  {r.restaurant.tags.length > 0 && <p className="tags-line">{r.restaurant.tags.join(' · ')}</p>}
-                  {r.reasons.length > 0 && <ul className="reasons">{r.reasons.map(x => <li key={x}>{x}</li>)}</ul>}
-                  {r.mustOrder.length > 0 && <p className="must"><strong>必点</strong>{r.mustOrder.join('、')}</p>}
-                  {r.avoid.length > 0 && <p className="avoid"><strong>注意</strong>{r.avoid.join('；')}</p>}
-                  {r.warnings.length > 0 && <p className="warn-line">{r.warnings.join('；')}</p>}
-                  <p className="result-more">查看店铺详情 <ChevronRight size={14} aria-hidden /></p>
+                  <div className="result-row">
+                    <CoverImage src={r.restaurant.photos[0] ? photoThumb(r.restaurant.photos[0]) : undefined} alt={r.restaurant.name} className="result-cover" fallback="store" />
+                    <div className="result-main">
+                      <div className="result-top"><h2>{r.restaurant.name}</h2>{!r.rated && <span className="badge">尚未评价</span>}</div>
+                      {r.restaurant.tags.length > 0 && <p className="tags-line">{r.restaurant.tags.join(' · ')}</p>}
+                      {r.reasons.length > 0 && <ul className="reasons">{r.reasons.map(x => <li key={x}>{x}</li>)}</ul>}
+                      {r.mustOrder.length > 0 && <p className="must"><strong>必点</strong>{r.mustOrder.join('、')}</p>}
+                      {r.avoid.length > 0 && <p className="avoid"><strong>注意</strong>{r.avoid.join('；')}</p>}
+                      {r.warnings.length > 0 && <p className="warn-line">{r.warnings.join('；')}</p>}
+                      <p className="result-more">查看店铺详情 <ChevronRight size={14} aria-hidden /></p>
+                    </div>
+                  </div>
                 </Link>
               </li>
             ))}

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { MapPin, ExternalLink, Archive, Pencil, Trash2 } from 'lucide-react';
 import { ApiError, api, message, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
-import { Button, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, isNegative, isPositive, useLoad } from '../components/Ui.js';
+import { Button, CoverImage, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
 import { DishForm, OpinionForm, RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
 
@@ -110,6 +110,7 @@ export function RestaurantPage({ id }: { id: string }) {
         <RestaurantForm initial={{ name: r.name, address: r.address, location: r.location ?? null, link: r.link, note: r.note, tags: r.tags, budget: r.budget, photos: r.photos }} groups={tagGroups} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
       ) : (
         <section className="card">
+          {r.photos[0] && <CoverImage src={photoMedium(r.photos[0])} alt={r.name} className="shop-cover" />}
           {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.address}</p>}
           {r.location && <p><Link to={`/?view=map&restaurant=${r.id}`}>在地图上查看这家店</Link></p>}
           {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
@@ -149,6 +150,7 @@ export function RestaurantPage({ id }: { id: string }) {
                 <div key={d.id}>
                   <div className="dish-row">
                     <div className="dish-top">
+                      {d.photos[0] && <CoverImage src={photoThumb(d.photos[0])} alt={d.name} className="dish-thumb" />}
                       <div className="dish-name">
                         <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}</h3>
                       </div>
