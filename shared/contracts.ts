@@ -27,6 +27,7 @@ export const schemas = {
     archived: z.boolean().default(false),
     photos: ids,
     menuUrl: text(2000).default(''),
+    menuProgram: text(500).default(''),
     menuQr: z.string().min(1).max(100).nullable().default(null)
   }),
   dishes: z.object({

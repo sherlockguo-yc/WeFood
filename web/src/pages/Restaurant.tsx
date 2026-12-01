@@ -144,20 +144,25 @@ export function RestaurantPage({ id }: { id: string }) {
               : <Button variant="ghost" onClick={() => { if (confirm('归档这家店？历史保留。')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
           </div>
           {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onClear={() => done('已清除评价')} onConflict={conflict} onCancel={() => setPanel('')} />}
-          {(r.menuQr || r.menuUrl) && <details className="order-menu">
+          {(r.menuQr || r.menuUrl || r.menuProgram) && <details className="order-menu">
             <summary><QrCode size={16} aria-hidden /><span>扫码点餐</span><span className="muted small">点餐码</span></summary>
             <div className="order-menu-body">
               {r.menuQr && <img className="order-qr" src={photoMedium(r.menuQr)} alt="点餐二维码" />}
               <div className="order-menu-actions">
-                {r.menuUrl && (menuDirectOpen
-                  ? <a className="btn btn-soft" href={r.menuUrl} target="_blank" rel="noopener noreferrer">打开点餐菜单</a>
-                  : isMeituanMenu
-                    ? <a className="btn btn-soft" href={meituanAppUrl}>在美团中打开菜单</a>
-                    : null)}
-                {r.menuUrl && <Button variant="ghost" onClick={async () => setNotice(await copyText(r.menuUrl!) ? '已复制菜单链接，请到微信聊天中粘贴打开' : '复制失败，请保存二维码后用微信/美团扫码')}>复制链接</Button>}
-                {r.menuQr && <a className="btn btn-ghost" href={photoMedium(r.menuQr)} download={`${r.name}-点餐二维码.jpg`}>保存二维码</a>}
+                {r.menuProgram ? <>
+                  <Button variant="soft" onClick={async () => setNotice(await copyText(r.menuProgram!) ? '已复制小程序链接，请到微信聊天中粘贴打开' : '复制失败，请用微信扫码')}>复制小程序链接</Button>
+                  {r.menuQr && <a className="btn btn-ghost" href={photoMedium(r.menuQr)} download={`${r.name}-点餐二维码.jpg`}>保存二维码</a>}
+                </> : <>
+                  {r.menuUrl && (menuDirectOpen
+                    ? <a className="btn btn-soft" href={r.menuUrl} target="_blank" rel="noopener noreferrer">打开点餐菜单</a>
+                    : isMeituanMenu
+                      ? <a className="btn btn-soft" href={meituanAppUrl}>在美团中打开菜单</a>
+                      : null)}
+                  {r.menuUrl && <Button variant="ghost" onClick={async () => setNotice(await copyText(r.menuUrl!) ? '已复制菜单链接，请到微信聊天中粘贴打开' : '复制失败，请保存二维码后用微信/美团扫码')}>复制链接</Button>}
+                  {r.menuQr && <a className="btn btn-ghost" href={photoMedium(r.menuQr)} download={`${r.name}-点餐二维码.jpg`}>保存二维码</a>}
+                </>}
               </div>
-              <p className="muted small">{menuDirectOpen ? '点餐页可能需要在对应 App 中登录；打不开时请复制链接或保存二维码。' : isSqbeMenu ? '收钱吧菜单会按环境分流。微信内请长按二维码识别；iPhone Safari 可直接打开；Android/桌面会跳收钱吧官网。' : '微信不能把网页链接直接传给扫一扫。请点“在美团中打开菜单”，或复制链接到微信聊天中打开；也可以保存二维码用另一台手机扫描。'}</p>
+              <p className="muted small">{r.menuProgram ? '这是微信小程序链接，浏览器不能直接打开；请用微信扫一扫或长按下方二维码识别。' : menuDirectOpen ? '点餐页可能需要在对应 App 中登录；打不开时请复制链接或保存二维码。' : isSqbeMenu ? '收钱吧菜单会按环境分流。微信内请长按二维码识别；iPhone Safari 可直接打开；Android/桌面会跳收钱吧官网。' : '微信不能把网页链接直接传给扫一扫。请点“在美团中打开菜单”，或复制链接到微信聊天中打开；也可以保存二维码用另一台手机扫描。'}</p>
             </div>
           </details>}
           <h3 className="sub-title">店铺评价</h3>
