@@ -142,10 +142,17 @@ export function RestaurantPage({ id }: { id: string }) {
             <summary><QrCode size={16} aria-hidden /><span>扫码点餐</span><span className="muted small">点餐码</span></summary>
             <div className="order-menu-body">
               {r.menuQr && <img className="order-qr" src={photoMedium(r.menuQr)} alt="点餐二维码" />}
-              {r.menuUrl && (menuSupported
-                ? <a className="btn btn-soft" href={r.menuUrl} target="_blank" rel="noopener noreferrer">打开点餐菜单</a>
-                : <Button variant="soft" onClick={async () => setNotice(await copyText(r.menuUrl!) ? '已复制菜单链接，请到微信聊天中粘贴打开' : '复制失败，请用微信或美团扫码')}>复制菜单链接</Button>)}
-              <p className="muted small">{menuSupported ? '点餐页可能需要在美团或微信中登录；打不开时请用微信/美团扫码。' : '当前浏览器不支持美团点餐页。请复制链接到微信聊天再打开，或用微信/美团扫码。'}</p>
+              <div className="order-menu-actions">
+                {r.menuUrl && (menuSupported
+                  ? <a className="btn btn-soft" href={r.menuUrl} target="_blank" rel="noopener noreferrer">打开点餐菜单</a>
+                  : <>
+                    <a className="btn btn-soft" href="weixin://scanqrcode">打开微信扫一扫</a>
+                    <a className="btn btn-soft" href="imeituan://www.meituan.com/scanQRCode?openAR=1">打开美团扫一扫</a>
+                  </>)}
+                {r.menuUrl && <Button variant="ghost" onClick={async () => setNotice(await copyText(r.menuUrl!) ? '已复制菜单链接，请到微信聊天中粘贴打开' : '复制失败，请用微信或美团扫码')}>复制链接</Button>}
+                {r.menuQr && <a className="btn btn-ghost" href={photoMedium(r.menuQr)} download={`${r.name}-点餐二维码.jpg`}>保存二维码</a>}
+              </div>
+              <p className="muted small">{menuSupported ? '点餐页可能需要在美团或微信中登录；打不开时请用微信/美团扫一扫。' : '浏览器不支持美团点餐页。可打开微信/美团扫一扫扫描下方二维码；同一台手机可先保存二维码，再到扫一扫的相册里识别。'}</p>
             </div>
           </details>}
           <h3 className="sub-title">店铺评价</h3>
