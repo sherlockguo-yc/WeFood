@@ -74,6 +74,7 @@ export function RestaurantPage({ id }: { id: string }) {
   })();
   const bad = sortedDishes.filter(d => latestByPerson(dishOps(d.id)).some(isNegative));
   const shopOps = latestByPerson(opinions.filter(o => !o.dishId));
+  const shopParticipants = new Set(opinions.map(o => o.personId));
   const done = (text: string) => { setPanel(''); setNotice(text); setError(''); ov.reload(); groups.reload(); };
 
   async function saveRestaurant(v: RestaurantInput) {
@@ -148,7 +149,7 @@ export function RestaurantPage({ id }: { id: string }) {
             {sortedDishes.map(d => {
               if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} onDone={() => done('已保存菜品')} onCancel={() => setPanel('')} />;
               const ops = latestByPerson(dishOps(d.id));
-              const unrated = activePeople.filter(p => !ops.some(o => o.personId === p.id));
+              const unrated = activePeople.filter(p => shopParticipants.has(p.id) && !ops.some(o => o.personId === p.id));
               const bothLike = !d.archived && activePeople.length === 2 && ops.filter(o => activePersonIds.has(o.personId) && o.feeling === 'like').length === 2;
               return (
                 <div key={d.id}>

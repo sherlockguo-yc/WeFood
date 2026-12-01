@@ -72,7 +72,6 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await page.getByRole('group', { name: '小宝的感受' }).getByRole('button', { name: '喜欢' }).click();
   await page.getByLabel('一句话（可选）').fill('很鲜');
   await page.getByRole('button', { name: '保存评价' }).click();
-  await expect(fish.getByText('未评价：我')).toBeVisible();
 
   await fish.getByRole('button', { name: '评价' }).click();
   await page.getByRole('group', { name: '我的感受' }).getByRole('button', { name: '喜欢' }).click();
@@ -83,7 +82,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await fish.getByRole('button', { name: '评价' }).click();
   page.once('dialog', dialog => dialog.accept());
   await page.getByRole('button', { name: '清除评价' }).click();
-  await expect(fish.getByText('未评价：我')).toBeVisible();
+  await expect(fish.getByText('两人都喜欢')).toHaveCount(0);
   await fish.getByRole('button', { name: '评价' }).click();
   await page.getByRole('group', { name: '我的感受' }).getByRole('button', { name: '喜欢' }).click();
   await page.getByRole('button', { name: '保存评价' }).click();
@@ -105,6 +104,22 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await page.getByRole('button', { name: '保存评价' }).click();
   await expect(shopCard.getByRole('heading', { name: '店铺评价' })).toBeVisible();
   await expect(shopCard.getByText('我', { exact: true })).toBeVisible();
+
+  await nav(page, '我的').click();
+  await page.getByRole('link', { name: '人物与标签' }).click();
+  const peopleCard2 = page.getByRole('region', { name: '人物' });
+  await peopleCard2.getByLabel('新人物名字').fill('同事');
+  await peopleCard2.getByRole('button', { name: '添加' }).click();
+  await expect(peopleCard2.getByLabel('同事的名字')).toBeVisible();
+  await nav(page, '店铺').click();
+  await page.getByRole('link', { name: /测试小馆/ }).click();
+  await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: '添加菜品' }).click();
+  await page.locator('form.card.inset').getByLabel('菜名').fill('白灼菜心');
+  await page.locator('form.card.inset').getByRole('button', { name: '添加这道菜' }).click();
+  const newDish = page.locator('.dish-row', { hasText: '白灼菜心' });
+  await expect(newDish.getByText('未评价：我、小宝')).toBeVisible();
+  await expect(newDish.getByText('同事')).toHaveCount(0);
 
   await nav(page, '店铺').click();
   await expect(page.locator('img.result-cover')).toBeVisible();
