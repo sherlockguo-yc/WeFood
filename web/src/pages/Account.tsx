@@ -76,17 +76,15 @@ export function Account({ user, onSignedOut }: { user: UserInfo; onSignedOut: ()
             <p className="muted small">{user.role === 'admin' ? '管理员' : '成员'} · 已登录</p>
           </div>
         </div>
-        <div className="quick-list">
-          <Link to="/shares" className="quick-link"><Share2 size={18} aria-hidden /><span>分享管理</span><ChevronRight className="chev" size={18} aria-hidden /></Link>
-          <a className="quick-link" href="/api/export" download><Download size={18} aria-hidden /><span>导出数据</span><ChevronRight className="chev" size={18} aria-hidden /></a>
-        </div>
       </section>
 
       <section className="card" aria-labelledby="manage-title">
         <h2 className="card-title" id="manage-title">数据管理</h2>
         <div className="quick-list">
           <Link to="/me/family" className="quick-link"><House size={18} aria-hidden /><span>家庭管理</span><ChevronRight className="chev" size={18} aria-hidden /></Link>
+          <Link to="/shares" className="quick-link"><Share2 size={18} aria-hidden /><span>分享管理</span><ChevronRight className="chev" size={18} aria-hidden /></Link>
           <Link to="/me/manage" className="quick-link"><Users size={18} aria-hidden /><span>人物与标签</span><ChevronRight className="chev" size={18} aria-hidden /></Link>
+          <a className="quick-link" href="/api/export" download><Download size={18} aria-hidden /><span>导出数据</span><ChevronRight className="chev" size={18} aria-hidden /></a>
         </div>
       </section>
 
