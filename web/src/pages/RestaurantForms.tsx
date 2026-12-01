@@ -31,8 +31,8 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
       <TagInput label="其他标签" value={v.tags} onChange={tags => set({ tags })} groups={otherGroups} exclude={sceneNames} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => set({ note: e.target.value })} /></Field>
       <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
-      <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
       <div className="row form-actions">
+        <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
         <Button type="submit" disabled={busy}>{busy ? '保存中…' : submitLabel}</Button>
         {onCancel && <Button variant="ghost" onClick={onCancel}>取消</Button>}
       </div>
