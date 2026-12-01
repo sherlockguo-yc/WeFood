@@ -33,8 +33,8 @@ export function Discover() {
       <PageHead title="今天吃什么" />
       <section className="card filters" aria-label="筛选条件">
         {peopleList.length > 0 && (
-          <div className="filter-row" role="group" aria-label="这次和谁">
-            <span className="filter-label">这次和谁</span>
+          <div className="filter-row" role="group" aria-label="和谁">
+            <span className="filter-label">和谁</span>
             <div className="chips">{peopleList.map(p => <Chip key={p.id} on={who.includes(p.id)} onClick={() => toggle(who, setWho, p.id)}>{p.name}</Chip>)}</div>
           </div>
         )}
