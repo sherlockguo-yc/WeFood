@@ -48,10 +48,13 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const shopForm = page.locator('form.card');
   await shopForm.getByLabel('店名').fill('测试小馆');
   await shopForm.getByLabel('店铺地址').fill('测试路 100 号');
-  await shopForm.locator('input[type=file]').setInputFiles({ name: 'shop.png', mimeType: 'image/png', buffer: photo });
+  await shopForm.locator('.qr-input input[type=file]').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: photo });
+  await expect(shopForm.locator('.qr-form-preview')).toBeVisible();
+  await shopForm.locator('.photo-input input[type=file]').setInputFiles({ name: 'shop.png', mimeType: 'image/png', buffer: photo });
   await expect(shopForm.locator('.photo img')).toBeVisible();
   await shopForm.getByRole('button', { name: '添加店铺' }).click();
   await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
+  await expect(page.getByText('扫码点餐')).toBeVisible();
   await expect(page.locator('.shop-cover')).toBeVisible();
 
   await page.getByRole('button', { name: '添加菜品' }).click();
@@ -114,6 +117,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await nav(page, '店铺').click();
   await page.getByRole('link', { name: /测试小馆/ }).click();
   await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
+  await expect(page.getByText('扫码点餐')).toBeVisible();
   await page.getByRole('button', { name: '添加菜品' }).click();
   await page.locator('form.card.inset').getByLabel('菜名').fill('白灼菜心');
   await page.locator('form.card.inset').getByRole('button', { name: '添加这道菜' }).click();

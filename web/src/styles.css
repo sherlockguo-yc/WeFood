@@ -101,8 +101,8 @@ img { max-width: 100%; }
 .scroll-chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
 .scroll-chips .chip { flex: none; }
 .chip {
-  min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--card); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+  min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
 }
 .chip.is-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
@@ -117,7 +117,7 @@ img { max-width: 100%; }
 .restaurant-form .tag-cat { flex: none; width: 4.5em; margin-bottom: 0; white-space: nowrap; }
 .restaurant-form .tag-group .chips { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
 .restaurant-form .tag-group .chips::-webkit-scrollbar { display: none; }
-.restaurant-form .tag-group .chip { flex: none; min-height: 32px; padding: 6px 10px; font-size: 13px; }
+.restaurant-form .tag-group .chip { flex: none; min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .restaurant-form .tag-input .inline-add { margin-top: 6px; }
 .restaurant-form .form-actions { margin-top: 10px; }
 .restaurant-form .form-actions .photo-input { margin: 0; flex: none; }
@@ -169,7 +169,7 @@ textarea { min-height: 88px; resize: vertical; }
 .filters .filter-row:not(.budget-row) .filter-label { width: 3.5em; }
 .filters .filter-row .chips { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
 .filters .filter-row .chips::-webkit-scrollbar { display: none; }
-.filters .filter-row .chip { flex: none; min-height: 32px; padding: 6px 10px; font-size: 13px; }
+.filters .filter-row .chip { flex: none; min-height: 36px; padding: 6px 12px; font-size: 13px; }
 .shop-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
 .shop-toolbar input { flex: 1; min-width: 0; }
 .shop-toolbar .btn { flex: none; }
@@ -222,7 +222,7 @@ textarea { min-height: 88px; resize: vertical; }
 .dish-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: nowrap; }
 .dish-name { flex: 1 1 0; min-width: 0; }
 .dish-name h3 { margin: 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
-.dish-rate { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #FFF; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.dish-rate { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #FFF; color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .dish-rate:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .dish-rate:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dish-actions { display: flex; align-items: center; gap: 3px; flex: none; margin-left: auto; }
@@ -265,7 +265,7 @@ textarea { min-height: 88px; resize: vertical; }
 
 .tag-input { margin-bottom: 14px; }
 .tag-manage { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.tag-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; padding: 0 4px 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #FFF; color: var(--ink); font-size: 13px; }
+.tag-chip { display: inline-flex; align-items: center; gap: 2px; min-height: 36px; padding: 0 4px 0 12px; border: 1px solid var(--line); border-radius: 999px; background: #FFF; color: var(--ink); font-size: 13px; }
 .tag-chip button { width: 26px; height: 26px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .tag-chip button:hover { background: var(--paper-deep); color: var(--dislike); }
 .tag-input .scroll-chips { margin-bottom: 0; }
@@ -371,3 +371,6 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .order-qr { width: 220px; max-width: 100%; height: auto; display: block; border-radius: var(--radius-sm); }
 .order-menu-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .order-menu-body .muted { margin: 0; }
+.qr-input { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qr-form-preview { width: 112px; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.qr-input .btn { flex: none; }

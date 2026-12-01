@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ApiError, api, message, newKey, type Dish, type Opinion, type Person, type TagGroup, type Feeling } from '../api.js';
 import type { FoodLocation } from '../api.js';
-import { Button, Chip, Field, FeelingPicker, Group, Notice, PhotoInput, PhotoStrip, TagInput } from '../components/Ui.js';
+import { Button, Chip, Field, FeelingPicker, Group, Notice, PhotoInput, PhotoStrip, QrInput, TagInput } from '../components/Ui.js';
 import { PlacePicker } from '../components/PlacePicker.js';
 
-export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; photos: string[] };
+export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; photos: string[]; menuQr?: string | null; menuUrl?: string; menuProgram?: string };
 
 export class FormConflictError<T = unknown> extends Error {
   constructor(message: string, public latest: T) { super(message); this.name = 'FormConflictError'; }
@@ -13,7 +13,7 @@ export class FormConflictError<T = unknown> extends Error {
 type DishInput = { name: string; variant: string; note: string; tags: string[]; photos: string[] };
 
 export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
-  const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', note: '', tags: [], budget: null, photos: [] });
+  const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', note: '', tags: [], budget: null, photos: [], menuQr: null, menuUrl: '', menuProgram: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState<{ latest: RestaurantInput; message: string } | null>(null);
@@ -48,6 +48,12 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
         <div className="chips scroll-chips">{sceneNames.map(t => <Chip key={t} on={v.tags.includes(t)} onClick={() => toggleTag(t)}>{t}</Chip>)}</div>
       </div>}
       <TagInput label="其他标签" value={v.tags} onChange={tags => set({ tags })} groups={otherGroups} exclude={sceneNames} />
+      <Group label="点餐">
+        <QrInput value={v.menuQr ?? null} onChange={menuQr => set({ menuQr })} />
+        <Field label="网页菜单链接（可选）"><input type="url" inputMode="url" maxLength={2000} value={v.menuUrl ?? ''} onChange={e => set({ menuUrl: e.target.value })} placeholder="https://" /></Field>
+        <Field label="微信小程序链接（可选）"><input maxLength={500} value={v.menuProgram ?? ''} onChange={e => set({ menuProgram: e.target.value })} placeholder="#小程序://..." /></Field>
+        <p className="field-hint">二维码只作为点餐资料，不会成为店铺封面。</p>
+      </Group>
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => set({ note: e.target.value })} /></Field>
       <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
       <div className="row form-actions">

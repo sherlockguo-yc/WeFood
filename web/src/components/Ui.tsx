@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
-import { Ban, Camera, ChevronLeft, CircleHelp, Frown, Heart, ImageOff, Meh, Repeat2, Smile, Store, X } from 'lucide-react';
+import { Ban, Camera, ChevronLeft, CircleHelp, Frown, Heart, ImageOff, Meh, QrCode, Repeat2, Smile, Store, X } from 'lucide-react';
 import { api, message, type Feeling, type TagGroup } from '../api.js';
 import { navigate } from '../router.js';
 
@@ -191,6 +191,34 @@ export function PhotoInput({ onAdd }: { onAdd: (ids: string[]) => void }) {
             } catch (x) { setError(message(x)); } finally { setBusy(false); }
           }} />
       </label>
+      {error && <p className="error-text" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+export function QrInput({ value, onChange }: { value?: string | null; onChange: (id: string | null) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  return (
+    <div className="qr-input">
+      {value && <img className="qr-form-preview" src={photoMedium(value)} alt="点餐二维码" />}
+      <label className={`btn btn-soft${busy ? ' is-busy' : ''}`}>
+        <QrCode size={18} aria-hidden />{busy ? '上传中…' : value ? '替换二维码' : '上传二维码'}
+        <input className="visually-hidden" type="file" accept="image/*" disabled={busy}
+          onChange={async e => {
+            const file = e.target.files?.[0];
+            e.target.value = '';
+            if (!file) return;
+            setBusy(true); setError('');
+            try {
+              const form = new FormData();
+              form.append('photos', file);
+              const saved = await api<{ id: string }[]>('/photos', { method: 'POST', body: form });
+              onChange(saved[0]?.id ?? null);
+            } catch (x) { setError(message(x)); } finally { setBusy(false); }
+          }} />
+      </label>
+      {value && <Button type="button" variant="ghost" onClick={() => onChange(null)}>移除</Button>}
       {error && <p className="error-text" role="alert">{error}</p>}
     </div>
   );

@@ -102,7 +102,10 @@ export function RestaurantPage({ id }: { id: string }) {
             note: latest.note,
             tags: latest.tags,
             budget: latest.budget,
-            photos: latest.photos
+            photos: latest.photos,
+            menuQr: latest.menuQr ?? null,
+            menuUrl: latest.menuUrl ?? '',
+            menuProgram: latest.menuProgram ?? ''
           });
         }
       }
@@ -127,7 +130,7 @@ export function RestaurantPage({ id }: { id: string }) {
       {error && <Notice tone="error">{error}</Notice>}
 
       {panel === 'edit' ? (
-        <RestaurantForm initial={{ name: r.name, address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, photos: r.photos }} groups={tagGroups} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
+        <RestaurantForm initial={{ name: r.name, address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? '' }} groups={tagGroups} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
       ) : (
         <section className="card">
           {r.photos[0] && <CoverImage src={photoMedium(r.photos[0])} alt={r.name} className="shop-cover" />}
