@@ -45,7 +45,7 @@ export function Discover() {
           </div>
         ) : null)}
         <div className="filter-row budget-row">
-          <label className="filter-label" htmlFor="discover-budget">人均不超过（元）</label>
+          <label className="filter-label" htmlFor="discover-budget">预算</label>
           <input id="discover-budget" inputMode="numeric" value={budget} onChange={e => setBudget(e.target.value.replace(/[^\d]/g, ''))} placeholder="不限" />
         </div>
         {hasFilter && <Button variant="ghost" onClick={clear}>清空条件</Button>}
