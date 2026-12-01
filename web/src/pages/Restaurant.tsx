@@ -20,7 +20,9 @@ export function RestaurantPage({ id }: { id: string }) {
   if (!ov.data) return <><PageHead title="店铺" back={back} /><LoadState error={ov.error} onRetry={ov.reload} /></>;
   const { restaurant: r, dishes, opinions, people } = ov.data;
   const menuHost = r.menuUrl ? (() => { try { return new URL(r.menuUrl, location.origin).hostname; } catch { return ''; } })() : '';
-  const menuDirectOpen = menuSupported || !/(^|\.)meituan\.com$/i.test(menuHost);
+  const isMeituanMenu = /(^|\.)meituan\.com$/i.test(menuHost);
+  const menuDirectOpen = menuSupported || !isMeituanMenu;
+  const meituanAppUrl = r.menuUrl ? `imeituan://www.meituan.com/web?notitlebar=1&url=${encodeURIComponent(r.menuUrl)}` : '';
   if (!version.current || version.current < r.version) version.current = r.version;
   const tagGroups = groups.data ?? [];
   const personIndex = new Map([...people].sort((a, b) => a.createdAt.localeCompare(b.createdAt)).map((p, i) => [p.id, i]));
@@ -147,14 +149,13 @@ export function RestaurantPage({ id }: { id: string }) {
               <div className="order-menu-actions">
                 {r.menuUrl && (menuDirectOpen
                   ? <a className="btn btn-soft" href={r.menuUrl} target="_blank" rel="noopener noreferrer">打开点餐菜单</a>
-                  : <>
-                    <a className="btn btn-soft" href="weixin://scanqrcode">打开微信扫一扫</a>
-                    <a className="btn btn-soft" href="imeituan://www.meituan.com/scanQRCode?openAR=1">打开美团扫一扫</a>
-                  </>)}
-                {r.menuUrl && <Button variant="ghost" onClick={async () => setNotice(await copyText(r.menuUrl!) ? '已复制菜单链接，请到微信聊天中粘贴打开' : '复制失败，请用微信或美团扫码')}>复制链接</Button>}
+                  : isMeituanMenu
+                    ? <a className="btn btn-soft" href={meituanAppUrl}>在美团中打开菜单</a>
+                    : null)}
+                {r.menuUrl && <Button variant="ghost" onClick={async () => setNotice(await copyText(r.menuUrl!) ? '已复制菜单链接，请到微信聊天中粘贴打开' : '复制失败，请保存二维码后用微信/美团扫码')}>复制链接</Button>}
                 {r.menuQr && <a className="btn btn-ghost" href={photoMedium(r.menuQr)} download={`${r.name}-点餐二维码.jpg`}>保存二维码</a>}
               </div>
-              <p className="muted small">{menuDirectOpen ? '点餐页可能需要在对应 App 中登录；打不开时请保存二维码或用微信/美团扫一扫。' : '浏览器不支持美团点餐页。可打开微信/美团扫一扫扫描下方二维码；同一台手机可先保存二维码，再到扫一扫的相册里识别。'}</p>
+              <p className="muted small">{menuDirectOpen ? '点餐页可能需要在对应 App 中登录；打不开时请复制链接或保存二维码。' : '微信不能把网页链接直接传给扫一扫。请点“在美团中打开菜单”，或复制链接到微信聊天中打开；也可以保存二维码用另一台手机扫描。'}</p>
             </div>
           </details>}
           <h3 className="sub-title">店铺评价</h3>
