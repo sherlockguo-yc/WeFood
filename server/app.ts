@@ -16,7 +16,14 @@ export function createApp(o: AppOptions) {
   app.disable('x-powered-by');
   app.set('trust proxy', 'loopback');
   app.use((_req, res, next) => {
-    res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' });
+    res.set({
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'same-origin',
+      'Permissions-Policy': 'camera=(self), microphone=(), geolocation=(self)',
+      'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+      'Content-Security-Policy': "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; connect-src 'self' https: wss:; font-src 'self' data: https:; worker-src 'self' blob:; frame-src 'self' https:"
+    });
     next();
   });
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -38,7 +45,7 @@ export function createApp(o: AppOptions) {
 
   if (o.staticDir) {
     const staticDir = o.staticDir;
-    app.use(express.static(staticDir, { index: false, setHeaders: res => res.setHeader('Cache-Control', 'no-cache, must-revalidate') }));
+    app.use(express.static(staticDir, { index: false, setHeaders: (res, filePath) => res.setHeader('Cache-Control', /[\\/]assets[\\/]/.test(filePath) ? 'public, max-age=31536000, immutable' : 'no-cache, must-revalidate') }));
     app.use((req, res, next) => {
       if (req.method !== 'GET' && req.method !== 'HEAD') { next(); return; }
       if (req.path.startsWith('/s/')) res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' });

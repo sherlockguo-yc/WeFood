@@ -83,11 +83,21 @@ export function libraryRouter(db: FoodDB) {
       if (existing) return existing;
     }
     if (t === 'tags' && s.all('tags', owner).some(x => x.name === d.name)) fail(409, 'DUPLICATE', '这个标签已经存在');
+    const findOpinion = () => s.all('opinions', owner).find(o => o.restaurantId === d.restaurantId && o.personId === d.personId && (o.dishId ?? '') === (d.dishId ?? ''));
     if (t === 'opinions') {
-      const existing = s.all('opinions', owner).find(o => o.restaurantId === d.restaurantId && o.personId === d.personId && (o.dishId ?? '') === (d.dishId ?? ''));
+      const existing = findOpinion();
       if (existing) return s.update('opinions', owner, existing.id, existing.version, d);
     }
-    return s.insert(t, owner, d);
+    try {
+      return s.insert(t, owner, d);
+    } catch (error) {
+      const unique = (error as { code?: string; message?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE' || /UNIQUE constraint failed/.test((error as Error).message ?? '');
+      if (t === 'opinions' && unique) {
+        const existing = findOpinion();
+        if (existing) return s.update('opinions', owner, existing.id, existing.version, d);
+      }
+      throw error;
+    }
   }
 
   router.get('/restaurants/:id/overview', (req, res) => {
@@ -193,6 +203,11 @@ export function libraryRouter(db: FoodDB) {
     db.transaction(() => {
       for (const o of s.all('opinions', owner)) if (o.restaurantId === existing.id) s.remove('opinions', owner, o.id);
       for (const d of s.all('dishes', owner)) if (d.restaurantId === existing.id) s.remove('dishes', owner, d.id);
+      const shares = db.prepare('SELECT id, selection FROM shares WHERE owner_id=?').all(owner) as { id: string; selection: string }[];
+      for (const share of shares) {
+        const selection = JSON.parse(share.selection) as { restaurants?: string[] };
+        if (selection.restaurants?.includes(existing.id)) db.prepare('UPDATE shares SET revoked=1 WHERE id=? AND owner_id=?').run(share.id, owner);
+      }
       s.remove('restaurants', owner, existing.id);
     })();
     res.json({ data: { ok: true } });

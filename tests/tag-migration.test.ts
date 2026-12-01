@@ -17,6 +17,7 @@ describe('场景标签迁移', () => {
       insert('restaurants', 'r1', { name: '老店', tags: ['适合聚餐', '深夜', '清淡'] });
       insert('dishes', 'd1', { name: '老菜', tags: ['适合聚餐', '深夜', '清淡'] });
       insert('tags', 't1', { name: '快手简餐', category: '自定义' });
+      db.exec('DROP TABLE schema_migrations');
       db.close();
 
       const migrated = openDatabase(dir);

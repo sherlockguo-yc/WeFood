@@ -189,6 +189,8 @@ describe('选店推荐', () => {
     const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '待删除店', address: '测试路 5 号' })).body.data as { id: string };
     const dish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '蒸饺', restaurantId: r.id })).body.data as { id: string };
     await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: dish.id, feeling: 'like', note: '好吃' });
+    const share = await a.agent.post('/api/shares').set(a.headers).send({ title: '删除前分享', restaurants: [r.id], period: { unit: 'day', count: 7 } });
+    expect(share.status).toBe(201);
 
     expect((await a.agent.delete(`/api/restaurants/${r.id}/permanent`).set(a.headers)).status).toBe(409);
     expect((await a.agent.delete(`/api/restaurants/${r.id}`).set(a.headers)).body.data.archived).toBe(true);
@@ -197,5 +199,6 @@ describe('选店推荐', () => {
     expect((await a.agent.get(`/api/restaurants/${r.id}`)).status).toBe(404);
     expect((await a.agent.get(`/api/dishes?restaurantId=${r.id}`)).body.data).toHaveLength(0);
     expect((await a.agent.get(`/api/opinions?restaurantId=${r.id}`)).body.data).toHaveLength(0);
+    expect((await request(app).get(`/api/public/shares/${share.body.data.token}`)).status).toBe(410);
   });
 });

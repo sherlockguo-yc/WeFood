@@ -1,122 +1,11 @@
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState } from 'react';
 import { MapPin, ExternalLink, Archive, Pencil, Trash2 } from 'lucide-react';
-import { ApiError, api, message, newKey, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
-import { Button, Chip, Field, FeelingIcon, FeelingPicker, Group, Link, LoadState, Notice, PageHead, PhotoInput, PhotoStrip, TagInput, isNegative, isPositive, useLoad } from '../components/Ui.js';
+import { ApiError, api, message, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
+import { Button, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, isNegative, isPositive, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
+import { DishForm, OpinionForm, RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
 
-import { PlacePicker } from '../components/PlacePicker.js';
-import type { FoodLocation } from '../api.js';
-
-export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; link: string; note: string; tags: string[]; budget: number | null; photos: string[] };
 type Overview = { restaurant: Restaurant; dishes: Dish[]; opinions: Opinion[]; people: Person[] };
-
-export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
-  const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', link: '', note: '', tags: [], budget: null, photos: [] });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const set = (patch: Partial<RestaurantInput>) => setV(x => ({ ...x, ...patch }));
-  const sceneNames = groups.find(g => g.category === '场景')?.names ?? [];
-  const otherGroups = groups.filter(g => g.category !== '场景');
-  const toggleTag = (tag: string) => set({ tags: v.tags.includes(tag) ? v.tags.filter(t => t !== tag) : [...v.tags, tag] });
-  async function submit(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setError('');
-    try { await onSubmit(v); } catch (x) { setError(message(x)); } finally { setBusy(false); }
-  }
-  return (
-    <form className="card" onSubmit={submit}>
-      {error && <Notice tone="error">{error}</Notice>}
-      <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
-      <PlacePicker address={v.address} location={v.location} keyword={v.name} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
-      <Field label="店铺链接（可选）"><input type="url" inputMode="url" maxLength={1500} value={v.link} onChange={e => set({ link: e.target.value })} placeholder="https://" /></Field>
-      <Field label="人均（元，可选）"><input inputMode="numeric" value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
-      {sceneNames.length > 0 && <Group label="适合场景">
-        <div className="chips scroll-chips">{sceneNames.map(t => <Chip key={t} on={v.tags.includes(t)} onClick={() => toggleTag(t)}>{t}</Chip>)}</div>
-      </Group>}
-      <TagInput label="其他标签" value={v.tags} onChange={tags => set({ tags })} groups={otherGroups} exclude={sceneNames} />
-      <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => set({ note: e.target.value })} /></Field>
-      <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
-      <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
-      <div className="row form-actions">
-        <Button type="submit" disabled={busy}>{busy ? '保存中…' : submitLabel}</Button>
-        {onCancel && <Button variant="ghost" onClick={onCancel}>取消</Button>}
-      </div>
-    </form>
-  );
-}
-
-function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { restaurantId: string; dish?: Dish; groups: TagGroup[]; onDone: () => void; onCancel: () => void }) {
-  const [v, setV] = useState({ name: dish?.name ?? '', variant: dish?.variant ?? '', note: dish?.note ?? '', tags: dish?.tags ?? [], photos: dish?.photos ?? [] });
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const version = useRef(dish?.version ?? 0);
-  const [key] = useState(newKey);
-  const dishGroups = groups.filter(g => g.category === '口味');
-  async function submit(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setError('');
-    try {
-      if (dish) await api(`/dishes/${dish.id}`, { method: 'PUT', json: { ...v, version: version.current } });
-      else await api('/dishes', { method: 'POST', key, json: { ...v, restaurantId } });
-      onDone();
-    } catch (x) {
-      if (dish && x instanceof ApiError && x.code === 'VERSION_CONFLICT') {
-        const latest = await api<Dish>(`/dishes/${dish.id}`).catch(() => null);
-        if (latest) version.current = latest.version;
-        setError(`其他设备刚修改过这道菜${latest ? `（最新名称：${latest.name}）` : ''}。你的输入仍保留，再次保存将以你的内容为准。`);
-      } else setError(message(x));
-    } finally { setBusy(false); }
-  }
-  return (
-    <form className="card inset" onSubmit={submit}>
-      {error && <Notice tone="error">{error}</Notice>}
-      <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
-      <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={dishGroups} />
-      <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => setV({ ...v, note: e.target.value })} /></Field>
-      <PhotoStrip ids={v.photos} onRemove={id => setV({ ...v, photos: v.photos.filter(p => p !== id) })} />
-      <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
-      <div className="row form-actions"><Button type="submit" disabled={busy}>{busy ? '保存中…' : dish ? '保存菜品' : '添加这道菜'}</Button><Button variant="ghost" onClick={onCancel}>取消</Button></div>
-    </form>
-  );
-}
-
-function OpinionForm({ restaurantId, people, opinions, dish, onDone, onCancel }: { restaurantId: string; people: Person[]; opinions: Opinion[]; dish?: Dish; onDone: () => void; onCancel: () => void }) {
-  const targetId = dish?.id ?? '';
-  const active = people.filter(p => !p.archived);
-  const initialPersonId = active[0]?.id ?? '';
-  const initial = opinions.find(o => o.personId === initialPersonId && (o.dishId ?? '') === targetId);
-  const [personId, setPersonId] = useState(initialPersonId);
-  const [rating, setRating] = useState<{ feeling: Feeling | null; again: boolean | null }>({ feeling: initial?.feeling ?? null, again: initial?.again ?? null });
-  const [note, setNote] = useState(initial?.note ?? '');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const [key] = useState(newKey);
-  const pname = active.find(p => p.id === personId)?.name ?? '';
-  const applyLatest = (pid: string) => {
-    const latest = opinions.find(o => o.personId === pid && (o.dishId ?? '') === targetId);
-    setRating({ feeling: latest?.feeling ?? null, again: latest?.again ?? null });
-    setNote(latest?.note ?? '');
-  };
-  const changePerson = (pid: string) => { setPersonId(pid); applyLatest(pid); };
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    if (rating.feeling === null && rating.again === null && !note.trim()) { setError('请至少选择一种感受或写一句评价'); return; }
-    setBusy(true); setError('');
-    try {
-      await api('/opinions', { method: 'POST', key, json: { restaurantId, personId, ...(targetId ? { dishId: targetId } : {}), ...rating, note: note.trim() } });
-      onDone();
-    } catch (x) { setError(message(x)); } finally { setBusy(false); }
-  }
-  return (
-    <form className="card inset" onSubmit={submit}>
-      {error && <Notice tone="error">{error}</Notice>}
-      <Group label="谁的感受">
-        <div className="chips">{active.map(p => <Chip key={p.id} on={personId === p.id} onClick={() => changePerson(p.id)}>{p.name}</Chip>)}</div>
-      </Group>
-      <FeelingPicker name={pname} feeling={rating.feeling} again={rating.again} onChange={setRating} />
-      <Field label="一句话（可选）"><input maxLength={2000} value={note} onChange={e => setNote(e.target.value)} /></Field>
-      <div className="row form-actions"><Button type="submit" disabled={busy || !personId}>{busy ? '保存中…' : '保存评价'}</Button><Button variant="ghost" onClick={onCancel}>取消</Button></div>
-    </form>
-  );
-}
 
 export function RestaurantPage({ id }: { id: string }) {
   const ov = useLoad(() => api<Overview>(`/restaurants/${encodeURIComponent(id)}/overview`), [id]);
@@ -254,6 +143,7 @@ export function RestaurantPage({ id }: { id: string }) {
             {sortedDishes.map(d => {
               if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} onDone={() => done('已保存菜品')} onCancel={() => setPanel('')} />;
               const ops = latestByPerson(dishOps(d.id));
+              const unrated = activePeople.filter(p => !ops.some(o => o.personId === p.id));
               const bothLike = !d.archived && activePeople.length === 2 && ops.filter(o => activePersonIds.has(o.personId) && o.feeling === 'like').length === 2;
               return (
                 <div key={d.id}>
@@ -276,10 +166,11 @@ export function RestaurantPage({ id }: { id: string }) {
                       </details>}
                       {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
                       {ops.some(o => o.note) && <p className="small muted">{ops.filter(o => o.note).map(o => `${pname(o.personId)}：${o.note}`).join(' · ')}</p>}
+                      {!d.archived && unrated.length > 0 && <p className="small muted">未评价：{unrated.map(p => p.name).join('、')}</p>}
                       <PhotoStrip ids={d.photos} />
                     </div>
                   </div>
-                  {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} dish={d} onDone={() => done(`已保存「${d.name}」的评价`)} onCancel={() => setPanel('')} />}
+                  {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} dish={d} onDone={() => done(`已保存「${d.name}」的评价`)} onClear={() => done('已清除评价')} onCancel={() => setPanel('')} />}
                 </div>
               );
             })}
@@ -289,7 +180,7 @@ export function RestaurantPage({ id }: { id: string }) {
 
       <section className="card" aria-labelledby="feel-title">
         <div className="card-head"><h2 className="card-title" id="feel-title">店铺评价</h2><Button variant="soft" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>写店铺评价</Button></div>
-        {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onCancel={() => setPanel('')} />}
+        {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onClear={() => done('已清除评价')} onCancel={() => setPanel('')} />}
         {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
           : <p className="muted small">还没有店铺评价。</p>}
       </section>

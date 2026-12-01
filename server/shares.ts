@@ -135,7 +135,19 @@ export function shareRouter(db: FoodDB) {
 export function publicShareRouter(db: FoodDB, dataDir: string) {
   const router = Router();
   const dir = photoDir(dataDir);
+  const hits = new Map<string, { count: number; reset: number }>();
   const guard = (res: Response) => res.set({ 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' });
+  router.use((req, res, next) => {
+    const now = Date.now();
+    for (const [key, entry] of hits) if (entry.reset <= now) hits.delete(key);
+    const token = req.path.split('/')[2] ?? '';
+    const key = `${req.ip ?? 'unknown'}:${token}`;
+    const entry = hits.get(key) ?? { count: 0, reset: now + 60_000 };
+    entry.count++;
+    hits.set(key, entry);
+    if (entry.count > 300) { res.set('Retry-After', '60').status(429).json({ error: { code: 'RATE_LIMIT', message: '请求过多，请稍后再试' } }); return; }
+    next();
+  });
   const active = (token: string) => {
     const r = db.prepare('SELECT * FROM shares WHERE token=?').get(token) as ShareRow | undefined;
     if (!r) fail(404, 'NOT_FOUND', '分享不存在');

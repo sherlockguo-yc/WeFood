@@ -6,9 +6,7 @@ export function openDatabase(dataDir: string) {
   const db = new Database(join(dataDir, 'wefood.sqlite'));
   db.pragma('foreign_keys = ON'); db.pragma('journal_mode = WAL'); db.pragma('busy_timeout = 5000');
   db.exec(readFileSync(new URL('./migrations/001-core.sql', import.meta.url), 'utf8'));
-  migrateSessionClientId(db);
-  migrateSceneTags(db);
-  migrateDropMeals(db, dataDir);
+  migrate(db, dataDir);
   return db;
 }
 export type FoodDB = ReturnType<typeof openDatabase>;
@@ -20,6 +18,22 @@ const LEGACY_SCENE_TAGS = new Map([
   ['适合外卖', '外卖']
 ]);
 const SCENE_TAGS = new Set(['聚餐', '约会', '快餐', '宵夜', '外卖']);
+
+function migrate(db: FoodDB, dataDir: string) {
+  db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (id TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
+  const applied = new Set((db.prepare('SELECT id FROM schema_migrations').all() as { id: string }[]).map(r => r.id));
+  const run = (id: string, fn: () => void) => {
+    if (applied.has(id)) return;
+    db.transaction(() => {
+      fn();
+      db.prepare('INSERT INTO schema_migrations (id,applied_at) VALUES (?,?)').run(id, new Date().toISOString());
+    })();
+    applied.add(id);
+  };
+  run('002-session-client-id', () => migrateSessionClientId(db));
+  run('003-scene-tags', () => migrateSceneTags(db));
+  run('004-drop-meals', () => migrateDropMeals(db, dataDir));
+}
 
 function migrateSessionClientId(db: FoodDB) {
   const cols = db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
@@ -70,5 +84,6 @@ function migrateDropMeals(db: FoodDB, dataDir: string) {
     db.prepare("UPDATE opinions SET data=json_remove(data,'$.mealId') WHERE json_extract(data,'$.mealId') IS NOT NULL").run();
     db.prepare("DELETE FROM idempotency_keys WHERE json_extract(result,'$.resource')='meals'").run();
     db.exec("DELETE FROM opinions WHERE rowid IN (SELECT o.rowid FROM opinions o WHERE EXISTS (SELECT 1 FROM opinions x WHERE x.owner_id=o.owner_id AND json_extract(x.data,'$.restaurantId')=json_extract(o.data,'$.restaurantId') AND json_extract(x.data,'$.personId')=json_extract(o.data,'$.personId') AND COALESCE(json_extract(x.data,'$.dishId'),'')=COALESCE(json_extract(o.data,'$.dishId'),'') AND (x.updated_at > o.updated_at OR (x.updated_at = o.updated_at AND x.rowid > o.rowid))))");
+    db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_opinions_target ON opinions(owner_id, json_extract(data,'$.restaurantId'), json_extract(data,'$.personId'), COALESCE(json_extract(data,'$.dishId'),''))");
   })();
 }

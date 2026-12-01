@@ -3,17 +3,21 @@ import { ChevronRight, Plus, Trash2 } from 'lucide-react';
 import { api, message, type Restaurant, type TagGroup } from '../api.js';
 import { Button, Empty, Link, LoadState, Notice, PageHead, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
-import { RestaurantForm, type RestaurantInput } from './Restaurant.js';
+import { RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
 
 export function ShopList() {
   const shops = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
   const [adding, setAdding] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
+  const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const all = shops.data ?? [];
-  const active = all.filter(shop => !shop.archived);
-  const archived = all.filter(shop => shop.archived);
+  const term = query.trim().toLowerCase();
+  const matches = (shop: Restaurant) => !term || [shop.name, shop.address, ...shop.tags].some(v => v.toLowerCase().includes(term));
+  const active = all.filter(shop => !shop.archived && matches(shop));
+  const archived = all.filter(shop => shop.archived && matches(shop));
+  const archivedTotal = all.filter(shop => shop.archived).length;
 
   async function create(v: RestaurantInput) {
     const shop = await api<Restaurant>('/restaurants', { method: 'POST', json: v });
@@ -32,6 +36,7 @@ export function ShopList() {
   return (
     <>
       <PageHead title="店铺" action={<Button variant="soft" onClick={() => setAdding(x => !x)}><Plus size={16} aria-hidden />添加店铺</Button>} />
+      <div className="shop-search"><input aria-label="搜索店铺" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索店铺、地址或标签" /></div>
       {error && <Notice tone="error">{error}</Notice>}
       {adding && <RestaurantForm groups={groups.data ?? []} submitLabel="添加店铺" onSubmit={create} onCancel={() => setAdding(false)} />}
       {!shops.data ? <LoadState error={shops.error} onRetry={shops.reload} />
@@ -46,7 +51,7 @@ export function ShopList() {
               </Link>
             </li>)}
           </ol>
-        ) : <Empty title={archived.length ? '没有未归档的店铺' : '还没有店铺'}><Button variant="soft" onClick={() => setAdding(true)}>添加店铺</Button></Empty>}
+        ) : <Empty title={term ? '没有找到店铺' : archivedTotal ? '没有未归档的店铺' : '还没有店铺'}><Button variant="soft" onClick={() => setAdding(true)}>添加店铺</Button></Empty>}
       {archived.length > 0 && <div className="archive-toggle">
         <Button variant="ghost" onClick={() => setShowArchived(x => !x)}>{showArchived ? '隐藏已归档' : `显示已归档（${archived.length}）`}</Button>
       </div>}

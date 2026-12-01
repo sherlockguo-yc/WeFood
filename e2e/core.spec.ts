@@ -1,0 +1,115 @@
+import { expect, test, type Page } from '@playwright/test';
+
+const USER = 'e2e_owner';
+const PASS = 'e2e-password-123';
+const SETUP_TOKEN = 'e2e-setup-token-0001';
+
+function watch(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(`pageerror: ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error') errors.push(`console: ${m.text()}`); });
+  page.on('response', r => { if (r.status() >= 500) errors.push(`HTTP ${r.status()} ${r.url()}`); });
+  return errors;
+}
+
+const nav = (page: Page, name: string) => page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name });
+
+async function noHorizontalOverflow(page: Page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+}
+
+test('当前主流程：人物、店铺、菜品、评价、搜索与分享', async ({ browser }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const errors = watch(page);
+
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: '初始化 WeFood' })).toBeVisible();
+  await page.getByLabel('用户名').fill(USER);
+  await page.getByLabel('密码').fill(PASS);
+  await page.getByLabel('初始化令牌').fill(SETUP_TOKEN);
+  await page.getByRole('button', { name: '创建账号' }).click();
+  await expect(page.getByRole('heading', { name: '今天吃什么' })).toBeVisible();
+  await expect(page.getByText('还没有店铺')).toBeVisible();
+
+  await nav(page, '我的').click();
+  await page.getByRole('link', { name: '人物与标签' }).click();
+  const peopleCard = page.getByRole('region', { name: '人物' });
+  await peopleCard.getByLabel('新人物名字').fill('小宝');
+  await peopleCard.getByRole('button', { name: '添加' }).click();
+  await expect(peopleCard.getByLabel('小宝的名字')).toBeVisible();
+
+  await nav(page, '店铺').click();
+  await page.locator('.page-head').getByRole('button', { name: '添加店铺' }).click();
+  const shopForm = page.locator('form.card');
+  await shopForm.getByLabel('店名').fill('测试小馆');
+  await shopForm.getByLabel('店铺地址').fill('测试路 100 号');
+  await shopForm.getByRole('button', { name: '添加店铺' }).click();
+  await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
+
+  await page.getByRole('button', { name: '添加菜品' }).click();
+  await page.locator('form.card.inset').getByLabel('菜名').fill('清蒸鱼');
+  await page.locator('form.card.inset').getByRole('button', { name: '添加这道菜' }).click();
+  await expect(page.locator('.dish-row', { hasText: '清蒸鱼' })).toBeVisible();
+  await page.getByRole('button', { name: '添加菜品' }).click();
+  await page.locator('form.card.inset').getByLabel('菜名').fill('凉拌木耳');
+  await page.locator('form.card.inset').getByRole('button', { name: '添加这道菜' }).click();
+
+  const fish = page.locator('.dish-row', { hasText: '清蒸鱼' });
+  await fish.getByRole('button', { name: '评价' }).click();
+  await page.getByRole('group', { name: '谁的感受' }).getByRole('button', { name: '小宝' }).click();
+  await page.getByRole('group', { name: '小宝的感受' }).getByRole('button', { name: '喜欢' }).click();
+  await page.getByLabel('一句话（可选）').fill('很鲜');
+  await page.getByRole('button', { name: '保存评价' }).click();
+  await expect(fish.getByText('未评价：我')).toBeVisible();
+
+  await fish.getByRole('button', { name: '评价' }).click();
+  await page.getByRole('group', { name: '我的感受' }).getByRole('button', { name: '喜欢' }).click();
+  await page.getByRole('button', { name: '保存评价' }).click();
+  await expect(fish.getByText('两人都喜欢')).toBeVisible();
+  await expect(fish.getByText('未评价：我')).toHaveCount(0);
+
+  await fish.getByRole('button', { name: '评价' }).click();
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('button', { name: '清除评价' }).click();
+  await expect(fish.getByText('未评价：我')).toBeVisible();
+  await fish.getByRole('button', { name: '评价' }).click();
+  await page.getByRole('group', { name: '我的感受' }).getByRole('button', { name: '喜欢' }).click();
+  await page.getByRole('button', { name: '保存评价' }).click();
+  await expect(fish.getByText('两人都喜欢')).toBeVisible();
+
+  const fungus = page.locator('.dish-row', { hasText: '凉拌木耳' });
+  await fungus.getByRole('button', { name: '评价' }).click();
+  await page.getByRole('group', { name: '谁的感受' }).getByRole('button', { name: '小宝' }).click();
+  await page.getByRole('group', { name: '小宝的感受' }).getByRole('button', { name: '不合口味' }).click();
+  await page.getByRole('button', { name: '保存评价' }).click();
+  const goodCard = page.getByRole('region', { name: '值得点' });
+  await expect(goodCard.getByText('需要避开')).toBeVisible();
+  await expect(goodCard.getByText('凉拌木耳')).toBeVisible();
+  await noHorizontalOverflow(page);
+
+  await nav(page, '店铺').click();
+  const search = page.getByLabel('搜索店铺');
+  await search.fill('测试');
+  await expect(page.getByRole('heading', { name: '测试小馆', level: 2 })).toBeVisible();
+  await search.fill('不存在');
+  await expect(page.getByText('没有找到店铺')).toBeVisible();
+  await search.fill('');
+  await expect(page.getByRole('heading', { name: '测试小馆', level: 2 })).toBeVisible();
+
+  await nav(page, '我的').click();
+  await page.getByRole('link', { name: '分享管理' }).click();
+  await page.getByLabel('分享标题').fill('测试分享');
+  await page.getByRole('group', { name: '选择店铺' }).getByRole('button', { name: '测试小馆' }).click();
+  await page.getByRole('button', { name: '生成分享' }).click();
+  await expect(page.getByText('已生成「测试分享」。')).toBeVisible();
+  const link = await page.getByLabel('新分享链接').inputValue();
+  const publicPage = await ctx.newPage();
+  await publicPage.goto(link);
+  await expect(publicPage.getByRole('heading', { name: '测试分享' })).toBeVisible();
+  await expect(publicPage.getByText('测试小馆')).toBeVisible();
+
+  expect(errors).toEqual([]);
+  await ctx.close();
+});

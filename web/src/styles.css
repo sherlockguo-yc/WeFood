@@ -143,6 +143,7 @@ textarea { min-height: 88px; resize: vertical; }
 .empty .btn { margin-top: 16px; }
 
 .filters .filter-row { margin-bottom: 12px; }
+.shop-search { margin-bottom: 10px; }
 .budget-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .budget-row .filter-label { margin-bottom: 0; flex: none; }
 .budget-row input { width: 110px; flex: none; min-height: 40px; padding: 8px 10px; }
@@ -180,11 +181,11 @@ textarea { min-height: 88px; resize: vertical; }
 .dish-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
 .dish-name { flex: 1 1 140px; min-width: 0; }
 .dish-name h3 { margin: 0; font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
-.dish-rate { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #FFF; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+.dish-rate { flex: none; display: inline-flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 999px; background: #FFF; color: var(--ink); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; white-space: nowrap; }
 .dish-rate:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .dish-rate:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dish-actions { display: flex; align-items: center; gap: 4px; flex: none; margin-left: auto; }
-.dish-actions .btn { width: 32px; min-width: 32px; height: 32px; min-height: 32px; padding: 0; }
+.dish-actions .btn { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; }
 .dish-content { margin-top: 4px; min-width: 0; }
 .dish-content p { margin: 1px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .dish-content .tags-line { margin: 2px 0 0; }
@@ -215,6 +216,7 @@ textarea { min-height: 88px; resize: vertical; }
 .photos { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin: 8px 0; }
 .photo { position: relative; margin: 0; flex: none; }
 .photo img { width: 96px; height: 96px; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--paper-deep); }
+.photo-ph { width: 96px; height: 96px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-sm); background: var(--paper-deep); color: var(--muted); }
 .photo-x { position: absolute; top: 2px; right: 2px; width: 36px; height: 36px; border-radius: 50%; border: 0; background: rgba(42, 34, 29, .78); color: #FFF; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .photo-input { margin-top: 8px; }
 .photo-input label { position: relative; }

@@ -11,7 +11,7 @@ function PeopleCard() {
   const run = async (fn: () => Promise<unknown>) => { setError(''); try { await fn(); people.reload(); } catch (x) { setError(message(x)); } };
   return (
     <section className="card" aria-labelledby="people-title">
-      <h2 className="card-title" id="people-title">口味人物</h2>
+      <h2 className="card-title" id="people-title">人物</h2>
       {error && <Notice tone="error">{error}</Notice>}
       {!people.data ? <LoadState error={people.error} onRetry={people.reload} /> : (
         <ul className="plain-list">
@@ -66,7 +66,7 @@ function TagsCard() {
 
 export function Manage() {
   return <>
-    <PageHead title="资料管理" back="/me" />
+    <PageHead title="人物与标签" back="/me" />
     <PeopleCard />
     <TagsCard />
   </>;

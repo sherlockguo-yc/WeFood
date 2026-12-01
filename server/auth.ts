@@ -18,7 +18,7 @@ export function authSystem(options: AuthOptions) {
     const token = cookie(req, 'wefood_session');
     if (token) {
       const row = db.prepare('SELECT u.id,u.username,u.role,s.id sessionId,s.csrf FROM sessions s JOIN users u ON u.id=s.owner_id WHERE s.token_hash=? AND s.expires_at>?').get(digest(token), Date.now()) as Identity | undefined;
-      if (row) { req.identity = row; db.prepare('UPDATE sessions SET last_seen=? WHERE id=?').run(Date.now(), row.sessionId); }
+      if (row) { req.identity = row; const now = Date.now(); db.prepare('UPDATE sessions SET last_seen=? WHERE id=? AND last_seen<?').run(now, row.sessionId, now - 60_000); }
     }
     next();
   };

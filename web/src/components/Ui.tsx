@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
-import { Ban, Camera, ChevronLeft, CircleHelp, Frown, Heart, Meh, Repeat2, Smile, X } from 'lucide-react';
+import { Ban, Camera, ChevronLeft, CircleHelp, Frown, Heart, ImageOff, Meh, Repeat2, Smile, X } from 'lucide-react';
 import { api, message, type Feeling, type TagGroup } from '../api.js';
 import { navigate } from '../router.js';
 
@@ -117,16 +117,23 @@ export const isNegative = (o: { feeling: Feeling | null; again: boolean | null }
 
 export const photoSrc = (id: string) => `/api/photos/${encodeURIComponent(id)}`;
 
+function PhotoItem({ id, src, alt, onRemove }: { id: string; src: (id: string) => string; alt: string; onRemove?: () => void }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <figure className="photo">
+      {failed
+        ? <span className="photo-ph" role="img" aria-label="照片无法加载"><ImageOff size={24} aria-hidden /></span>
+        : <img src={src(id)} alt={alt} loading="lazy" onError={() => setFailed(true)} />}
+      {onRemove && <button type="button" className="photo-x" aria-label={`移除${alt}`} onClick={onRemove}><X size={16} aria-hidden /></button>}
+    </figure>
+  );
+}
+
 export function PhotoStrip({ ids, src = photoSrc, onRemove }: { ids: string[]; src?: (id: string) => string; onRemove?: (id: string) => void }) {
   if (!ids.length) return null;
   return (
     <div className="photos">
-      {ids.map((id, i) => (
-        <figure key={id} className="photo">
-          <img src={src(id)} alt={`照片 ${i + 1}`} loading="lazy" />
-          {onRemove && <button type="button" className="photo-x" aria-label={`移除照片 ${i + 1}`} onClick={() => onRemove(id)}><X size={16} aria-hidden /></button>}
-        </figure>
-      ))}
+      {ids.map((id, i) => <PhotoItem key={id} id={id} src={src} alt={`照片 ${i + 1}`} onRemove={onRemove ? () => onRemove(id) : undefined} />)}
     </div>
   );
 }

@@ -12,6 +12,7 @@ describe('会话表迁移', () => {
       openDatabase(dir).close();
       const raw = new Database(join(dir, 'wefood.sqlite'));
       raw.exec('DROP TABLE sessions; CREATE TABLE sessions (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id), token_hash TEXT UNIQUE NOT NULL, csrf TEXT NOT NULL, device TEXT NOT NULL, created_at INTEGER NOT NULL, expires_at INTEGER NOT NULL, last_seen INTEGER NOT NULL);');
+      raw.exec('DROP TABLE schema_migrations');
       raw.close();
 
       const migrated = openDatabase(dir);
