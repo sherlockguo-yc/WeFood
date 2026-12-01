@@ -189,8 +189,10 @@ describe('选店推荐', () => {
     const dish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '蒸饺', restaurantId: r.id })).body.data as { id: string };
     const first = await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: dish.id, feeling: 'like', again: null, note: '第一次' });
     expect(first.status).toBe(201);
-    const second = await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: dish.id, feeling: 'dislike', again: false, note: '第二次' });
+    const second = await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: dish.id, version: first.body.data.version, feeling: 'dislike', again: false, note: '第二次' });
     expect(second.status).toBe(201);
+    const stale = await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: dish.id, version: first.body.data.version, feeling: 'like', again: true, note: '旧版本' });
+    expect(stale.status).toBe(409);
     expect(second.body.data.id).toBe(first.body.data.id);
     const all = (await a.agent.get('/api/opinions')).body.data as { id: string; dishId?: string; feeling: string; note: string }[];
     expect(all.filter(o => o.dishId === dish.id)).toHaveLength(1);

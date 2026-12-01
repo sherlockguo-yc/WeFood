@@ -74,7 +74,7 @@ export function DishForm({ restaurantId, dish, groups, onDone, onCancel }: { res
   );
 }
 
-export function OpinionForm({ restaurantId, people, opinions, dish, onDone, onClear, onCancel }: { restaurantId: string; people: Person[]; opinions: Opinion[]; dish?: Dish; onDone: () => void; onClear: () => void; onCancel: () => void }) {
+export function OpinionForm({ restaurantId, people, opinions, dish, onDone, onClear, onConflict, onCancel }: { restaurantId: string; people: Person[]; opinions: Opinion[]; dish?: Dish; onDone: () => void; onClear: () => void; onConflict: () => void; onCancel: () => void }) {
   const targetId = dish?.id ?? '';
   const active = people.filter(p => !p.archived);
   const initialPersonId = active[0]?.id ?? '';
@@ -104,9 +104,12 @@ export function OpinionForm({ restaurantId, people, opinions, dish, onDone, onCl
     if (rating.feeling === null && rating.again === null && !note.trim()) { setError('请至少选择一种感受或写一句评价'); return; }
     setBusy(true); setError('');
     try {
-      await api('/opinions', { method: 'POST', key, json: { restaurantId, personId, ...(targetId ? { dishId: targetId } : {}), ...rating, note: note.trim() } });
+      await api('/opinions', { method: 'POST', key, json: { restaurantId, personId, ...(targetId ? { dishId: targetId } : {}), ...(existing ? { version: existing.version } : {}), ...rating, note: note.trim() } });
       onDone();
-    } catch (x) { setError(message(x)); } finally { setBusy(false); }
+    } catch (x) {
+      if (x instanceof ApiError && x.code === 'VERSION_CONFLICT') { onConflict(); return; }
+      setError(message(x));
+    } finally { setBusy(false); }
   }
   return (
     <form className="card inset" onSubmit={submit}>

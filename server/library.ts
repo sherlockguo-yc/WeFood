@@ -72,7 +72,7 @@ export function libraryRouter(db: FoodDB) {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function create(t: Resource, owner: string, d: any): Rec {
+  function create(t: Resource, owner: string, d: any, clientVersion?: number): Rec {
     check(t, owner, d);
     if (t === 'restaurants' && d.location?.source === 'tencent') {
       const existing = s.all('restaurants', owner).find(r => r.location?.source === 'tencent' && r.location.providerId === d.location.providerId);
@@ -86,7 +86,10 @@ export function libraryRouter(db: FoodDB) {
     const findOpinion = () => s.all('opinions', owner).find(o => o.restaurantId === d.restaurantId && o.personId === d.personId && (o.dishId ?? '') === (d.dishId ?? ''));
     if (t === 'opinions') {
       const existing = findOpinion();
-      if (existing) return s.update('opinions', owner, existing.id, existing.version, d);
+      if (existing) {
+        if (clientVersion !== undefined && clientVersion !== existing.version) fail(409, 'VERSION_CONFLICT', '这条评价已在其他设备修改，请重新打开后再保存');
+        return s.update('opinions', owner, existing.id, existing.version, d);
+      }
     }
     try {
       return s.insert(t, owner, d);
@@ -94,7 +97,10 @@ export function libraryRouter(db: FoodDB) {
       const unique = (error as { code?: string; message?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE' || /UNIQUE constraint failed/.test((error as Error).message ?? '');
       if (t === 'opinions' && unique) {
         const existing = findOpinion();
-        if (existing) return s.update('opinions', owner, existing.id, existing.version, d);
+        if (existing) {
+          if (clientVersion !== undefined && clientVersion !== existing.version) fail(409, 'VERSION_CONFLICT', '这条评价已在其他设备修改，请重新打开后再保存');
+          return s.update('opinions', owner, existing.id, existing.version, d);
+        }
       }
       throw error;
     }
@@ -157,8 +163,9 @@ export function libraryRouter(db: FoodDB) {
     if (!resources.includes(t)) { next(); return; }
     const owner = me(req);
     const body = schemas[t].parse(req.body);
+    const clientVersion = t === 'opinions' && typeof req.body.version === 'number' ? req.body.version : undefined;
     const key = req.get('Idempotency-Key');
-    if (!key) { res.status(201).json({ data: db.transaction(() => create(t, owner, body))() }); return; }
+    if (!key) { res.status(201).json({ data: db.transaction(() => create(t, owner, body, clientVersion))() }); return; }
     if (key.length < 8 || key.length > 100) fail(400, 'VALIDATION', '保存标识无效，请刷新页面后重试');
     const hash = digest(`${t}:${JSON.stringify(body)}`);
     const result = db.transaction(() => {
@@ -169,7 +176,7 @@ export function libraryRouter(db: FoodDB) {
         const rec = s.need(resource, owner, id);
         return { replay: true, rec };
       }
-      const rec = create(t, owner, body);
+      const rec = create(t, owner, body, clientVersion);
       db.prepare('INSERT INTO idempotency_keys (owner_id,key,digest,result) VALUES (?,?,?,?)').run(owner, key, hash, JSON.stringify({ resource: t, id: rec.id }));
       return { replay: false, rec };
     })();

@@ -76,6 +76,7 @@ export function RestaurantPage({ id }: { id: string }) {
   const shopOps = latestByPerson(opinions.filter(o => !o.dishId));
   const shopParticipants = new Set(opinions.map(o => o.personId));
   const done = (text: string) => { setPanel(''); setNotice(text); setError(''); ov.reload(); groups.reload(); };
+  const conflict = () => { setPanel(''); setNotice(''); setError('这条评价已在其他设备更新，请重新打开后再修改'); ov.reload(); };
 
   async function saveRestaurant(v: RestaurantInput) {
     try {
@@ -124,7 +125,7 @@ export function RestaurantPage({ id }: { id: string }) {
               ? <><Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button><Button variant="danger" onClick={destroy}><Trash2 size={16} aria-hidden />彻底删除</Button></>
               : <Button variant="ghost" onClick={() => { if (confirm('归档这家店？历史保留。')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
           </div>
-          {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onClear={() => done('已清除评价')} onCancel={() => setPanel('')} />}
+          {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onClear={() => done('已清除评价')} onConflict={conflict} onCancel={() => setPanel('')} />}
           <h3 className="sub-title">店铺评价</h3>
           {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
             : <p className="muted small">还没有店铺评价。</p>}
@@ -177,7 +178,7 @@ export function RestaurantPage({ id }: { id: string }) {
                       <PhotoStrip ids={d.photos.slice(1)} />
                     </div>
                   </div>
-                  {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} dish={d} onDone={() => done(`已保存「${d.name}」的评价`)} onClear={() => done('已清除评价')} onCancel={() => setPanel('')} />}
+                  {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} dish={d} onDone={() => done(`已保存「${d.name}」的评价`)} onClear={() => done('已清除评价')} onConflict={conflict} onCancel={() => setPanel('')} />}
                 </div>
               );
             })}
