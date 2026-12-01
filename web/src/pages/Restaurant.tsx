@@ -118,11 +118,16 @@ export function RestaurantPage({ id }: { id: string }) {
           {r.note && <p className="note">{r.note}</p>}
           <PhotoStrip ids={r.photos} />
           <div className="row">
+            {!r.archived && <button type="button" className="dish-rate" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>评价</button>}
             <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
             {r.archived
               ? <><Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button><Button variant="danger" onClick={destroy}><Trash2 size={16} aria-hidden />彻底删除</Button></>
               : <Button variant="ghost" onClick={() => { if (confirm('归档这家店？历史保留。')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
           </div>
+          {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onClear={() => done('已清除评价')} onCancel={() => setPanel('')} />}
+          <h3 className="sub-title">店铺评价</h3>
+          {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
+            : <p className="muted small">还没有店铺评价。</p>}
         </section>
       )}
 
@@ -178,13 +183,6 @@ export function RestaurantPage({ id }: { id: string }) {
             })}
           </div>
         ) : <p className="muted small">还没有菜品。</p>}
-      </section>
-
-      <section className="card" aria-labelledby="feel-title">
-        <div className="card-head"><h2 className="card-title" id="feel-title">店铺评价</h2><Button variant="soft" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>写店铺评价</Button></div>
-        {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onClear={() => done('已清除评价')} onCancel={() => setPanel('')} />}
-        {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
-          : <p className="muted small">还没有店铺评价。</p>}
       </section>
 
       <p className="center"><Link to={back} className="muted small">返回店铺</Link></p>

@@ -98,6 +98,13 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(goodCard.getByText('凉拌木耳')).toBeVisible();
   await noHorizontalOverflow(page);
 
+  const shopCard = page.locator('main section.card').first();
+  await shopCard.getByRole('button', { name: '评价' }).click();
+  await page.getByRole('group', { name: '我的感受' }).getByRole('button', { name: '喜欢' }).click();
+  await page.getByRole('button', { name: '保存评价' }).click();
+  await expect(shopCard.getByRole('heading', { name: '店铺评价' })).toBeVisible();
+  await expect(shopCard.getByText('我', { exact: true })).toBeVisible();
+
   await nav(page, '店铺').click();
   await expect(page.locator('img.result-cover')).toBeVisible();
   const search = page.getByLabel('搜索店铺');
