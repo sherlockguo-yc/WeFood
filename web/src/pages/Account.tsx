@@ -101,14 +101,14 @@ export function Account({ user, onSignedOut }: { user: UserInfo; onSignedOut: ()
         </div>
       </section>
 
-      <SecurityCard user={user} onSignedOut={onSignedOut} />
-
       <section className="card" aria-labelledby="manage-title">
         <h2 className="card-title" id="manage-title">数据管理</h2>
         <div className="quick-list">
           <Link to="/me/manage" className="quick-link"><Users size={18} aria-hidden /><span>口味人物与标签</span><ChevronRight className="chev" size={18} aria-hidden /></Link>
         </div>
       </section>
+
+      <SecurityCard user={user} onSignedOut={onSignedOut} />
     </>
   );
 }
