@@ -25,7 +25,9 @@ export const schemas = {
     tags: tagList,
     budget: z.number().int().nonnegative().max(1000000).nullable().default(null),
     archived: z.boolean().default(false),
-    photos: ids
+    photos: ids,
+    menuUrl: text(2000).default(''),
+    menuQr: z.string().min(1).max(100).nullable().default(null)
   }),
   dishes: z.object({
     name: text(120).min(1, '请填写菜名'),

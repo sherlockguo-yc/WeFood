@@ -60,6 +60,7 @@ export function libraryRouter(db: FoodDB) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function check(t: Resource, owner: string, d: any) {
     for (const p of d.photos ?? []) s.photo(owner, p);
+    if (t === 'restaurants' && d.menuQr) s.photo(owner, d.menuQr);
     if (t === 'dishes') {
       s.need('restaurants', owner, d.restaurantId);
       for (const origin of [d.origin, ...(d.origin?.evidence ?? [])]) if (origin?.photoId) s.photo(owner, origin.photoId);

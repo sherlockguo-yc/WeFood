@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { MapPin, Archive, Pencil, Trash2 } from 'lucide-react';
+import { MapPin, Archive, Pencil, QrCode, Trash2 } from 'lucide-react';
 import { ApiError, api, message, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
 import { Button, CoverImage, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
@@ -137,6 +137,14 @@ export function RestaurantPage({ id }: { id: string }) {
               : <Button variant="ghost" onClick={() => { if (confirm('归档这家店？历史保留。')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
           </div>
           {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onClear={() => done('已清除评价')} onConflict={conflict} onCancel={() => setPanel('')} />}
+          {(r.menuQr || r.menuUrl) && <details className="order-menu">
+            <summary><QrCode size={16} aria-hidden /><span>扫码点餐</span>{r.menuUrl && <span className="muted small">查看菜单</span>}</summary>
+            <div className="order-menu-body">
+              {r.menuQr && <img className="order-qr" src={photoMedium(r.menuQr)} alt="点餐二维码" />}
+              {r.menuUrl && <a className="btn btn-soft" href={r.menuUrl} target="_blank" rel="noopener noreferrer">打开点餐菜单</a>}
+              <p className="muted small">美团点餐码；打开后可能需要在美团或微信中登录。</p>
+            </div>
+          </details>}
           <h3 className="sub-title">店铺评价</h3>
           {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
             : <p className="muted small">还没有店铺评价。</p>}
