@@ -13,11 +13,11 @@
 
 正式地址：**https://wefood.sherlockguo.com**。本机已有账号已迁移到 N150，可用原用户名和密码登录，不需要再次初始化。
 
-部署走 GitHub Actions → Release（配置 R2 后优先分发）→ webhook → N150 自动部署，源码仓库为 https://github.com/sherlockguo-yc/WeFood。数据与密钥不进入公开仓库或 Release。N150 独立 Node 24，既有 Node 20 服务不变；数据在 `~/wefood/data`、配置在 `~/wefood/.env`、依赖在 `~/wefood-deps`。
+部署走 GitHub Actions → Release + R2（共享 Action 上传，仓库内无 Secret）→ webhook → N150 自动部署（优先从 R2 下载）。源码仓库为 https://github.com/sherlockguo-yc/WeFood。数据与密钥不进入公开仓库或 Release。N150 独立 Node 24，既有 Node 20 服务不变；数据在 `~/wefood/data`、配置在 `~/wefood/.env`、依赖在 `~/wefood-deps`。
 
 腾讯地图已按授权在服务器复用 WeTravel 配置，真实地点搜索和新域名底图加载已通过验证。网址本身不提供 Key，本地开发仍需独立配置。
 
-R2 快速分发尚缺新仓库上传凭据：现有备份凭据不具备 `deploy-artifacts` 桶权限。CI 明确提示缺失并使用 Release 兜底；可在 GitHub Actions Secrets 配置 `R2_ACCESS_KEY_ID`、`R2_SECRET_ACCESS_KEY`、`R2_ACCOUNT_ID`、`R2_BUCKET` 及可选 `R2_ENDPOINT`。
+R2 快速分发已接入：CI 用共享 Action `sherlockguo-yc/deploy-tools/r2-upload@v1`，通过 GitHub OIDC 把产物上传到 R2，**仓库里不需要任何 Secret**；上传失败只告警，部署自动回退 GitHub Release。上传门卫 Worker、Action 和共享配置都在 https://github.com/sherlockguo-yc/deploy-tools。
 
 ## 本地运行
 
