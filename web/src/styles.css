@@ -385,10 +385,24 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .place-panel h3 { font-size: 17px; }
 .map-canvas { width: 100%; height: min(52dvh, 380px); min-height: 260px; border-radius: var(--radius-sm); overflow: hidden; background: var(--paper-deep); }
 .food-map { margin: 12px 0; }
-.map-tools { gap: 6px; }
+/* 定位角标是叠在底图上的独立控件，底图本身是块级流，不与角标争夺同一行布局。 */
+.map-box { position: relative; display: block; }
+.map-locate { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); color: var(--ink); box-shadow: var(--shadow); cursor: pointer; }
+.map-locate:disabled { opacity: .5; cursor: not-allowed; }
+.map-locate svg { flex-shrink: 0; }
 .poi-list li { display: flex; align-items: center; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .poi-list li > div { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .poi-list .btn { flex: none; }
+.poi-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.poi-meta .badge { margin-left: 0; }
+.suggest-list { margin: 8px 0 0; padding: 0; list-style: none; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); box-shadow: var(--shadow); max-height: 280px; overflow: auto; }
+.suggest-list li { border-bottom: 1px solid var(--line); }
+.suggest-list li:last-child { border-bottom: 0; }
+.suggest-item { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 10px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) {
+  .map-locate:not(:disabled):hover { border-color: var(--accent); color: var(--accent); }
+  .suggest-item:hover { background: var(--accent-soft); }
+}
 .candidate { margin: 12px 0; }
 .view-switch { margin-bottom: 12px; }
 .map-result h2 { font-size: 20px; }

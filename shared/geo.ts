@@ -5,12 +5,25 @@ export const locationSchema = coordinatesSchema.extend({
   crs: z.literal('GCJ-02'), source: z.enum(['manual', 'tencent']), providerId: z.string().trim().min(1).max(200).optional()
 }).refine(p => p.source !== 'tencent' || !!p.providerId, '腾讯地点需有地点 ID');
 export type FoodLocation = z.infer<typeof locationSchema>;
-export type Place = { name: string; address: string; category: string; location: FoodLocation };
+export type Place = { name: string; address: string; category: string; location: FoodLocation; distance?: number; city?: string; district?: string };
 export type MapPoi = { name: string; lat: number; lng: number };
 export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const rad = Math.PI / 180, dlat = (b.lat - a.lat) * rad, dlng = (b.lng - a.lng) * rad;
   const h = Math.sin(dlat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dlng / 2) ** 2;
   return 6371000 * 2 * Math.asin(Math.sqrt(Math.min(1, h)));
+}
+
+const normalized = (keyword: string) => keyword.trim().toLowerCase().replace(/\s+/g, '');
+/** 店名是否包含关键词。地图会把「地址里提到关键词」的无关店铺一起返回，需要靠这个区分。 */
+export const nameMatches = (place: { name: string }, keyword: string) => normalized(place.name).includes(normalized(keyword));
+/** 稳定排序：店名命中的排前面，仅地址提及的排后面，不打乱原有距离顺序。 */
+export function rankPlaces<T extends { name: string }>(places: T[], keyword: string): T[] {
+  const hit = places.filter(p => nameMatches(p, keyword)), rest = places.filter(p => !nameMatches(p, keyword));
+  return [...hit, ...rest];
+}
+export function formatDistance(meters: number): string {
+  if (!Number.isFinite(meters) || meters < 0) return '';
+  return meters < 1000 ? `${Math.round(meters)} m` : `${(meters / 1000).toFixed(meters < 10000 ? 1 : 0)} km`;
 }
 export type MapPoint = { id: string; lat: number; lng: number };
 export type PointCluster = { id: string; lat: number; lng: number; members: MapPoint[] };

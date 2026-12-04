@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
+import { LocateFixed } from 'lucide-react';
 import { clusterPoints, type MapPoint, type MapPoi } from '../../../shared/geo.js';
 import { api, message } from '../api.js';
 import { Button, Notice, useLoad } from './Ui.js';
 
 export type MapConfig = { jsKey: string; searchEnabled: boolean; provider: 'tencent' };
+export type MapView = { center: { lat: number; lng: number }; bounds?: { sw: { lat: number; lng: number }; ne: { lat: number; lng: number } }; userMoved: boolean };
 type LatLng = { lat?: number; lng?: number; getLat?: () => number; getLng?: () => number };
+type Bounds = { getSouthWest: () => LatLng; getNorthEast: () => LatLng };
 type Geometry = { id: string; position: LatLng; styleId?: string };
 type MapEvent = { latLng?: LatLng; geometry?: { id?: string }; poi?: { name?: string; latLng?: LatLng } | null };
-type MapInstance = { on: (event: string, fn: (e: MapEvent) => void) => void; setCenter: (p: LatLng) => void; setZoom: (z: number) => void; getZoom: () => number; fitBounds: (b: unknown, options: object) => void; destroy: () => void; getCenter: () => LatLng };
+type MapInstance = { on: (event: string, fn: (e: MapEvent) => void) => void; setCenter: (p: LatLng) => void; setZoom: (z: number) => void; getZoom: () => number; fitBounds: (b: unknown, options: object) => void; destroy: () => void; getCenter: () => LatLng; getBounds?: () => Bounds | null };
 type MarkerInstance = { on: (event: string, fn: (e: MapEvent) => void) => void; setGeometries: (g: Geometry[]) => void; setStyles: (s: Record<string, unknown>) => void; setMap: (m: MapInstance | null) => void; setStopPropagation: (stop: boolean) => void };
 type SDK = {
   Map: new (el: HTMLElement, options: object) => MapInstance;
@@ -35,7 +38,7 @@ function loadSDK(key: string): Promise<SDK> {
   return sdkLoad;
 }
 
-function coordinates(p?: LatLng) {
+function coordinates(p?: LatLng | null) {
   const lat = p?.getLat ? p.getLat() : p?.lat, lng = p?.getLng ? p.getLng() : p?.lng;
   return typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 }
@@ -45,21 +48,44 @@ function pin(count: number, color: string) {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
-export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, variant = 'private', autoLocate = false }: { points?: MapPoint[]; center?: { lat: number; lng: number } | null; onSelect?: (id: string) => void; onPick?: (p: { lat: number; lng: number }) => void; onNear?: (p: { lat: number; lng: number }) => void; onPoi?: (p: MapPoi) => void; variant?: 'private' | 'candidate'; autoLocate?: boolean }) {
+export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, onViewChange, variant = 'private', autoLocate = true }: {
+  points?: MapPoint[]; center?: { lat: number; lng: number } | null;
+  onSelect?: (id: string) => void; onPick?: (p: { lat: number; lng: number }) => void;
+  onNear?: (p: { lat: number; lng: number }) => void; onPoi?: (p: MapPoi) => void;
+  onViewChange?: (view: MapView) => void;
+  variant?: 'private' | 'candidate'; autoLocate?: boolean;
+}) {
   const config = useLoad(() => api<MapConfig>('/maps/config'), []);
   const element = useRef<HTMLDivElement>(null);
-  const refs = useRef({ points, onSelect, onPick, onNear, onPoi }); refs.current = { points, onSelect, onPick, onNear, onPoi };
+  const refs = useRef({ points, onSelect, onPick, onNear, onPoi, onViewChange, autoLocate }); refs.current = { points, onSelect, onPick, onNear, onPoi, onViewChange, autoLocate };
   const mapRef = useRef<MapInstance | null>(null);
   const drawRef = useRef<() => void>(() => undefined);
   const fitRef = useRef<() => void>(() => undefined);
+  const viewRef = useRef({ userMoved: false, pending: false, programmatic: false });
   const autoTried = useRef(false);
-  const [tick, setTick] = useState(0), [error, setError] = useState(''), [ready, setReady] = useState(false), [locating, setLocating] = useState(false);
+  const [tick, setTick] = useState(0), [error, setError] = useState(''), [hint, setHint] = useState(''), [ready, setReady] = useState(false), [locating, setLocating] = useState(false);
   const key = config.data?.jsKey;
+
+  /** 程序主动改变视野：不算用户移动，后续数据变化可以继续自动适配。 */
+  const programmatic = () => { viewRef.current = { userMoved: false, pending: false, programmatic: true }; };
+  const emitView = () => {
+    const map = mapRef.current; if (!map || !refs.current.onViewChange) return;
+    const c = coordinates(map.getCenter()); if (!c) return;
+    const b = map.getBounds?.(), sw = b ? coordinates(b.getSouthWest()) : null, ne = b ? coordinates(b.getNorthEast()) : null;
+    refs.current.onViewChange({ center: c, ...(sw && ne ? { bounds: { sw, ne } } : {}), userMoved: viewRef.current.userMoved });
+  };
 
   useEffect(() => {
     if (!key || !element.current) return;
     let live = true; let map: MapInstance | undefined; let markers: MarkerInstance | undefined;
+    const el = element.current;
     setError(''); setReady(false);
+    /** 只有真实输入才会移动视野；点击标记/底图不算移动。 */
+    const onUserInput = () => { viewRef.current.programmatic = false; viewRef.current.pending = true; };
+    el.addEventListener('pointerdown', onUserInput);
+    el.addEventListener('wheel', onUserInput, { passive: true });
+    el.addEventListener('touchstart', onUserInput, { passive: true });
+    el.addEventListener('dblclick', onUserInput);
     loadSDK(key).then(T => {
       if (!live || !element.current) return;
       const p = center ?? refs.current.points[0] ?? { lat: 35, lng: 105 };
@@ -80,10 +106,19 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
       fitRef.current = () => {
         const pts = refs.current.points;
         if (!map || !pts.length) return;
+        programmatic();
         if (pts.length === 1) { map.setCenter(new T.LatLng(pts[0].lat, pts[0].lng)); map.setZoom(15); }
         else { const first = new T.LatLng(pts[0].lat, pts[0].lng); const bounds = new T.LatLngBounds(first, first); pts.forEach(x => bounds.extend(new T.LatLng(x.lat, x.lng))); map.fitBounds(bounds, { padding: 48, maxZoom: 16 }); }
+        emitView();
       };
       map.on('zoom', draw);
+      map.on('bounds_changed', () => {
+        const v = viewRef.current;
+        if (v.programmatic) { v.programmatic = false; v.userMoved = false; }
+        else if (v.pending) v.userMoved = true;
+        v.pending = false;
+        emitView();
+      });
       map.on('click', e => {
         if (e.poi?.name?.trim()) {
           const pos = coordinates(e.poi.latLng);
@@ -95,25 +130,52 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
       markers.on('click', e => {
         const c = clusters.find(c => c.id === e.geometry?.id); if (!c || !map) return;
         if (c.members.length === 1) refs.current.onSelect?.(c.members[0].id);
-        else { map.setCenter(new T.LatLng(c.lat, c.lng)); map.setZoom(Math.min(map.getZoom() + 3, 20)); }
+        else { programmatic(); map.setCenter(new T.LatLng(c.lat, c.lng)); map.setZoom(Math.min(map.getZoom() + 3, 20)); emitView(); }
       });
-      draw(); fitRef.current(); setReady(true);
+      draw();
+      /** 自动定位开启时先让定位决定初始视野，避免先适配全部标记再跳回身边。 */
+      if (!refs.current.autoLocate) fitRef.current();
+      setReady(true);
+      emitView();
     }).catch(e => { if (live) setError(message(e)); });
-    return () => { live = false; markers?.setMap(null); map?.destroy(); mapRef.current = null; drawRef.current = () => undefined; fitRef.current = () => undefined; };
+    return () => {
+      live = false;
+      el.removeEventListener('pointerdown', onUserInput);
+      el.removeEventListener('wheel', onUserInput);
+      el.removeEventListener('touchstart', onUserInput);
+      el.removeEventListener('dblclick', onUserInput);
+      markers?.setMap(null); map?.destroy(); mapRef.current = null; drawRef.current = () => undefined; fitRef.current = () => undefined;
+      viewRef.current = { userMoved: false, pending: false, programmatic: false };
+    };
   }, [key, tick, variant]);
 
-  useEffect(() => { drawRef.current(); fitRef.current(); }, [points]);
-  useEffect(() => { if (center && mapRef.current && window.TMap) { mapRef.current.setCenter(new window.TMap.LatLng(center.lat, center.lng)); mapRef.current.setZoom(15); } }, [center]);
+  /** 数据变化自动适配视野；用户手动拖动或缩放后不再打断。 */
+  useEffect(() => { drawRef.current(); if (!viewRef.current.userMoved) fitRef.current(); }, [points]);
+  useEffect(() => {
+    const map = mapRef.current; if (!center || !map || !window.TMap) return;
+    const c = coordinates(map.getCenter());
+    if (c && Math.abs(c.lat - center.lat) < 1e-6 && Math.abs(c.lng - center.lng) < 1e-6) return;
+    programmatic();
+    map.setCenter(new window.TMap.LatLng(center.lat, center.lng)); map.setZoom(15);
+    emitView();
+  }, [center]);
 
   async function near(silent = false) {
-    if (!navigator.geolocation) { if (!silent) setError('浏览器不支持定位，请手动浏览地图'); return; }
+    if (!navigator.geolocation) {
+      if (silent) { setHint('未获得定位，已按地图中心搜索'); fitRef.current(); } else setError('浏览器不支持定位，请手动浏览地图');
+      return;
+    }
     setLocating(true); if (!silent) setError('');
     try {
       const raw = await new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10_000, maximumAge: 60_000 }));
       const pos = await api<{ lat: number; lng: number }>('/maps/translate', { method: 'POST', json: { lat: raw.coords.latitude, lng: raw.coords.longitude } });
-      if (mapRef.current && window.TMap) { mapRef.current.setCenter(new window.TMap.LatLng(pos.lat, pos.lng)); mapRef.current.setZoom(15); }
+      if (mapRef.current && window.TMap) { programmatic(); mapRef.current.setCenter(new window.TMap.LatLng(pos.lat, pos.lng)); mapRef.current.setZoom(15); emitView(); }
+      setHint('');
       refs.current.onNear?.(pos);
-    } catch (e) { if (!silent) setError(e && typeof e === 'object' && 'code' in e && typeof e.code === 'number' ? '定位不可用或未获授权，可以手动浏览地图' : message(e)); } finally { setLocating(false); }
+    } catch (e) {
+      if (silent) { setHint('未获得定位，已按地图中心搜索'); fitRef.current(); }
+      else setError(e && typeof e === 'object' && 'code' in e && typeof e.code === 'number' ? '定位不可用或未获授权，可以手动浏览地图' : message(e));
+    } finally { setLocating(false); }
   }
 
   useEffect(() => {
@@ -128,9 +190,13 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
       : <>
         {!ready && !error && <p className="muted small">加载地图…</p>}
         {error && <Notice tone="error" action={<Button variant="soft" onClick={() => setTick(x => x + 1)}>重试地图</Button>}>{error}</Notice>}
-        <div className="map-canvas" ref={element} aria-label={onPick ? '点击地图选择店铺位置' : '私人店铺地图'} />
-        {ready && <div className="row map-tools"><Button variant="soft" onClick={() => fitRef.current()}>显示全部标记</Button><Button variant="ghost" disabled={locating || !config.data.searchEnabled} onClick={() => void near()}>{locating ? '正在定位…' : '我附近'}</Button></div>}
+        <div className="map-box">
+          <div className="map-canvas" ref={element} aria-label={onPick ? '点击地图选择店铺位置' : '私人店铺地图'} />
+          {ready && <button type="button" className="map-locate" aria-label="回到我的位置" title="回到我的位置"
+            disabled={locating || !config.data.searchEnabled} onClick={() => void near()}><LocateFixed size={18} aria-hidden /></button>}
+        </div>
+        {hint && <p className="muted small">{hint}</p>}
       </>}
-    <p className="muted small">地图来自腾讯；搜索区域和授权定位会发送给地图服务，点评、人物和照片不会发送。</p>
+    <p className="muted small">地图来自腾讯；搜索范围和授权定位会发送给地图服务，点评、人物和照片不会发送。</p>
   </div>;
 }

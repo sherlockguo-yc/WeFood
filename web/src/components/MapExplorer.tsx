@@ -2,29 +2,25 @@ import { useMemo, useState } from 'react';
 import { api, message, newKey, type Restaurant } from '../api.js';
 import { navigate } from '../router.js';
 import { Button, Link, Notice, useLoad } from './Ui.js';
-import { FoodMap, type MapConfig } from './FoodMap.js';
-import { PlaceSearch, PlaceResults, usePlaces } from './usePlaces.js';
-import { cityFromAddress, type MapPoint } from '../../../shared/geo.js';
+import { FoodMap, type MapConfig, type MapView } from './FoodMap.js';
+import { PlaceSearch, PlaceResults, usePlaces, type SearchScope } from './usePlaces.js';
+import type { MapPoint } from '../../../shared/geo.js';
 
 export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[]; onSelect: (id: string) => void; onRefresh: () => void }) {
   const places = usePlaces();
   const config = useLoad(() => api<MapConfig>('/maps/config'), []);
   const library = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
   const [saving, setSaving] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
+  const [view, setView] = useState<MapView | null>(null);
   const [saveKeys] = useState(() => new Map<string, string>());
   const { candidate } = places;
   const found = candidate?.location.providerId ? library.data?.find(r => r.location?.source === 'tencent' && r.location.providerId === candidate.location.providerId) : undefined;
   const candidates = useMemo(() => candidate ? [{ id: 'candidate', ...candidate.location }]
     : places.rows.map((p, i) => ({ id: `poi:${i}`, ...p.location })), [candidate, places.rows]);
   const searchMode = !!(candidate || places.rows.length);
-  const defaultRegion = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const restaurant of library.data ?? []) {
-      const city = cityFromAddress(restaurant.address);
-      if (city) counts.set(city, (counts.get(city) ?? 0) + 1);
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
-  }, [library.data]);
+  /** 默认搜地图中心附近；用户手动拖动后才提供「搜索此区域」按当前视野精确检索。 */
+  const scope = useMemo<SearchScope>(() => view ? { center: { ...view.center, crs: 'GCJ-02' } } : {}, [view]);
+  const viewportScope = useMemo<SearchScope | undefined>(() => view?.userMoved && view.bounds ? { viewport: view.bounds } : undefined, [view]);
 
   async function save() {
     if (!candidate || !candidate.address.trim() || !candidate.name.trim()) return;
@@ -43,9 +39,9 @@ export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[
 
   return <>
     {config.error && <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>}
-    {config.data && <PlaceSearch places={places} enabled={config.data.searchEnabled} initialRegion={defaultRegion} />}
+    {config.data && <PlaceSearch places={places} enabled={config.data.searchEnabled} scope={scope} viewportScope={viewportScope} />}
     <p className="muted small">{searchMode ? '蓝色：地图候选' : '橙色：我的店'}</p>
-    <FoodMap points={searchMode ? candidates : points} center={places.center} variant={searchMode ? 'candidate' : 'private'} onNear={places.setCenter}
+    <FoodMap points={searchMode ? candidates : points} center={places.center} variant={searchMode ? 'candidate' : 'private'} onNear={places.setCenter} onViewChange={setView}
       onPoi={p => { setNotice(''); setError(''); onSelect(''); void places.poi(p); }}
       onSelect={id => { if (searchMode) { const p = places.rows[Number(id.slice(4))]; if (p) places.choose(p); } else onSelect(id); }} />
     {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); library.reload(); onRefresh(); }}>回到自己的店铺</Button>}

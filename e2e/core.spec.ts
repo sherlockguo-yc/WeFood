@@ -231,6 +231,17 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(page.getByText('e2e_owner')).toBeVisible();
   await expect(page.getByText('friend_e2e')).toBeVisible();
 
+  await nav(page, '吃什么').click();
+  await page.getByRole('group', { name: '查看方式' }).getByRole('button', { name: '地图' }).click();
+  await expect(page.getByRole('group', { name: '搜索地图店铺' })).toBeVisible();
+  await expect(page.getByLabel('地图搜索店名')).toBeVisible();
+  await expect(page.getByRole('button', { name: '搜索店铺' })).toBeVisible();
+  await expect(page.getByText('城市或区域')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '我附近' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '显示全部标记' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '更多地点' })).toHaveCount(0);
+  await noHorizontalOverflow(page);
+
   expect(errors).toEqual([]);
   await ctx.close();
 });
