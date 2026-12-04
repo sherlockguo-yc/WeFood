@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -43,22 +44,10 @@ jobs:
           files: wefood.tar.gz
           prerelease: true
       - name: Upload artifact to R2
-        env:
-          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
-          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          AWS_DEFAULT_REGION: auto
-          R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
-          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_BUCKET" ] || [ -z "$R2_ACCOUNT_ID" ]; then
-            echo "::warning::R2 secrets missing; release available, deploy-agent will use download fallback"
-            exit 0
-          fi
-          endpoint="${R2_ENDPOINT:-https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com}"
-          aws s3 cp wefood.tar.gz "s3://${R2_BUCKET}/wefood/${{ steps.version.outputs.sha }}/wefood.tar.gz" --endpoint-url "$endpoint" --no-progress
+        uses: sherlockguo-yc/deploy-tools/r2-upload@v1
+        with:
+          artifact: wefood.tar.gz
+          sha: ${{ steps.version.outputs.sha }}
       - name: Notify N150
         shell: bash
         run: |
