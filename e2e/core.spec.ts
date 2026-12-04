@@ -134,6 +134,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const wishForm = page.locator('form.card');
   await wishForm.getByLabel('店名').fill('下次去');
   await wishForm.getByRole('switch', { name: /还没去过/ }).click();
+  await expect(wishForm.getByText('待探店建议填写地址，方便下次去找。')).toBeVisible();
   await wishForm.getByRole('button', { name: '添加店铺' }).click();
   await expect(page.getByRole('heading', { name: '下次去', level: 1 })).toBeVisible();
   await expect(page.getByText('待探店')).toBeVisible();
@@ -142,7 +143,14 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await nav(page, '店铺').click();
   const wishlist = page.getByRole('region', { name: '待探店' });
   await expect(wishlist).toContainText('下次去');
-  await wishlist.getByRole('link', { name: /下次去/ }).click();
+  await expect(wishlist.getByText('还没填地址')).toBeVisible();
+  await wishlist.getByRole('button', { name: '补充地址' }).click();
+  const wishEdit = page.locator('form.card.restaurant-form');
+  await expect(wishEdit).toBeVisible();
+  await expect(page.getByText('还没填地址；填好后保存，待探店状态会保留。')).toBeVisible();
+  await wishEdit.getByLabel('店铺地址').fill('下次路 9 号');
+  await wishEdit.getByRole('button', { name: '保存店铺' }).click();
+  await expect(page.getByText('下次路 9 号')).toBeVisible();
   await page.getByRole('button', { name: '去过啦' }).click();
   await expect(page.getByRole('button', { name: '加入待探店' })).toBeVisible();
   await nav(page, '店铺').click();

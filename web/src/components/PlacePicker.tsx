@@ -7,7 +7,7 @@ import { PlaceSearch, PlaceResults, usePlaces } from './usePlaces.js';
 
 export type PlaceValue = { address: string; location: FoodLocation | null; name?: string };
 
-export function PlacePicker({ address, location, required = false, keyword = '', onChange }: { address: string; location?: FoodLocation | null; required?: boolean; keyword?: string; onChange: (v: PlaceValue) => void }) {
+export function PlacePicker({ address, location, required = false, keyword = '', hint, onChange }: { address: string; location?: FoodLocation | null; required?: boolean; keyword?: string; hint?: string; onChange: (v: PlaceValue) => void }) {
   const [open, setOpen] = useState(false);
   const places = usePlaces();
   const config = useLoad(() => open ? api<MapConfig>('/maps/config') : Promise.resolve(null), [open]);
@@ -21,7 +21,7 @@ export function PlacePicker({ address, location, required = false, keyword = '',
 
   return <div className="place-picker">
     <div className="place-address-row">
-      <Field label={required ? '店铺地址（必填）' : '店铺地址'}>
+      <Field label={required ? '店铺地址（必填）' : '店铺地址'} hint={hint}>
         <input required={required} maxLength={300} value={address}
           onChange={e => onChange({ address: e.target.value, location: null })} />
       </Field>

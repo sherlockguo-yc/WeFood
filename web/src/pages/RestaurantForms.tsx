@@ -46,7 +46,7 @@ export function RestaurantForm({ initial, groups, brands, submitLabel, onSubmit,
       {error && <Notice tone="error">{error}</Notice>}
       {mergeBrand && <Notice tone="warn">加入品牌「{mergeBrand.name}」后，会和 {mergeBrand.restaurantCount} 家分店共享菜品和菜品评价；同名同规格菜品会合并，重复评价保留最近一次。</Notice>}
       <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
-      <PlacePicker address={v.address} location={v.location} keyword={v.name} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
+      <PlacePicker address={v.address} location={v.location} keyword={v.name} hint={v.wantToVisit ? '待探店建议填写地址，方便下次去找。' : undefined} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
       <Field label="品牌（连锁店可选）" hint="同品牌分店共享菜品和菜品评价；店铺整体评价仍按分店。">
         <input list="brand-options" maxLength={120} value={v.brandName} onChange={e => set({ brandName: e.target.value })} placeholder="不填就是独立小店" />
       </Field>

@@ -11,7 +11,7 @@ export function RestaurantPage({ id }: { id: string }) {
   const ov = useLoad(() => api<Overview>(`/restaurants/${encodeURIComponent(id)}/overview`), [id]);
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
   const brands = useLoad(() => api<Brand[]>('/brands'), []);
-  const [panel, setPanel] = useState<'' | 'edit' | 'dish' | 'opinion' | `dish:${string}` | `opinion:${string}`>('');
+  const [panel, setPanel] = useState<'' | 'edit' | 'dish' | 'opinion' | `dish:${string}` | `opinion:${string}`>(() => new URLSearchParams(location.search).get('edit') === '1' ? 'edit' : '');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -134,9 +134,10 @@ export function RestaurantPage({ id }: { id: string }) {
       {notice && <Notice tone="ok">{notice}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
-      {panel === 'edit' ? (
+      {panel === 'edit' ? <>
+        {r.wantToVisit && !r.address && <Notice tone="info">还没填地址；填好后保存，待探店状态会保留。</Notice>}
         <RestaurantForm initial={{ name: r.name, brandName: r.brandName ?? '', address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, wantToVisit: r.wantToVisit ?? false, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? '' }} groups={tagGroups} brands={brands.data ?? []} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
-      ) : (
+      </> : (
         <section className="card">
           {r.photos[0] && <CoverImage src={photoMedium(r.photos[0])} alt={r.name} className="shop-cover" />}
           {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.address}</p>}

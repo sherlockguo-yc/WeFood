@@ -36,20 +36,29 @@ export function ShopList() {
     } catch (x) { setError(message(x)); }
   }
 
-  const shopCard = (shop: Restaurant, wish: boolean) => <li key={shop.id}>
-    <Link to={`/restaurants/${encodeURIComponent(shop.id)}`} className="card result">
+  const shopCard = (shop: Restaurant, wish: boolean) => {
+    const needsAddress = wish && !shop.address?.trim();
+    const content = <>
       <div className="result-row">
         <CoverImage src={shop.photos[0] ? photoThumb(shop.photos[0]) : undefined} alt={shop.name} className="result-cover" fallback="store" />
         <div className="result-main">
           <h2>{shop.name}</h2>
           {shop.brandName && <p className="muted small">品牌 · {shop.brandName}</p>}
-          {shop.address && <p className="muted small">{shop.address}</p>}
+          {shop.address ? <p className="muted small">{shop.address}</p> : needsAddress && <p className="muted small">还没填地址</p>}
           {shop.tags.length > 0 && <p className="tags-line">{shop.tags.join(' · ')}</p>}
           <p className="result-more">{wish ? '看看这家店' : '查看菜品与评价'} <ChevronRight size={14} aria-hidden /></p>
         </div>
       </div>
-    </Link>
-  </li>;
+    </>;
+    const to = `/restaurants/${encodeURIComponent(shop.id)}`;
+    if (!needsAddress) return <li key={shop.id}><Link to={to} className="card result">{content}</Link></li>;
+    return <li key={shop.id}>
+      <div className="card result">
+        <Link to={to} className="result-body">{content}</Link>
+        <div className="row"><Button variant="ghost" onClick={() => navigate(`${to}?edit=1`)}>补充地址</Button></div>
+      </div>
+    </li>;
+  };
 
   return (
     <>
