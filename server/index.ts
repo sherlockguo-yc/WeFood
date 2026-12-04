@@ -25,6 +25,11 @@ const server = app.listen(config.port, config.host, () => {
     console.log(`首次初始化令牌（只显示在本机终端，请勿外传）：${setupToken}`);
   }
 });
+/**
+ * cloudflared 的源站连接池默认保留空闲连接 1m30s，而 Node 默认 5s 就关闭，
+ * 复用已被关闭的连接会让上传请求以 EOF 失败（表现为偶发 502）。这里放宽到 2 分钟。
+ */
+server.keepAliveTimeout = 120_000;
 server.on('error', error => {
   console.error(`WeFood 启动失败：${(error as NodeJS.ErrnoException).code === 'EADDRINUSE' ? `端口 ${config.port} 已被占用` : error.message}`);
   db.close();

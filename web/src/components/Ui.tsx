@@ -208,6 +208,37 @@ export function PhotoStrip({ ids, src = photoThumb, onRemove }: { ids: string[];
   );
 }
 
+const PHOTO_MAX_EDGE = 1600;
+const PHOTO_QUALITY = 0.85;
+const PHOTO_SKIP_BYTES = 512 * 1024;
+
+/**
+ * 上传前把照片缩到长边 1600px 并转成 JPEG，缩短在跨境链路上的传输时间，
+ * 降低长请求被中断的概率。压缩失败或压不小就原样上传，由服务端判定。
+ */
+async function shrinkPhoto(file: File): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size <= PHOTO_SKIP_BYTES) return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const scale = Math.min(1, PHOTO_MAX_EDGE / Math.max(bitmap.width, bitmap.height));
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext('2d');
+    if (!context) { bitmap.close(); return file; }
+    // 透明 PNG 转 JPEG 会变黑底，先垫一层白底，保证二维码等内容仍然可读
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, width, height);
+    context.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', PHOTO_QUALITY));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], `${file.name.replace(/\.[^.]*$/, '')}.jpg`, { type: 'image/jpeg', lastModified: file.lastModified });
+  } catch { return file; }
+}
+
 export function PhotoInput({ onAdd }: { onAdd: (ids: string[]) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -225,7 +256,7 @@ export function PhotoInput({ onAdd }: { onAdd: (ids: string[]) => void }) {
             setBusy(true);
             try {
               const form = new FormData();
-              files.slice(0, 8).forEach(f => form.append('photos', f));
+              for (const f of files.slice(0, 8)) form.append('photos', await shrinkPhoto(f));
               const saved = await api<{ id: string }[]>('/photos', { method: 'POST', body: form });
               onAdd(saved.map(s => s.id));
             } catch (x) { setError(message(x)); } finally { setBusy(false); }
@@ -252,7 +283,7 @@ export function QrInput({ value, onChange }: { value?: string | null; onChange: 
             setBusy(true); setError('');
             try {
               const form = new FormData();
-              form.append('photos', file);
+              form.append('photos', await shrinkPhoto(file));
               const saved = await api<{ id: string }[]>('/photos', { method: 'POST', body: form });
               onChange(saved[0]?.id ?? null);
             } catch (x) { setError(message(x)); } finally { setBusy(false); }
