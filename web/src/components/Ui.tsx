@@ -1,4 +1,4 @@
-import { cloneElement, useEffect, useId, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
 import { Ban, Camera, ChevronLeft, CircleHelp, Frown, Heart, ImageOff, Meh, QrCode, Repeat2, Smile, Store, X } from 'lucide-react';
 import { api, message, type Feeling, type TagGroup } from '../api.js';
 import { navigate } from '../router.js';
@@ -60,14 +60,44 @@ export function Notice({ tone = 'info', children, action }: { tone?: 'info' | 'e
   return <div className={`notice notice-${tone}`} role={tone === 'error' ? 'alert' : 'status'}><div>{children}</div>{action}</div>;
 }
 
-export function PageHead({ title, sub, back, action }: { title: string; sub?: ReactNode; back?: string; action?: ReactNode }) {
+export function PageHead({ title, sub, back, onBack, action }: { title: string; sub?: ReactNode; back?: string; onBack?: () => void; action?: ReactNode }) {
   return (
     <header className="page-head">
-      {back && <Link to={back} className="back" label="返回"><ChevronLeft size={24} aria-hidden /></Link>}
+      {onBack
+        ? <button type="button" className="back" aria-label="返回" onClick={onBack}><ChevronLeft size={24} aria-hidden /></button>
+        : back && <Link to={back} className="back" label="返回"><ChevronLeft size={24} aria-hidden /></Link>}
       <div className="page-title"><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
       {action}
     </header>
   );
+}
+
+export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = '继续编辑', onConfirm, onCancel }: { title: string; children: ReactNode; confirmLabel: string; cancelLabel?: string; onConfirm: () => void; onCancel: () => void }) {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { onCancel(); return; }
+      if (event.key !== 'Tab') return;
+      const items = [...(box.current?.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])') ?? [])].filter(item => !item.hasAttribute('disabled'));
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+  return <div className="modal-mask" onMouseDown={event => { if (event.target === event.currentTarget) onCancel(); }}>
+    <div className="modal" ref={box} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-body`}>
+      <h2 className="modal-title" id={`${id}-title`}>{title}</h2>
+      <div className="modal-body" id={`${id}-body`}>{children}</div>
+      <div className="row form-actions modal-actions">
+        <button type="button" className="btn btn-ghost" onClick={onCancel} autoFocus>{cancelLabel}</button>
+        <button type="button" className="btn btn-danger" onClick={onConfirm}>{confirmLabel}</button>
+      </div>
+    </div>
+  </div>;
 }
 
 export function Empty({ title, children }: { title: string; children?: ReactNode }) {

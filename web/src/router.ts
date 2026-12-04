@@ -1,13 +1,34 @@
 import { useEffect, useState } from 'react';
 
 const EVENT = 'wefood:navigate';
+type NavigationGuard = (to: string) => boolean;
+let guard: NavigationGuard | null = null;
+let currentPath = location.pathname + location.search;
+
+/** 编辑表单用它拦截内链、底部导航和浏览器返回；返回 false 表示取消这次跳转。 */
+export function setNavigationGuard(next: NavigationGuard | null) {
+  const previous = guard;
+  guard = next;
+  return () => { if (guard === next) guard = previous; };
+}
 
 export function navigate(to: string, replace = false) {
+  if (guard && !guard(to)) return;
   if (replace) history.replaceState(null, '', to);
   else history.pushState(null, '', to);
+  currentPath = to;
   window.dispatchEvent(new Event(EVENT));
   window.scrollTo(0, 0);
 }
+
+window.addEventListener('popstate', () => {
+  const next = location.pathname + location.search;
+  if (guard && !guard(next)) {
+    history.pushState(null, '', currentPath);
+    return;
+  }
+  currentPath = next;
+});
 
 export function useLocation() {
   const [loc, setLoc] = useState(() => location.pathname + location.search);

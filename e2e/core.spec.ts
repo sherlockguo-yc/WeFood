@@ -48,6 +48,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const shopForm = page.locator('form.card');
   await shopForm.getByLabel('店名').fill('测试小馆');
   await shopForm.getByLabel('店铺地址').fill('测试路 100 号');
+  await shopForm.getByRole('button', { name: /点餐与菜单/ }).click();
   await shopForm.locator('.qr-input input[type=file]').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: photo });
   await expect(shopForm.locator('.qr-form-preview')).toBeVisible();
   await shopForm.locator('.photo-input input[type=file]').setInputFiles({ name: 'shop.png', mimeType: 'image/png', buffer: photo });
@@ -108,9 +109,17 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(shopCard.getByRole('heading', { name: '店铺评价' })).toBeVisible();
   await expect(shopCard.getByText('我', { exact: true })).toBeVisible();
 
-  await page.locator('.shop-actions').getByRole('button', { name: '编辑' }).click();
+  await page.locator('.page-head').getByRole('button', { name: '编辑' }).click();
   const editShop = page.locator('form.card.restaurant-form');
   await editShop.getByLabel('品牌（连锁店可选）').fill('同一品牌');
+  await nav(page, '店铺').click();
+  await expect(page.getByRole('dialog', { name: '放弃修改？' })).toBeVisible();
+  await page.getByRole('button', { name: '继续编辑' }).click();
+  await expect(editShop).toBeVisible();
+  await page.goBack();
+  await expect(page.getByRole('dialog', { name: '放弃修改？' })).toBeVisible();
+  await page.getByRole('button', { name: '继续编辑' }).click();
+  await expect(editShop).toBeVisible();
   await editShop.getByRole('button', { name: '保存店铺' }).click();
   await expect(page.getByText('品牌 · 同一品牌')).toBeVisible();
 

@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MapPin, Archive, BadgeCheck, BookmarkPlus, Pencil, QrCode, Store, Trash2 } from 'lucide-react';
 import { ApiError, api, message, type Brand, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
-import { Button, CoverImage, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, copyText, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
-import { navigate } from '../router.js';
+import { Button, ConfirmDialog, CoverImage, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, copyText, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
+import { navigate, setNavigationGuard } from '../router.js';
 import { DishForm, FormConflictError, OpinionForm, RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
 
 type Overview = { restaurant: Restaurant; dishes: Dish[]; opinions: Opinion[]; people: Person[] };
@@ -15,9 +15,35 @@ export function RestaurantPage({ id }: { id: string }) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  const editDirty = useRef(false);
+  const bypass = useRef(false);
+  const editPath = useRef('');
+  const handleDirty = useCallback((dirty: boolean) => { editDirty.current = dirty; }, []);
   const menuSupported = /MicroMessenger|Meituan|Dianping/i.test(navigator.userAgent);
   const version = useRef(0);
   const back = '/shops';
+
+  useEffect(() => {
+    if (panel !== 'edit') return;
+    editPath.current = location.pathname + location.search;
+    return setNavigationGuard(to => {
+      if (bypass.current || !editDirty.current || to === editPath.current) return true;
+      setLeaveTo(to);
+      return false;
+    });
+  }, [panel]);
+
+  useEffect(() => {
+    if (panel !== 'edit') return;
+    const handler = (event: BeforeUnloadEvent) => {
+      if (!editDirty.current) return;
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [panel]);
 
   if (!ov.data) return <><PageHead title="店铺" back={back} /><LoadState error={ov.error} onRetry={ov.reload} /></>;
   const { restaurant: r, dishes, opinions, people } = ov.data;
@@ -84,8 +110,22 @@ export function RestaurantPage({ id }: { id: string }) {
   const bad = sortedDishes.filter(d => latestByPerson(dishOps(d.id)).some(isNegative));
   const shopOps = latestByPerson(opinions.filter(o => !o.dishId));
   const shopParticipants = new Set(opinions.map(o => o.personId));
-  const done = (text: string) => { setPanel(''); setNotice(text); setError(''); ov.reload(); groups.reload(); brands.reload(); };
+  const done = (text: string) => { editDirty.current = false; setPanel(''); setLeaveTo(null); setNotice(text); setError(''); ov.reload(); groups.reload(); brands.reload(); };
   const conflict = () => { setPanel(''); setNotice(''); setError('这条评价已在其他设备更新，请重新打开后再修改'); ov.reload(); };
+  const openEdit = () => { editDirty.current = false; setNotice(''); setError(''); setLeaveTo(null); setPanel('edit'); };
+  const requestClose = (to?: string) => {
+    if (editDirty.current) { setLeaveTo(to ?? ''); return; }
+    if (to) navigate(to); else setPanel('');
+  };
+  const confirmLeave = () => {
+    const to = leaveTo;
+    setLeaveTo(null);
+    editDirty.current = false;
+    if (!to) { setPanel(''); return; }
+    bypass.current = true;
+    navigate(to);
+    bypass.current = false;
+  };
 
   async function saveRestaurant(v: RestaurantInput) {
     try {
@@ -128,17 +168,24 @@ export function RestaurantPage({ id }: { id: string }) {
     catch (x) { setError(message(x)); }
   }
 
+  if (panel === 'edit') return (
+    <>
+      <PageHead title="编辑店铺" sub={<>{r.name}{r.archived && <span className="badge">已归档</span>}{r.wantToVisit && <span className="badge badge-wish">待探店</span>}</>} onBack={() => requestClose(back)} />
+      {leaveTo !== null && <ConfirmDialog title="放弃修改？" confirmLabel="放弃修改" onConfirm={confirmLeave} onCancel={() => setLeaveTo(null)}>
+        这家店的修改还没保存，离开后会丢失。
+      </ConfirmDialog>}
+      {r.wantToVisit && !r.address && <Notice tone="info">还没填地址；填好后保存，待探店状态会保留。</Notice>}
+      <RestaurantForm mode="edit" initial={{ name: r.name, brandName: r.brandName ?? '', address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, wantToVisit: r.wantToVisit ?? false, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? '' }} groups={tagGroups} brands={brands.data ?? []} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => requestClose()} onDirtyChange={handleDirty} />
+    </>
+  );
+
   return (
     <>
-      <PageHead title={r.name} back={back} sub={<>{r.archived && <span className="badge">已归档</span>}{r.wantToVisit && <span className="badge badge-wish">待探店</span>} {r.tags.join(' · ')}</>} />
+      <PageHead title={r.name} back={back} sub={<>{r.archived && <span className="badge">已归档</span>}{r.wantToVisit && <span className="badge badge-wish">待探店</span>} {r.tags.join(' · ')}</>} action={<Button variant="ghost" className="page-edit" onClick={openEdit}><Pencil size={16} aria-hidden />编辑</Button>} />
       {notice && <Notice tone="ok">{notice}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
-      {panel === 'edit' ? <>
-        {r.wantToVisit && !r.address && <Notice tone="info">还没填地址；填好后保存，待探店状态会保留。</Notice>}
-        <RestaurantForm initial={{ name: r.name, brandName: r.brandName ?? '', address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, wantToVisit: r.wantToVisit ?? false, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? '' }} groups={tagGroups} brands={brands.data ?? []} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
-      </> : (
-        <section className="card">
+      <section className="card">
           {r.photos[0] && <CoverImage src={photoMedium(r.photos[0])} alt={r.name} className="shop-cover" />}
           {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.address}</p>}
           {r.brandName && <p className="meta"><Store size={16} aria-hidden />品牌 · {r.brandName}</p>}
@@ -151,7 +198,6 @@ export function RestaurantPage({ id }: { id: string }) {
               ? <Button variant="soft" disabled={busy} onClick={() => void act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { wantToVisit: false, version: version.current } }), '已标记去过')}><BadgeCheck size={16} aria-hidden />去过啦</Button>
               : <Button variant="ghost" disabled={busy} onClick={() => void act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { wantToVisit: true, version: version.current } }), '已加入待探店')}><BookmarkPlus size={16} aria-hidden />加入待探店</Button>)}
             {!r.archived && !r.wantToVisit && <button type="button" className="dish-rate" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>评价</button>}
-            <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
             {r.archived
               ? <><Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button><Button variant="danger" onClick={destroy}><Trash2 size={16} aria-hidden />彻底删除</Button></>
               : <Button variant="ghost" onClick={() => { if (confirm('归档这家店？历史保留。')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
@@ -182,7 +228,6 @@ export function RestaurantPage({ id }: { id: string }) {
           {shopOps.length ? <ul className="op-list">{shopOps.map(o => <li key={o.id}><strong>{pname(o.personId)}</strong><FeelingIcon feeling={o.feeling} again={o.again} />{o.note && <span className="muted small"> — {o.note}</span>}</li>)}</ul>
             : <p className="muted small">还没有店铺评价。</p>}
         </section>
-      )}
 
       <section className="card" aria-labelledby="good-title">
         <h2 className="card-title" id="good-title">值得点</h2>
