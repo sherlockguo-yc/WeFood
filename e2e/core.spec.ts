@@ -108,6 +108,27 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(shopCard.getByRole('heading', { name: '店铺评价' })).toBeVisible();
   await expect(shopCard.getByText('我', { exact: true })).toBeVisible();
 
+  await page.locator('.shop-actions').getByRole('button', { name: '编辑' }).click();
+  const editShop = page.locator('form.card.restaurant-form');
+  await editShop.getByLabel('品牌（连锁店可选）').fill('同一品牌');
+  await editShop.getByRole('button', { name: '保存店铺' }).click();
+  await expect(page.getByText('品牌 · 同一品牌')).toBeVisible();
+
+  const brandsLoaded = page.waitForResponse(r => r.url().includes('/api/brands') && r.status() === 200);
+  await nav(page, '店铺').click();
+  await brandsLoaded;
+  await page.locator('.shop-toolbar').getByRole('button', { name: '添加店铺' }).click();
+  const chainForm = page.locator('form.card');
+  await chainForm.getByLabel('店名').fill('品牌二店');
+  await chainForm.getByLabel('品牌（连锁店可选）').fill('同一品牌');
+  await expect(chainForm.getByText(/会和 1 家分店共享/)).toBeVisible();
+  await chainForm.getByRole('button', { name: '添加店铺' }).click();
+  await expect(page.getByRole('heading', { name: '品牌二店', level: 1 })).toBeVisible();
+  await expect(page.getByText('品牌 · 同一品牌')).toBeVisible();
+  await expect(page.locator('.dish-row', { hasText: '清蒸鱼' })).toBeVisible();
+  await expect(page.getByText('还没有店铺评价。')).toBeVisible();
+  await noHorizontalOverflow(page);
+
   await nav(page, '店铺').click();
   await page.locator('.shop-toolbar').getByRole('button', { name: '添加店铺' }).click();
   const wishForm = page.locator('form.card');

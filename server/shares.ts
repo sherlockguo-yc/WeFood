@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { expiryFrom, type Period } from '../shared/period.js';
+import { brandKeyOf, dishBrandId } from './brands.js';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
 import { createStore, type Rec } from './library.js';
@@ -43,17 +44,29 @@ function buildSnapshot(db: FoodDB, owner: string, sel: Selection): Snapshot {
   const byPerson = (a: Rec, b: Rec) => (personIndex.get(a.personId as string) ?? 999) - (personIndex.get(b.personId as string) ?? 999);
   const allDishes = s.all('dishes', owner), allOpinions = s.all('opinions', owner);
   const rIds = new Set(sel.restaurants);
-  for (const d of sel.dishes ?? []) if (!rIds.has(s.need('dishes', owner, d).restaurantId)) fail(400, 'SHARE_SCOPE', '所选菜品不属于分享的店铺');
-  for (const o of sel.opinions ?? []) if (!rIds.has(s.need('opinions', owner, o).restaurantId)) fail(400, 'SHARE_SCOPE', '所选点评不属于分享的店铺');
+  const picked = new Map(sel.restaurants.map(rid => [rid, s.need('restaurants', owner, rid)]));
+  const dishAllowed = (dishId: string) => {
+    const dish = s.need('dishes', owner, dishId);
+    return sel.restaurants.some(rid => dishBrandId(dish) === brandKeyOf(picked.get(rid)!));
+  };
+  for (const d of sel.dishes ?? []) if (!dishAllowed(d)) fail(400, 'SHARE_SCOPE', '所选菜品不属于分享的品牌');
+  for (const o of sel.opinions ?? []) {
+    const opinion = s.need('opinions', owner, o);
+    if (opinion.dishId ? !dishAllowed(opinion.dishId) : !rIds.has(opinion.restaurantId)) fail(400, 'SHARE_SCOPE', '所选点评不属于分享的店铺');
+  }
   for (const p of sel.photos ?? []) s.photo(owner, p);
   const allowPhoto = (p: string) => !sel.photos || sel.photos.includes(p);
   const photos = new Set<string>();
   const pub = (o: Rec): PublicOpinion => ({ person: sel.showPeople ? people.get(o.personId) ?? '' : '', feeling: o.feeling ?? null, again: o.again ?? null, note: o.note ?? '' });
   const restaurants = sel.restaurants.map(rid => {
-    const r = s.need('restaurants', owner, rid);
-    const rOps = allOpinions.filter(o => o.restaurantId === rid).sort(byPerson);
-    const rDishes = allDishes.filter(d => d.restaurantId === rid);
-    const dishes = sel.dishes ? rDishes.filter(d => sel.dishes!.includes(d.id)) : rDishes.filter(d => !d.archived && rOps.some(o => o.dishId === d.id && recommended(o)));
+    const r = picked.get(rid)!;
+    const key = brandKeyOf(r);
+    const rDishes = allDishes.filter(d => dishBrandId(d) === key);
+    const dishIds = new Set(rDishes.map(d => d.id));
+    const shopOps = allOpinions.filter(o => !o.dishId && o.restaurantId === rid);
+    const dishOps = allOpinions.filter(o => o.dishId && dishIds.has(o.dishId));
+    const rOps = [...shopOps, ...dishOps].sort(byPerson);
+    const dishes = sel.dishes ? rDishes.filter(d => sel.dishes!.includes(d.id)) : rDishes.filter(d => !d.archived && dishOps.some(o => o.dishId === d.id && recommended(o)));
     const ops = sel.opinions ? rOps.filter(o => sel.opinions!.includes(o.id)) : rOps.filter(o => recommended(o) && (!o.dishId || dishes.some(d => d.id === o.dishId)));
     const rPhotos = ((r.photos ?? []) as string[]).filter(allowPhoto);
     rPhotos.forEach(p => photos.add(p));

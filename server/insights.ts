@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { listBrands, brandKeyOf, dishBrandId } from './brands.js';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
 import { createStore, list, plain, str, type Rec } from './library.js';
@@ -59,7 +60,10 @@ export function insightsRouter(db: FoodDB) {
     const results = [];
 
     for (const r of restaurants) {
-      const rd = dishes.filter(d => d.restaurantId === r.id), ro = opinions.filter(o => o.restaurantId === r.id);
+      const key = brandKeyOf(r);
+      const rd = dishes.filter(d => dishBrandId(d) === key);
+      const dishIds = new Set(rd.map(d => d.id));
+      const ro = opinions.filter(o => o.dishId ? dishIds.has(o.dishId) : o.restaurantId === r.id);
       const reasons: string[] = [], warnings: string[] = [];
       let matches = true;
       for (const tag of tags) {
@@ -103,8 +107,9 @@ export function insightsRouter(db: FoodDB) {
     const owner = req.identity!.ownerId;
     const shares = (db.prepare('SELECT id,title,created_at createdAt,expires_at expiresAt,revoked FROM shares WHERE owner_id=?').all(owner));
     const payload = {
-      format: 'wefood-export', version: 1, exportedAt: new Date().toISOString(), username: req.identity!.username,
-      people: s.allPeople(owner), restaurants: s.all('restaurants', owner), dishes: s.all('dishes', owner),
+      format: 'wefood-export', version: 2, exportedAt: new Date().toISOString(), username: req.identity!.username,
+      people: s.allPeople(owner), brands: listBrands(db, owner).map(brand => ({ id: brand.id, name: brand.name })),
+      restaurants: s.all('restaurants', owner), dishes: s.all('dishes', owner),
       opinions: s.all('opinions', owner), tags: s.all('tags', owner), shares,
       note: '照片文件不包含在导出中；完整备份请按 README 备份 data 目录。'
     };

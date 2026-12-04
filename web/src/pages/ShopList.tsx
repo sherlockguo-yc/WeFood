@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { api, message, type Restaurant, type TagGroup } from '../api.js';
+import { api, message, type Brand, type Restaurant, type TagGroup } from '../api.js';
 import { Button, CoverImage, Empty, Link, LoadState, Notice, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
 import { RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
@@ -8,13 +8,14 @@ import { RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
 export function ShopList() {
   const shops = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
+  const brands = useLoad(() => api<Brand[]>('/brands'), []);
   const [adding, setAdding] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
   const all = shops.data ?? [];
   const term = query.trim().toLowerCase();
-  const matches = (shop: Restaurant) => !term || [shop.name, shop.address, ...shop.tags].some(v => v.toLowerCase().includes(term));
+  const matches = (shop: Restaurant) => !term || [shop.name, shop.brandName ?? '', shop.address, ...shop.tags].some(v => v.toLowerCase().includes(term));
   const active = all.filter(shop => !shop.archived && matches(shop));
   const wishlist = active.filter(shop => shop.wantToVisit);
   const visited = active.filter(shop => !shop.wantToVisit);
@@ -41,6 +42,7 @@ export function ShopList() {
         <CoverImage src={shop.photos[0] ? photoThumb(shop.photos[0]) : undefined} alt={shop.name} className="result-cover" fallback="store" />
         <div className="result-main">
           <h2>{shop.name}</h2>
+          {shop.brandName && <p className="muted small">品牌 · {shop.brandName}</p>}
           {shop.address && <p className="muted small">{shop.address}</p>}
           {shop.tags.length > 0 && <p className="tags-line">{shop.tags.join(' · ')}</p>}
           <p className="result-more">{wish ? '看看这家店' : '查看菜品与评价'} <ChevronRight size={14} aria-hidden /></p>
@@ -56,7 +58,7 @@ export function ShopList() {
         <Button variant="soft" onClick={() => setAdding(x => !x)}><Plus size={16} aria-hidden />添加店铺</Button>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      {adding && <RestaurantForm groups={groups.data ?? []} submitLabel="添加店铺" onSubmit={create} onCancel={() => setAdding(false)} />}
+      {adding && <RestaurantForm groups={groups.data ?? []} brands={brands.data ?? []} submitLabel="添加店铺" onSubmit={create} onCancel={() => setAdding(false)} />}
       {!shops.data ? <LoadState error={shops.error} onRetry={shops.reload} />
         : active.length ? <>
           {wishlist.length > 0 && <section aria-label="待探店">

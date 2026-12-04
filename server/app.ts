@@ -40,7 +40,7 @@ export function createApp(o: AppOptions) {
   app.use('/api', mediaRouter(o.db, o.dataDir));
   app.use('/api', shareRouter(o.db));
   app.use('/api', insightsRouter(o.db));
-  app.use('/api', libraryRouter(o.db));
+  app.use('/api', libraryRouter(o.db, o.dataDir));
   app.use('/api', (_req, res) => { res.status(404).json({ error: { code: 'NOT_FOUND', message: '接口不存在' } }); });
 
   if (o.staticDir) {

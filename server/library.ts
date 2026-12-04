@@ -1,8 +1,12 @@
 import { Router, type Request } from 'express';
 import { randomUUID, createHash } from 'node:crypto';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { z } from 'zod';
+import { brandNameKey, normalizeBrandName } from '../shared/brands.js';
 import { schemas, type Resource } from '../shared/contracts.js';
 import { normalizeDishName } from '../shared/dishReferences.js';
+import { brandKeyOf, deleteBrandIfUnused, dishBrandId, ensureBrand, listBrands } from './brands.js';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
 
@@ -52,44 +56,147 @@ export const str = (v: unknown) => (typeof v === 'string' ? v : '');
 export const list = (v: unknown) => str(v).split(',').map(s => s.trim()).filter(Boolean);
 const digest = (v: string) => createHash('sha256').update(v).digest('hex');
 
-export function libraryRouter(db: FoodDB) {
+export function libraryRouter(db: FoodDB, dataDir: string) {
   const s = createStore(db);
   const router = Router();
   const me = (req: Request) => req.identity!.ownerId;
+
+  const sameDish = (a: Rec, b: Rec) =>
+    normalizeDishName(a.name) === normalizeDishName(b.name) &&
+    normalizeDishName(a.variant ?? '') === normalizeDishName(b.variant ?? '');
+  const brandOf = (restaurant: Rec) => brandKeyOf(restaurant);
+  const brandOfDish = (dish: Rec) => dishBrandId(dish);
+
+  function backupBrandMerge(owner: string, restaurantId: string, fromKey: string, target: { id: string; name: string }, dishes: Rec[], opinions: Rec[]) {
+    if (!dishes.length && !opinions.length) return;
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    writeFileSync(join(dataDir, `brand-merge-backup-${stamp}-${randomUUID().slice(0, 8)}.json`), JSON.stringify({
+      at: new Date().toISOString(), restaurantId, fromBrandKey: fromKey, targetBrand: target, dishes, opinions
+    }, null, 2), { mode: 0o600 });
+  }
+
+  function mergeDishesIntoBrand(owner: string, fromKey: string, target: { id: string; name: string }, restaurantId: string) {
+    const affectedDishes = s.all('dishes', owner).filter(d => brandOfDish(d) === fromKey);
+    const affectedIds = new Set(affectedDishes.map(d => d.id));
+    const affectedOpinions = s.all('opinions', owner).filter(o => o.dishId && affectedIds.has(o.dishId));
+    backupBrandMerge(owner, restaurantId, fromKey, target, affectedDishes, affectedOpinions);
+    for (const dish of affectedDishes) {
+      const current = s.need('dishes', owner, dish.id);
+      const match = s.all('dishes', owner).find(x => x.id !== current.id && brandOfDish(x) === target.id && sameDish(x, current) && (!x.archived || current.archived));
+      if (!match) {
+        s.update('dishes', owner, current.id, current.version, { ...plain(current), brandId: target.id });
+        continue;
+      }
+      const targetDish = s.need('dishes', owner, match.id);
+      s.update('dishes', owner, targetDish.id, targetDish.version, {
+        ...plain(targetDish),
+        photos: [...new Set([...(targetDish.photos ?? []), ...(current.photos ?? [])])],
+        tags: [...new Set([...(targetDish.tags ?? []), ...(current.tags ?? [])])],
+        note: str(targetDish.note) || str(current.note),
+        origin: targetDish.origin ?? current.origin ?? null
+      });
+      for (const opinion of affectedOpinions.filter(o => o.dishId === current.id)) {
+        const fresh = s.need('opinions', owner, opinion.id);
+        const duplicate = s.all('opinions', owner).find(o => o.id !== fresh.id && o.dishId === targetDish.id && o.personId === fresh.personId);
+        if (!duplicate) {
+          s.update('opinions', owner, fresh.id, fresh.version, { ...plain(fresh), dishId: targetDish.id });
+          continue;
+        }
+        if (fresh.updatedAt > duplicate.updatedAt) {
+          const currentDuplicate = s.need('opinions', owner, duplicate.id);
+          s.update('opinions', owner, currentDuplicate.id, currentDuplicate.version, {
+            ...plain(currentDuplicate),
+            feeling: fresh.feeling,
+            again: fresh.again,
+            note: str(fresh.note) || str(currentDuplicate.note)
+          });
+        }
+        s.remove('opinions', owner, fresh.id);
+      }
+      s.remove('dishes', owner, current.id);
+    }
+  }
+
+  function resolveRestaurantBrand(owner: string, existing: Rec | undefined, merged: Record<string, unknown>): { brandId: string; brandName: string } {
+    const requestedName = normalizeBrandName(str(merged.brandName));
+    const currentName = existing ? normalizeBrandName(str(existing.brandName)) : '';
+    const currentKey = existing ? brandOf(existing) : '';
+    const currentIsReal = !!(existing && str(existing.brandId));
+    if (existing && brandNameKey(requestedName) === brandNameKey(currentName) && (!requestedName || str(existing.brandId))) {
+      return { brandId: str(existing.brandId), brandName: str(existing.brandName) };
+    }
+    if (!requestedName) {
+      if (existing && currentIsReal) {
+        const shared = s.all('restaurants', owner).filter(r => r.id !== existing.id && brandOf(r) === currentKey);
+        if (shared.length) fail(409, 'BRAND_SHARED', `这家店已属于品牌「${currentName}」，还有 ${shared.length} 家分店；不能单独解除品牌`);
+        for (const dish of s.all('dishes', owner).filter(d => brandOfDish(d) === currentKey)) {
+          const fresh = s.need('dishes', owner, dish.id);
+          s.update('dishes', owner, fresh.id, fresh.version, { ...plain(fresh), brandId: existing.id });
+        }
+        deleteBrandIfUnused(db, owner, currentKey, existing.id);
+      }
+      return { brandId: '', brandName: '' };
+    }
+    const target = ensureBrand(db, owner, requestedName);
+    if (existing && target.id === currentKey) return { brandId: target.id, brandName: target.name };
+    if (existing && currentIsReal) {
+      const shared = s.all('restaurants', owner).filter(r => r.id !== existing.id && brandOf(r) === currentKey);
+      if (shared.length) fail(409, 'BRAND_SHARED', `这家店已属于品牌「${currentName}」，还有 ${shared.length} 家分店；暂不能单独换品牌`);
+    }
+    if (existing) {
+      mergeDishesIntoBrand(owner, currentKey, target, existing.id);
+      deleteBrandIfUnused(db, owner, currentKey, existing.id);
+    }
+    return { brandId: target.id, brandName: target.name };
+  }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function check(t: Resource, owner: string, d: any) {
     for (const p of d.photos ?? []) s.photo(owner, p);
     if (t === 'restaurants' && d.menuQr) s.photo(owner, d.menuQr);
     if (t === 'dishes') {
-      s.need('restaurants', owner, d.restaurantId);
+      if (!str(d.brandId)) fail(400, 'DISH_BRAND', '菜品品牌缺失');
       for (const origin of [d.origin, ...(d.origin?.evidence ?? [])]) if (origin?.photoId) s.photo(owner, origin.photoId);
     }
     if (t === 'opinions') {
-      s.need('restaurants', owner, d.restaurantId);
+      const restaurant = s.need('restaurants', owner, d.restaurantId);
       s.need('people', owner, d.personId);
-      if (d.dishId && s.need('dishes', owner, d.dishId).restaurantId !== d.restaurantId) fail(400, 'DISH_RESTAURANT', '菜品不属于这家店');
+      if (d.dishId && brandOfDish(s.need('dishes', owner, d.dishId)) !== brandOf(restaurant)) fail(400, 'DISH_RESTAURANT', '菜品不属于这个品牌');
     }
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   function create(t: Resource, owner: string, d: any, clientVersion?: number): Rec {
+    if (t === 'restaurants') {
+      const name = normalizeBrandName(str(d.brandName));
+      if (name) {
+        const brand = ensureBrand(db, owner, name);
+        d.brandId = brand.id; d.brandName = brand.name;
+      } else {
+        d.brandId = ''; d.brandName = '';
+      }
+    }
+    if (t === 'dishes') {
+      const restaurant = s.need('restaurants', owner, d.restaurantId);
+      d.brandId = brandOf(restaurant);
+    }
     check(t, owner, d);
     if (t === 'restaurants' && d.location?.source === 'tencent') {
       const existing = s.all('restaurants', owner).find(r => r.location?.source === 'tencent' && r.location.providerId === d.location.providerId);
       if (existing) return existing;
     }
     if (t === 'dishes') {
-      const existing = s.all('dishes', owner).find(x => !x.archived && x.restaurantId === d.restaurantId && normalizeDishName(x.name) === normalizeDishName(d.name) && normalizeDishName(x.variant ?? '') === normalizeDishName(d.variant ?? ''));
+      const existing = s.all('dishes', owner).find(x => !x.archived && brandOfDish(x) === d.brandId && normalizeDishName(x.name) === normalizeDishName(d.name) && normalizeDishName(x.variant ?? '') === normalizeDishName(d.variant ?? ''));
       if (existing) return existing;
     }
     if (t === 'tags' && s.all('tags', owner).some(x => x.name === d.name)) fail(409, 'DUPLICATE', '这个标签已经存在');
-    const findOpinion = () => s.all('opinions', owner).find(o => o.restaurantId === d.restaurantId && o.personId === d.personId && (o.dishId ?? '') === (d.dishId ?? ''));
+    const findOpinion = () => s.all('opinions', owner).find(o => o.personId === d.personId && (d.dishId ? o.dishId === d.dishId : (!o.dishId && o.restaurantId === d.restaurantId)));
+    const updatedOpinion = (existing: Rec) => ({ ...d, restaurantId: existing.restaurantId, dishId: existing.dishId });
     if (t === 'opinions') {
       const existing = findOpinion();
       if (existing) {
         if (clientVersion !== undefined && clientVersion !== existing.version) fail(409, 'VERSION_CONFLICT', '这条评价已在其他设备修改，请重新打开后再保存');
-        return s.update('opinions', owner, existing.id, existing.version, d);
+        return s.update('opinions', owner, existing.id, existing.version, updatedOpinion(existing));
       }
     }
     try {
@@ -101,7 +208,7 @@ export function libraryRouter(db: FoodDB) {
         const existing = findOpinion();
         if (existing) {
           if (clientVersion !== undefined && clientVersion !== existing.version) fail(409, 'VERSION_CONFLICT', '这条评价已在其他设备修改，请重新打开后再保存');
-          return s.update('opinions', owner, existing.id, existing.version, d);
+          return s.update('opinions', owner, existing.id, existing.version, updatedOpinion(existing));
         }
       }
       throw error;
@@ -111,11 +218,14 @@ export function libraryRouter(db: FoodDB) {
   router.get('/restaurants/:id/overview', (req, res) => {
     const owner = me(req);
     const restaurant = s.need('restaurants', owner, req.params.id);
+    const key = brandOf(restaurant);
+    const dishes = s.all('dishes', owner).filter(d => brandOfDish(d) === key);
+    const dishIds = new Set(dishes.map(d => d.id));
     res.json({
       data: {
         restaurant,
-        dishes: s.all('dishes', owner).filter(d => d.restaurantId === restaurant.id),
-        opinions: s.all('opinions', owner).filter(o => o.restaurantId === restaurant.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+        dishes,
+        opinions: s.all('opinions', owner).filter(o => o.dishId ? dishIds.has(o.dishId) : o.restaurantId === restaurant.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
         people: s.allPeople(owner)
       }
     });
@@ -138,6 +248,19 @@ export function libraryRouter(db: FoodDB) {
     res.json({ data: { changed } });
   });
 
+  router.get('/brands', (req, res) => {
+    const owner = me(req);
+    const restaurants = s.all('restaurants', owner), dishes = s.all('dishes', owner);
+    res.json({
+      data: listBrands(db, owner).map(brand => ({
+        id: brand.id,
+        name: brand.name,
+        restaurantCount: restaurants.filter(r => brandOf(r) === brand.id).length,
+        dishCount: dishes.filter(d => brandOfDish(d) === brand.id).length
+      }))
+    });
+  });
+
   router.get('/:resource', (req, res, next) => {
     const t = req.params.resource as Resource;
     if (!resources.includes(t)) { next(); return; }
@@ -146,9 +269,22 @@ export function libraryRouter(db: FoodDB) {
     const includeArchived = req.query.archived === 'include';
     let rows = t === 'people' ? s.allPeople(owner) : s.all(t, owner);
     if (!includeArchived) rows = rows.filter(r => !r.archived);
-    if (restaurantId) rows = rows.filter(r => r.restaurantId === restaurantId);
+    if (restaurantId) {
+      if (t === 'dishes' || t === 'opinions') {
+        const restaurant = s.get('restaurants', owner, restaurantId);
+        if (!restaurant) rows = [];
+        else {
+          const key = brandOf(restaurant);
+          if (t === 'dishes') rows = rows.filter(r => brandOfDish(r) === key);
+          else {
+            const dishIds = new Set(s.all('dishes', owner).filter(d => brandOfDish(d) === key).map(d => d.id));
+            rows = rows.filter(o => o.dishId ? dishIds.has(o.dishId) : o.restaurantId === restaurant.id);
+          }
+        }
+      } else rows = rows.filter(r => r.restaurantId === restaurantId);
+    }
     if (tag) rows = rows.filter(r => (r.tags ?? []).includes(tag));
-    if (q) rows = rows.filter(r => [r.name, r.note, r.address, r.variant, ...(r.tags ?? [])].some(v => typeof v === 'string' && v.toLowerCase().includes(q)));
+    if (q) rows = rows.filter(r => [r.name, r.brandName, r.note, r.address, r.variant, ...(r.tags ?? [])].some(v => typeof v === 'string' && v.toLowerCase().includes(q)));
     const limit = Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000), offset = Math.max(Number(req.query.offset) || 0, 0);
     res.json({ data: rows.slice(offset, offset + limit) });
   });
@@ -193,8 +329,14 @@ export function libraryRouter(db: FoodDB) {
     const version = z.number({ error: '缺少记录版本，请刷新后再保存' }).int().positive().parse(req.body?.version);
     const { version: _v, ...patch } = (req.body ?? {}) as Record<string, unknown>;
     const base: Record<string, unknown> = plain(existing);
-    const merged = schemas[t].parse({ ...base, ...patch });
+    let merged: Record<string, unknown> = schemas[t].parse({ ...base, ...patch });
     const rec = db.transaction(() => {
+      if (t === 'dishes') merged = { ...merged, brandId: brandOfDish(existing), restaurantId: existing.restaurantId };
+      if (t === 'opinions') merged = { ...merged, restaurantId: existing.restaurantId, dishId: existing.dishId };
+      if (t === 'restaurants') {
+        const brand = resolveRestaurantBrand(owner, existing, merged);
+        merged = { ...merged, ...brand };
+      }
       check(t, owner, merged);
       if (t === 'restaurants') {
         const location = (merged as Record<string, unknown>).location as { source: string; providerId?: string } | null;
@@ -209,15 +351,22 @@ export function libraryRouter(db: FoodDB) {
     const owner = me(req);
     const existing = s.need('restaurants', owner, req.params.id);
     if (!existing.archived) fail(409, 'ARCHIVE_FIRST', '请先归档这家店，再彻底删除');
+    const key = brandOf(existing);
     db.transaction(() => {
-      for (const o of s.all('opinions', owner)) if (o.restaurantId === existing.id) s.remove('opinions', owner, o.id);
-      for (const d of s.all('dishes', owner)) if (d.restaurantId === existing.id) s.remove('dishes', owner, d.id);
+      const others = s.all('restaurants', owner).filter(r => r.id !== existing.id && brandOf(r) === key);
+      for (const o of s.all('opinions', owner)) if (!o.dishId && o.restaurantId === existing.id) s.remove('opinions', owner, o.id);
+      if (!others.length) {
+        const dishIds = new Set(s.all('dishes', owner).filter(d => brandOfDish(d) === key).map(d => d.id));
+        for (const o of s.all('opinions', owner)) if (o.dishId && dishIds.has(o.dishId)) s.remove('opinions', owner, o.id);
+        for (const d of s.all('dishes', owner)) if (brandOfDish(d) === key) s.remove('dishes', owner, d.id);
+      }
       const shares = db.prepare('SELECT id, selection FROM shares WHERE owner_id=?').all(owner) as { id: string; selection: string }[];
       for (const share of shares) {
         const selection = JSON.parse(share.selection) as { restaurants?: string[] };
         if (selection.restaurants?.includes(existing.id)) db.prepare('UPDATE shares SET revoked=1 WHERE id=? AND owner_id=?').run(share.id, owner);
       }
       s.remove('restaurants', owner, existing.id);
+      if (!others.length) deleteBrandIfUnused(db, owner, str(existing.brandId));
     })();
     res.json({ data: { ok: true } });
   });

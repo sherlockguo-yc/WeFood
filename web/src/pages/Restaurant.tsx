@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
-import { MapPin, Archive, BadgeCheck, BookmarkPlus, Pencil, QrCode, Trash2 } from 'lucide-react';
-import { ApiError, api, message, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
+import { MapPin, Archive, BadgeCheck, BookmarkPlus, Pencil, QrCode, Store, Trash2 } from 'lucide-react';
+import { ApiError, api, message, type Brand, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
 import { Button, CoverImage, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, copyText, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
 import { DishForm, FormConflictError, OpinionForm, RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
@@ -10,6 +10,7 @@ type Overview = { restaurant: Restaurant; dishes: Dish[]; opinions: Opinion[]; p
 export function RestaurantPage({ id }: { id: string }) {
   const ov = useLoad(() => api<Overview>(`/restaurants/${encodeURIComponent(id)}/overview`), [id]);
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
+  const brands = useLoad(() => api<Brand[]>('/brands'), []);
   const [panel, setPanel] = useState<'' | 'edit' | 'dish' | 'opinion' | `dish:${string}` | `opinion:${string}`>('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
@@ -83,7 +84,7 @@ export function RestaurantPage({ id }: { id: string }) {
   const bad = sortedDishes.filter(d => latestByPerson(dishOps(d.id)).some(isNegative));
   const shopOps = latestByPerson(opinions.filter(o => !o.dishId));
   const shopParticipants = new Set(opinions.map(o => o.personId));
-  const done = (text: string) => { setPanel(''); setNotice(text); setError(''); ov.reload(); groups.reload(); };
+  const done = (text: string) => { setPanel(''); setNotice(text); setError(''); ov.reload(); groups.reload(); brands.reload(); };
   const conflict = () => { setPanel(''); setNotice(''); setError('这条评价已在其他设备更新，请重新打开后再修改'); ov.reload(); };
 
   async function saveRestaurant(v: RestaurantInput) {
@@ -98,6 +99,7 @@ export function RestaurantPage({ id }: { id: string }) {
           ov.reload();
           throw new FormConflictError<RestaurantInput>(`其他设备刚修改过这家店（最新店名：${latest.name}）。可以加载最新内容，或保留你的修改继续保存。`, {
             name: latest.name,
+            brandName: latest.brandName ?? '',
             address: latest.address,
             location: latest.location ?? null,
             note: latest.note,
@@ -133,11 +135,12 @@ export function RestaurantPage({ id }: { id: string }) {
       {error && <Notice tone="error">{error}</Notice>}
 
       {panel === 'edit' ? (
-        <RestaurantForm initial={{ name: r.name, address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, wantToVisit: r.wantToVisit ?? false, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? '' }} groups={tagGroups} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
+        <RestaurantForm initial={{ name: r.name, brandName: r.brandName ?? '', address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, wantToVisit: r.wantToVisit ?? false, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? '' }} groups={tagGroups} brands={brands.data ?? []} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
       ) : (
         <section className="card">
           {r.photos[0] && <CoverImage src={photoMedium(r.photos[0])} alt={r.name} className="shop-cover" />}
           {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.address}</p>}
+          {r.brandName && <p className="meta"><Store size={16} aria-hidden />品牌 · {r.brandName}</p>}
           {r.location && <p><Link to={`/?view=map&restaurant=${r.id}`}>在地图上查看这家店</Link></p>}
           {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
           {r.note && <p className="note">{r.note}</p>}
@@ -152,7 +155,7 @@ export function RestaurantPage({ id }: { id: string }) {
               ? <><Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button><Button variant="danger" onClick={destroy}><Trash2 size={16} aria-hidden />彻底删除</Button></>
               : <Button variant="ghost" onClick={() => { if (confirm('归档这家店？历史保留。')) void act(() => api(`/restaurants/${r.id}`, { method: 'DELETE' }), '已归档'); }}><Archive size={16} aria-hidden />归档</Button>}
           </div>
-          {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} onDone={() => done('已保存店铺评价')} onClear={() => done('已清除评价')} onConflict={conflict} onCancel={() => setPanel('')} />}
+          {panel === 'opinion' && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} brandName={r.brandName} onDone={() => done('已保存店铺评价')} onClear={() => done('已清除评价')} onConflict={conflict} onCancel={() => setPanel('')} />}
           {(r.menuQr || r.menuUrl || r.menuProgram) && <details className="order-menu">
             <summary><QrCode size={16} aria-hidden /><span>扫码点餐</span><span className="muted small">点餐码</span></summary>
             <div className="order-menu-body">
@@ -192,11 +195,12 @@ export function RestaurantPage({ id }: { id: string }) {
 
       <section className="card dish-card" aria-labelledby="dish-title">
         <div className="card-head"><h2 className="card-title" id="dish-title">菜品评价</h2><Button variant="soft" onClick={() => setPanel(panel === 'dish' ? '' : 'dish')}>添加菜品</Button></div>
-        {panel === 'dish' && <DishForm restaurantId={r.id} groups={tagGroups} onDone={() => done('已添加菜品')} onCancel={() => setPanel('')} />}
+        {r.brandName && <p className="muted small">同品牌共享菜品：修改会同步到所有分店，菜品评价通用。</p>}
+        {panel === 'dish' && <DishForm restaurantId={r.id} groups={tagGroups} brandName={r.brandName} onDone={() => done('已添加菜品')} onCancel={() => setPanel('')} />}
         {sortedDishes.length ? (
           <div>
             {sortedDishes.map(d => {
-              if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} onDone={() => done('已保存菜品')} onConflict={() => ov.reload()} onCancel={() => setPanel('')} />;
+              if (panel === `dish:${d.id}`) return <DishForm key={d.id} restaurantId={r.id} dish={d} groups={tagGroups} brandName={r.brandName} onDone={() => done('已保存菜品')} onConflict={() => ov.reload()} onCancel={() => setPanel('')} />;
               const ops = latestByPerson(dishOps(d.id));
               const unrated = activePeople.filter(p => shopParticipants.has(p.id) && !ops.some(o => o.personId === p.id));
               const bothLike = !d.archived && activePeople.length === 2 && ops.filter(o => activePersonIds.has(o.personId) && o.feeling === 'like').length === 2;
@@ -226,7 +230,7 @@ export function RestaurantPage({ id }: { id: string }) {
                       <PhotoStrip ids={d.photos.slice(1)} />
                     </div>
                   </div>
-                  {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} dish={d} onDone={() => done(`已保存「${d.name}」的评价`)} onClear={() => done('已清除评价')} onConflict={conflict} onCancel={() => setPanel('')} />}
+                  {panel === `opinion:${d.id}` && <OpinionForm restaurantId={r.id} people={people} opinions={opinions} dish={d} brandName={r.brandName} onDone={() => done(`已保存「${d.name}」的评价`)} onClear={() => done('已清除评价')} onConflict={conflict} onCancel={() => setPanel('')} />}
                 </div>
               );
             })}

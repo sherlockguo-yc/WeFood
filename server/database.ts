@@ -36,6 +36,7 @@ function migrate(db: FoodDB, dataDir: string) {
   run('005-drop-restaurant-link', () => migrateDropRestaurantLink(db));
   run('006-unique-tag-names', () => migrateUniqueTagNames(db));
   run('007-family-members', () => migrateFamilyMembers(db));
+  run('008-brand-sharing', () => migrateBrandSharing(db, dataDir));
 }
 
 function migrateSessionClientId(db: FoodDB) {
@@ -123,4 +124,51 @@ function migrateDropMeals(db: FoodDB, dataDir: string) {
     db.exec("DELETE FROM opinions WHERE rowid IN (SELECT o.rowid FROM opinions o WHERE EXISTS (SELECT 1 FROM opinions x WHERE x.owner_id=o.owner_id AND json_extract(x.data,'$.restaurantId')=json_extract(o.data,'$.restaurantId') AND json_extract(x.data,'$.personId')=json_extract(o.data,'$.personId') AND COALESCE(json_extract(x.data,'$.dishId'),'')=COALESCE(json_extract(o.data,'$.dishId'),'') AND (x.updated_at > o.updated_at OR (x.updated_at = o.updated_at AND x.rowid > o.rowid))))");
     db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_opinions_target ON opinions(owner_id, json_extract(data,'$.restaurantId'), json_extract(data,'$.personId'), COALESCE(json_extract(data,'$.dishId'),''))");
   })();
+}
+
+function migrateBrandSharing(db: FoodDB, dataDir: string) {
+  db.exec('CREATE TABLE IF NOT EXISTS brands (id TEXT PRIMARY KEY, owner_id TEXT NOT NULL REFERENCES users(id), version INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, data TEXT NOT NULL CHECK(json_valid(data)))');
+  db.exec('CREATE INDEX IF NOT EXISTS idx_brands_owner ON brands(owner_id)');
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_brands_owner_name ON brands(owner_id, json_extract(data,'$.nameKey'))");
+
+  const restaurants = db.prepare('SELECT id, owner_id, data FROM restaurants').all() as { id: string; owner_id: string; data: string }[];
+  const dishes = db.prepare('SELECT id, owner_id, data FROM dishes').all() as { id: string; owner_id: string; data: string }[];
+  const opinions = db.prepare('SELECT id, owner_id, data FROM opinions').all() as { id: string; owner_id: string; data: string }[];
+  if (restaurants.length || dishes.length || opinions.length) {
+    const backup = {
+      at: new Date().toISOString(),
+      restaurants: restaurants.map(r => ({ id: r.id, ownerId: r.owner_id, ...JSON.parse(r.data) })),
+      dishes: dishes.map(r => ({ id: r.id, ownerId: r.owner_id, ...JSON.parse(r.data) })),
+      opinions: opinions.map(r => ({ id: r.id, ownerId: r.owner_id, ...JSON.parse(r.data) }))
+    };
+    const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+    writeFileSync(join(dataDir, `brand-migration-backup-${stamp}.json`), JSON.stringify(backup, null, 2), { mode: 0o600 });
+  }
+
+  const brandByRestaurant = new Map<string, string>();
+  for (const row of restaurants) {
+    const data = JSON.parse(row.data) as Record<string, unknown>;
+    let changed = false;
+    if (typeof data.brandId !== 'string') { data.brandId = ''; changed = true; }
+    if (typeof data.brandName !== 'string') { data.brandName = ''; changed = true; }
+    if (typeof data.brandId === 'string' && data.brandId && !data.brandName) {
+      const brand = db.prepare('SELECT data FROM brands WHERE owner_id=? AND id=?').get(row.owner_id, data.brandId) as { data: string } | undefined;
+      if (brand) { data.brandName = (JSON.parse(brand.data) as { name?: string }).name ?? ''; changed = true; }
+    }
+    brandByRestaurant.set(row.id, typeof data.brandId === 'string' && data.brandId ? data.brandId : row.id);
+    if (changed) db.prepare('UPDATE restaurants SET data=? WHERE id=?').run(JSON.stringify(data), row.id);
+  }
+
+  for (const row of dishes) {
+    const data = JSON.parse(row.data) as { restaurantId?: string; brandId?: string };
+    const current = typeof data.brandId === 'string' ? data.brandId : '';
+    const brandId = current || (data.restaurantId ? brandByRestaurant.get(data.restaurantId) : '') || data.restaurantId || '';
+    if (brandId && current !== brandId) {
+      data.brandId = brandId;
+      db.prepare('UPDATE dishes SET data=? WHERE id=?').run(JSON.stringify(data), row.id);
+    }
+  }
+
+  db.exec("DELETE FROM opinions WHERE rowid IN (SELECT o.rowid FROM opinions o WHERE json_extract(o.data,'$.dishId') IS NOT NULL AND EXISTS (SELECT 1 FROM opinions x WHERE x.owner_id=o.owner_id AND json_extract(x.data,'$.dishId')=json_extract(o.data,'$.dishId') AND json_extract(x.data,'$.personId')=json_extract(o.data,'$.personId') AND (x.updated_at > o.updated_at OR (x.updated_at = o.updated_at AND x.rowid > o.rowid))))");
+  db.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_opinions_dish ON opinions(owner_id, json_extract(data,'$.personId'), json_extract(data,'$.dishId')) WHERE json_extract(data,'$.dishId') IS NOT NULL");
 }

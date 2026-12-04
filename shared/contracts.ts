@@ -19,6 +19,8 @@ export const schemas = {
   people: z.object({ name: text(60).min(1, '请填写名字'), archived: z.boolean().default(false) }),
   restaurants: z.object({
     name: text(120).min(1, '请填写店名'),
+    brandId: z.string().max(100).default(''),
+    brandName: text(120).default(''),
     address: text(300).default(''),
     location: locationSchema.nullable().default(null),
     note: text(4000).default(''),
@@ -34,6 +36,7 @@ export const schemas = {
   dishes: z.object({
     name: text(120).min(1, '请填写菜名'),
     restaurantId: z.string().min(1).max(100),
+    brandId: z.string().max(100).default(''),
     variant: text(100).default(''),
     origin: dishOriginSchema.nullable().default(null),
     note: text(4000).default(''),

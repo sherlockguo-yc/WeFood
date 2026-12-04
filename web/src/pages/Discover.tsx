@@ -62,6 +62,7 @@ export function Discover() {
             <MapExplorer points={points} onSelect={setMapSelection} onRefresh={res.reload} />
             {picked && <section className="card map-result" aria-label="选中的店铺">
               <h2>{picked.restaurant.name}{picked.restaurant.wantToVisit && <span className="badge badge-wish">待探店</span>}</h2><p className="small">{picked.restaurant.address}</p>
+              {picked.restaurant.brandName && <p className="muted small">品牌 · {picked.restaurant.brandName}</p>}
               <p className="small">{picked.reasons.join('；') || '尚未评价'}</p>
               {picked.mustOrder.length > 0 && <p className="must"><strong>必点</strong>{picked.mustOrder.join('、')}</p>}
               {picked.avoid.length > 0 && <p className="avoid"><strong>注意</strong>{picked.avoid.join('；')}</p>}
@@ -84,6 +85,7 @@ export function Discover() {
                     <CoverImage src={r.restaurant.photos[0] ? photoThumb(r.restaurant.photos[0]) : undefined} alt={r.restaurant.name} className="result-cover" fallback="store" />
                     <div className="result-main">
                       <div className="result-top"><h2>{r.restaurant.name}</h2><span>{r.restaurant.wantToVisit && <span className="badge badge-wish">待探店</span>}{!r.rated && <span className="badge">尚未评价</span>}</span></div>
+                      {r.restaurant.brandName && <p className="tags-line">品牌 · {r.restaurant.brandName}</p>}
                       {r.restaurant.tags.length > 0 && <p className="tags-line">{r.restaurant.tags.join(' · ')}</p>}
                       {r.reasons.length > 0 && <ul className="reasons">{r.reasons.map(x => <li key={x}>{x}</li>)}</ul>}
                       {r.mustOrder.length > 0 && <p className="must"><strong>必点</strong>{r.mustOrder.join('、')}</p>}

@@ -1,10 +1,11 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { ApiError, api, message, newKey, type Dish, type Opinion, type Person, type TagGroup, type Feeling } from '../api.js';
+import { brandNameKey } from '../../../shared/brands.js';
+import { ApiError, api, message, newKey, type Brand, type Dish, type Opinion, type Person, type TagGroup, type Feeling } from '../api.js';
 import type { FoodLocation } from '../api.js';
 import { Button, Chip, Field, FeelingPicker, Group, Notice, PhotoInput, PhotoStrip, QrInput, Switch, TagInput } from '../components/Ui.js';
 import { PlacePicker } from '../components/PlacePicker.js';
 
-export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; wantToVisit: boolean; photos: string[]; menuQr?: string | null; menuUrl?: string; menuProgram?: string };
+export type RestaurantInput = { name: string; brandName: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; wantToVisit: boolean; photos: string[]; menuQr?: string | null; menuUrl?: string; menuProgram?: string };
 
 export class FormConflictError<T = unknown> extends Error {
   constructor(message: string, public latest: T) { super(message); this.name = 'FormConflictError'; }
@@ -12,8 +13,8 @@ export class FormConflictError<T = unknown> extends Error {
 
 type DishInput = { name: string; variant: string; note: string; tags: string[]; photos: string[] };
 
-export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
-  const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', note: '', tags: [], budget: null, wantToVisit: false, photos: [], menuQr: null, menuUrl: '', menuProgram: '' });
+export function RestaurantForm({ initial, groups, brands, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; brands: Brand[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
+  const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', brandName: '', address: '', note: '', tags: [], budget: null, wantToVisit: false, photos: [], menuQr: null, menuUrl: '', menuProgram: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState<{ latest: RestaurantInput; message: string } | null>(null);
@@ -21,6 +22,9 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
   const sceneNames = groups.find(g => g.category === '场景')?.names ?? [];
   const otherGroups = groups.filter(g => g.category !== '场景');
   const toggleTag = (tag: string) => set({ tags: v.tags.includes(tag) ? v.tags.filter(t => t !== tag) : [...v.tags, tag] });
+  const matchedBrand = v.brandName.trim() ? brands.find(b => brandNameKey(b.name) === brandNameKey(v.brandName)) : undefined;
+  const brandChanged = brandNameKey(v.brandName) !== brandNameKey(initial?.brandName ?? '');
+  const mergeBrand = matchedBrand && brandChanged && matchedBrand.restaurantCount > 0 ? matchedBrand : undefined;
   async function submit(e: FormEvent) {
     e.preventDefault(); setBusy(true); setError('');
     try { await onSubmit(v); } catch (x) {
@@ -40,8 +44,13 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
         </div>
       </Notice>}
       {error && <Notice tone="error">{error}</Notice>}
+      {mergeBrand && <Notice tone="warn">加入品牌「{mergeBrand.name}」后，会和 {mergeBrand.restaurantCount} 家分店共享菜品和菜品评价；同名同规格菜品会合并，重复评价保留最近一次。</Notice>}
       <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
       <PlacePicker address={v.address} location={v.location} keyword={v.name} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
+      <Field label="品牌（连锁店可选）" hint="同品牌分店共享菜品和菜品评价；店铺整体评价仍按分店。">
+        <input list="brand-options" maxLength={120} value={v.brandName} onChange={e => set({ brandName: e.target.value })} placeholder="不填就是独立小店" />
+      </Field>
+      <datalist id="brand-options">{brands.map(b => <option key={b.id} value={b.name} />)}</datalist>
       <Field label="人均（元）"><input className="restaurant-budget" inputMode="numeric" maxLength={7} value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
       <Switch checked={v.wantToVisit} onChange={wantToVisit => set({ wantToVisit })} label="还没去过，先记下来" hint="加入待探店；去过后在店铺页点「去过啦」" />
       {sceneNames.length > 0 && <div className="tag-group" role="group" aria-label="适合场景">
@@ -66,7 +75,7 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
   );
 }
 
-export function DishForm({ restaurantId, dish, groups, onDone, onConflict, onCancel }: { restaurantId: string; dish?: Dish; groups: TagGroup[]; onDone: () => void; onConflict?: () => void; onCancel: () => void }) {
+export function DishForm({ restaurantId, dish, groups, brandName, onDone, onConflict, onCancel }: { restaurantId: string; dish?: Dish; groups: TagGroup[]; brandName?: string; onDone: () => void; onConflict?: () => void; onCancel: () => void }) {
   const [v, setV] = useState<DishInput>({ name: dish?.name ?? '', variant: dish?.variant ?? '', note: dish?.note ?? '', tags: dish?.tags ?? [], photos: dish?.photos ?? [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -105,6 +114,7 @@ export function DishForm({ restaurantId, dish, groups, onDone, onConflict, onCan
         </div>
       </Notice>}
       {error && <Notice tone="error">{error}</Notice>}
+      {brandName && <p className="field-hint">「{brandName}」同品牌共享菜品：新增或修改会同步到所有分店。</p>}
       <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
       <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={dishGroups} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => setV({ ...v, note: e.target.value })} /></Field>
@@ -115,7 +125,7 @@ export function DishForm({ restaurantId, dish, groups, onDone, onConflict, onCan
   );
 }
 
-export function OpinionForm({ restaurantId, people, opinions, dish, onDone, onClear, onConflict, onCancel }: { restaurantId: string; people: Person[]; opinions: Opinion[]; dish?: Dish; onDone: () => void; onClear: () => void; onConflict: () => void; onCancel: () => void }) {
+export function OpinionForm({ restaurantId, people, opinions, dish, brandName, onDone, onClear, onConflict, onCancel }: { restaurantId: string; people: Person[]; opinions: Opinion[]; dish?: Dish; brandName?: string; onDone: () => void; onClear: () => void; onConflict: () => void; onCancel: () => void }) {
   const targetId = dish?.id ?? '';
   const active = people.filter(p => !p.archived);
   const initialPersonId = active[0]?.id ?? '';
@@ -159,6 +169,7 @@ export function OpinionForm({ restaurantId, people, opinions, dish, onDone, onCl
         <div className="chips">{active.map(p => <Chip key={p.id} on={personId === p.id} onClick={() => changePerson(p.id)}>{p.name}</Chip>)}</div>
       </Group>
       <FeelingPicker name={pname} feeling={rating.feeling} again={rating.again} onChange={setRating} />
+      <p className="field-hint">{dish ? (brandName ? `这条菜品评价会同步到「${brandName}」所有分店。` : '') : '店铺整体评价只对这家分店生效。'}</p>
       <Field label="一句话（可选）"><input maxLength={2000} value={note} onChange={e => setNote(e.target.value)} /></Field>
       <div className="row form-actions"><Button type="submit" disabled={busy || !personId}>{busy ? '保存中…' : '保存评价'}</Button>{existing && <Button type="button" variant="ghost" disabled={busy} onClick={clear}>清除评价</Button>}<Button variant="ghost" onClick={onCancel}>取消</Button></div>
     </form>

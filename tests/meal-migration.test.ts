@@ -13,6 +13,7 @@ describe('旧餐次数据迁移', () => {
       const raw = new Database(join(dir, 'wefood.sqlite'));
       raw.exec('CREATE TABLE schema_version (version INTEGER PRIMARY KEY); CREATE TABLE meals (id TEXT PRIMARY KEY, owner_id TEXT, version INTEGER, created_at TEXT, updated_at TEXT, data TEXT);');
       raw.exec('DROP INDEX IF EXISTS idx_opinions_target');
+      raw.exec('DROP INDEX IF EXISTS idx_opinions_dish');
       raw.prepare('INSERT INTO users (id, username, password) VALUES (?,?,?)').run('u1', 'legacy', 'x');
       raw.prepare('INSERT INTO idempotency_keys (owner_id,key,digest,result) VALUES (?,?,?,?)').run('u1', 'old-meal-key', 'd', JSON.stringify({ resource: 'meals', id: 'm1' }));
       const now = new Date().toISOString();
