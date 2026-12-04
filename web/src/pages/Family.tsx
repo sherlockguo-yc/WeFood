@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Copy, UserPlus, Users } from 'lucide-react';
 import { api, message, type UserInfo } from '../api.js';
-import { Button, LoadState, Notice, PageHead, copyText, useLoad } from '../components/Ui.js';
+import { Button, ConfirmDialog, LoadState, Notice, PageHead, copyText, useLoad } from '../components/Ui.js';
 
 type FamilyMember = { id: string; username: string; role: string; isOwner: boolean };
 type FamilyInfo = { ownerId: string; members: FamilyMember[] };
@@ -9,6 +9,7 @@ type FamilyInfo = { ownerId: string; members: FamilyMember[] };
 export function Family({ user }: { user: UserInfo }) {
   const family = useLoad(() => api<FamilyInfo>('/auth/family'), []);
   const [invite, setInvite] = useState('');
+  const [removing, setRemoving] = useState<FamilyMember | null>(null);
   const [msg, setMsg] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const isOwner = !!family.data && family.data.ownerId === user.id;
 
@@ -21,7 +22,6 @@ export function Family({ user }: { user: UserInfo }) {
   }
 
   async function removeMember(member: FamilyMember) {
-    if (!confirm(`将「${member.username}」移出家庭？对方会失去这个家庭的数据访问权限。`)) return;
     setMsg(null);
     try {
       await api(`/auth/family/members/${encodeURIComponent(member.id)}`, { method: 'DELETE' });
@@ -50,7 +50,7 @@ export function Family({ user }: { user: UserInfo }) {
                     <p className="muted small">{member.isOwner ? '家庭管理员' : '家庭成员'}</p>
                   </div>
                 </div>
-                {isOwner && !member.isOwner && <Button variant="ghost" onClick={() => void removeMember(member)}>移除</Button>}
+                {isOwner && !member.isOwner && <Button variant="ghost" onClick={() => setRemoving(member)}>移除</Button>}
               </li>
             ))}
           </ul>
@@ -64,6 +64,10 @@ export function Family({ user }: { user: UserInfo }) {
             : <Button variant="soft" onClick={createInvite}><UserPlus size={16} aria-hidden />生成家庭邀请链接</Button>}
         </> : <p className="muted small family-note"><Users size={16} aria-hidden />只有家庭管理员可以邀请新成员。</p>}
       </section>}
+      {removing && <ConfirmDialog title={`将「${removing.username}」移出家庭？`} confirmLabel="移出家庭" cancelLabel="取消" danger
+        onConfirm={() => { const member = removing; setRemoving(null); void removeMember(member); }} onCancel={() => setRemoving(null)}>
+        对方会失去这个家庭的数据访问权限。
+      </ConfirmDialog>}
     </>
   );
 }

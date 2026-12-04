@@ -16,7 +16,7 @@ export const opinionSchema = z.object({
 });
 
 export const schemas = {
-  people: z.object({ name: text(60).min(1, '请填写名字'), archived: z.boolean().default(false) }),
+  people: z.object({ name: text(60).min(1, '请填写名字'), archived: z.boolean().default(false), position: z.number().int().min(0).max(10000).nullable().default(null) }),
   restaurants: z.object({
     name: text(120).min(1, '请填写店名'),
     brandId: z.string().max(100).default(''),

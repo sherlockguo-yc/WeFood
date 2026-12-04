@@ -7,6 +7,8 @@ import { BrandLogo } from './components/BrandLogo.js';
 import { AuthPage } from './pages/Auth.js';
 import { Discover } from './pages/Discover.js';
 import { RestaurantPage } from './pages/Restaurant.js';
+import { RestaurantEditPage } from './pages/RestaurantEdit.js';
+import { DishEditPage } from './pages/DishEdit.js';
 import { ShopList } from './pages/ShopList.js';
 import { Account } from './pages/Account.js';
 import { Family } from './pages/Family.js';
@@ -81,9 +83,14 @@ const TABS = [
 
 function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSignedOut: () => void }) {
   const restaurant = path.match(/^\/restaurants\/([^/]+)$/);
+  const shopEdit = path.match(/^\/restaurants\/([^/]+)\/edit$/);
+  const dishEdit = path.match(/^\/restaurants\/([^/]+)\/dishes\/([^/]+)\/edit$/);
   let page;
   if (path === '/') page = <Discover />;
   else if (path === '/shops' || path === '/record') page = <ShopList />;
+  else if (path === '/shops/new') page = <RestaurantEditPage mode="create" />;
+  else if (dishEdit) page = <DishEditPage restaurantId={decodeURIComponent(dishEdit[1])} dishId={decodeURIComponent(dishEdit[2])} />;
+  else if (shopEdit) page = <RestaurantEditPage mode="edit" id={decodeURIComponent(shopEdit[1])} />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
   else if (path === '/me/family') page = <Family user={user} />;
   else if (path === '/me/manage') page = <Manage />;

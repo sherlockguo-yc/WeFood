@@ -13,7 +13,9 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
     return () => { alive = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, tick]);
-  return { ...state, reload: () => setTick(t => t + 1) };
+  /** 就地改写已加载的数据，用于保存后乐观更新，避免整页重拉。 */
+  const patch = (fn: (data: T) => T) => setState(s => (s.data === undefined ? s : { ...s, data: fn(s.data) }));
+  return { ...state, reload: () => setTick(t => t + 1), patch };
 }
 
 type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'soft' | 'ghost' | 'danger' };
@@ -72,7 +74,7 @@ export function PageHead({ title, sub, back, onBack, action }: { title: string; 
   );
 }
 
-export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = '继续编辑', onConfirm, onCancel }: { title: string; children: ReactNode; confirmLabel: string; cancelLabel?: string; onConfirm: () => void; onCancel: () => void }) {
+export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = '继续编辑', danger = false, onConfirm, onCancel }: { title: string; children: ReactNode; confirmLabel: string; cancelLabel?: string; danger?: boolean; onConfirm: () => void; onCancel: () => void }) {
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -94,9 +96,61 @@ export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = '�
       <div className="modal-body" id={`${id}-body`}>{children}</div>
       <div className="row form-actions modal-actions">
         <button type="button" className="btn btn-ghost" onClick={onCancel} autoFocus>{cancelLabel}</button>
-        <button type="button" className="btn btn-danger" onClick={onConfirm}>{confirmLabel}</button>
+        <button type="button" className={`btn ${danger ? 'btn-danger' : 'btn-primary'}`} onClick={onConfirm}>{confirmLabel}</button>
       </div>
     </div>
+  </div>;
+}
+
+/** 底部抽屉：短任务（评价、动作菜单、新建分享）用它，不改变页面滚动位置，底部按钮始终在拇指区。 */
+export function BottomSheet({ open, title, onClose, children, footer, label }: { open: boolean; title?: string; onClose: () => void; children: ReactNode; footer?: ReactNode; label?: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    box.current?.focus();
+    return () => { window.removeEventListener('keydown', onKey); document.body.style.overflow = previous; };
+  }, [open, onClose]);
+  if (!open) return null;
+  return <div className="sheet-mask" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="sheet" ref={box} role="dialog" aria-modal="true" aria-label={label ?? title ?? '面板'} tabIndex={-1}>
+      <div className="sheet-head">
+        <span className="sheet-grip" aria-hidden="true" />
+        {title && <h2 className="sheet-title">{title}</h2>}
+        <button type="button" className="sheet-close" aria-label="关闭" onClick={onClose}><X size={18} aria-hidden /></button>
+      </div>
+      <div className="sheet-body">{children}</div>
+      {footer && <div className="sheet-foot">{footer}</div>}
+    </div>
+  </div>;
+}
+
+/** 底部轻提示：保存成功后就近反馈，可带一个「撤销」动作。 */
+export function Toast({ message, action, onDismiss, duration = 3200 }: { message: string; action?: { label: string; onClick: () => void }; onDismiss: () => void; duration?: number }) {
+  const dismiss = useRef(onDismiss); dismiss.current = onDismiss;
+  useEffect(() => {
+    const timer = window.setTimeout(() => dismiss.current(), duration);
+    return () => window.clearTimeout(timer);
+  }, [message, duration]);
+  return <div className="toast" role="status" aria-live="polite">
+    <span className="toast-text">{message}</span>
+    {action && <button type="button" className="toast-action" onClick={() => { action.onClick(); dismiss.current(); }}>{action.label}</button>}
+  </div>;
+}
+
+/** 照片放大查看。 */
+export function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${alt} 大图`} onClick={onClose}>
+    <img src={src} alt={alt} />
+    <button type="button" className="lightbox-close" aria-label="关闭大图" onClick={onClose}><X size={20} aria-hidden /></button>
   </div>;
 }
 
@@ -178,32 +232,34 @@ export const photoSrc = (id: string) => `/api/photos/${encodeURIComponent(id)}`;
 export const photoMedium = (id: string) => `${photoSrc(id)}?size=medium`;
 export const withPhotoSize = (src: string, size: 'thumb' | 'medium') => `${src}${src.includes('?') ? '&' : '?'}size=${size}`;
 
-export function CoverImage({ src, alt, className, fallback = 'image' }: { src?: string; alt: string; className: string; fallback?: 'store' | 'image' }) {
+export function CoverImage({ src, alt, className, fallback = 'image', onOpen }: { src?: string; alt: string; className: string; fallback?: 'store' | 'image'; onOpen?: (src: string) => void }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) {
     const Icon = fallback === 'store' ? Store : ImageOff;
     return <span className={`${className} cover-placeholder`} role="img" aria-label={alt}><Icon size={24} aria-hidden /></span>;
   }
-  return <img className={className} src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
+  const image = <img className={className} src={src} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
+  return onOpen ? <button type="button" className="cover-open" aria-label={`查看大图：${alt}`} onClick={() => onOpen(src)}>{image}</button> : image;
 }
 
-function PhotoItem({ id, src, alt, onRemove }: { id: string; src: (id: string) => string; alt: string; onRemove?: () => void }) {
+function PhotoItem({ id, src, alt, onRemove, onOpen }: { id: string; src: (id: string) => string; alt: string; onRemove?: () => void; onOpen?: () => void }) {
   const [failed, setFailed] = useState(false);
+  const image = failed
+    ? <span className="photo-ph" role="img" aria-label="照片无法加载"><ImageOff size={24} aria-hidden /></span>
+    : <img src={src(id)} alt={alt} loading="lazy" onError={() => setFailed(true)} />;
   return (
     <figure className="photo">
-      {failed
-        ? <span className="photo-ph" role="img" aria-label="照片无法加载"><ImageOff size={24} aria-hidden /></span>
-        : <img src={src(id)} alt={alt} loading="lazy" onError={() => setFailed(true)} />}
+      {onOpen && !failed ? <button type="button" className="photo-open" aria-label={`查看大图：${alt}`} onClick={onOpen}>{image}</button> : image}
       {onRemove && <button type="button" className="photo-x" aria-label={`移除${alt}`} onClick={onRemove}><X size={16} aria-hidden /></button>}
     </figure>
   );
 }
 
-export function PhotoStrip({ ids, src = photoThumb, onRemove }: { ids: string[]; src?: (id: string) => string; onRemove?: (id: string) => void }) {
+export function PhotoStrip({ ids, src = photoThumb, onRemove, onOpen }: { ids: string[]; src?: (id: string) => string; onRemove?: (id: string) => void; onOpen?: (id: string) => void }) {
   if (!ids.length) return null;
   return (
     <div className="photos">
-      {ids.map((id, i) => <PhotoItem key={id} id={id} src={src} alt={`照片 ${i + 1}`} onRemove={onRemove ? () => onRemove(id) : undefined} />)}
+      {ids.map((id, i) => <PhotoItem key={id} id={id} src={src} alt={`照片 ${i + 1}`} onRemove={onRemove ? () => onRemove(id) : undefined} onOpen={onOpen ? () => onOpen(id) : undefined} />)}
     </div>
   );
 }

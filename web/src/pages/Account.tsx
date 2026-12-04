@@ -60,7 +60,7 @@ function SecurityCard({ onSignedOut }: { onSignedOut: () => void }) {
           </details>
         </li>
       </ul>
-      <Button variant="danger" className="btn-block logout" onClick={async () => { try { await api('/auth/logout', { method: 'POST' }); onSignedOut(); } catch (x) { fail(x); } }}><LogOut size={18} aria-hidden />退出这台设备</Button>
+      <Button variant="ghost" className="btn-block logout" onClick={async () => { try { await api('/auth/logout', { method: 'POST' }); onSignedOut(); } catch (x) { fail(x); } }}><LogOut size={18} aria-hidden />退出这台设备</Button>
     </section>
   );
 }

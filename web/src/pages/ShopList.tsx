@@ -1,18 +1,15 @@
 import { useState } from 'react';
 import { ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { api, message, type Brand, type Restaurant, type TagGroup } from '../api.js';
-import { Button, CoverImage, Empty, Link, LoadState, Notice, photoThumb, useLoad } from '../components/Ui.js';
+import { api, message, type Restaurant } from '../api.js';
+import { Button, ConfirmDialog, CoverImage, Empty, Link, LoadState, Notice, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
-import { RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
 
 export function ShopList() {
   const shops = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
-  const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
-  const brands = useLoad(() => api<Brand[]>('/brands'), []);
-  const [adding, setAdding] = useState(false);
   const [showArchived, setShowArchived] = useState(false);
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
+  const [destroying, setDestroying] = useState<Restaurant | null>(null);
   const all = shops.data ?? [];
   const term = query.trim().toLowerCase();
   const matches = (shop: Restaurant) => !term || [shop.name, shop.brandName ?? '', shop.address, ...shop.tags].some(v => v.toLowerCase().includes(term));
@@ -22,18 +19,11 @@ export function ShopList() {
   const archived = all.filter(shop => shop.archived && matches(shop));
   const archivedTotal = all.filter(shop => shop.archived).length;
 
-  async function create(v: RestaurantInput) {
-    const shop = await api<Restaurant>('/restaurants', { method: 'POST', json: v });
-    navigate(`/restaurants/${encodeURIComponent(shop.id)}`);
-  }
-
   async function destroy(shop: Restaurant) {
-    if (!confirm(`彻底删除「${shop.name}」？店铺、菜品和相关评价都会删除，无法恢复。`)) return;
     setError('');
-    try {
-      await api(`/restaurants/${encodeURIComponent(shop.id)}/permanent`, { method: 'DELETE' });
-      shops.reload();
-    } catch (x) { setError(message(x)); }
+    try { await api(`/restaurants/${encodeURIComponent(shop.id)}/permanent`, { method: 'DELETE' }); shops.reload(); }
+    catch (x) { setError(message(x)); }
+    finally { setDestroying(null); }
   }
 
   const shopCard = (shop: Restaurant, wish: boolean) => {
@@ -55,7 +45,7 @@ export function ShopList() {
     return <li key={shop.id}>
       <div className="card result">
         <Link to={to} className="result-body">{content}</Link>
-        <div className="row"><Button variant="ghost" onClick={() => navigate(`${to}?edit=1`)}>补充地址</Button></div>
+        <div className="row"><Button variant="ghost" onClick={() => navigate(`${to}/edit`)}>补充地址</Button></div>
       </div>
     </li>;
   };
@@ -64,10 +54,9 @@ export function ShopList() {
     <>
       <div className="shop-toolbar">
         <input aria-label="搜索店铺" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索店铺、地址或标签" />
-        <Button variant="soft" onClick={() => setAdding(x => !x)}><Plus size={16} aria-hidden />添加店铺</Button>
+        <Button variant="soft" onClick={() => navigate('/shops/new')}><Plus size={16} aria-hidden />添加店铺</Button>
       </div>
       {error && <Notice tone="error">{error}</Notice>}
-      {adding && <RestaurantForm groups={groups.data ?? []} brands={brands.data ?? []} submitLabel="添加店铺" onSubmit={create} onCancel={() => setAdding(false)} />}
       {!shops.data ? <LoadState error={shops.error} onRetry={shops.reload} />
         : active.length ? <>
           {wishlist.length > 0 && <section aria-label="待探店">
@@ -79,7 +68,7 @@ export function ShopList() {
             <ol className="list">{visited.map(shop => shopCard(shop, false))}</ol>
           </section>}
         </> : <Empty title={term ? '没有找到店铺' : archivedTotal ? '没有未归档的店铺' : '还没有店铺'}>
-          <Button variant="soft" onClick={() => setAdding(true)}>添加店铺</Button>
+          <Button variant="soft" onClick={() => navigate('/shops/new')}>添加店铺</Button>
           {!term && !archivedTotal && <p className="muted small">想去的店可以在添加时勾选「还没去过」。</p>}
         </Empty>}
       {archived.length > 0 && <div className="archive-toggle">
@@ -101,11 +90,14 @@ export function ShopList() {
                   </div>
                 </div>
               </Link>
-              <div className="row"><Button variant="danger" onClick={() => destroy(shop)}><Trash2 size={16} aria-hidden />彻底删除</Button></div>
+              <div className="row"><Button variant="danger" onClick={() => setDestroying(shop)}><Trash2 size={16} aria-hidden />彻底删除</Button></div>
             </div>
           </li>)}
         </ol>
       </>}
+      {destroying && <ConfirmDialog title={`彻底删除「${destroying.name}」？`} confirmLabel="彻底删除" cancelLabel="取消" danger onConfirm={() => void destroy(destroying)} onCancel={() => setDestroying(null)}>
+        店铺、菜品和相关评价都会删除，无法恢复。
+      </ConfirmDialog>}
     </>
   );
 }

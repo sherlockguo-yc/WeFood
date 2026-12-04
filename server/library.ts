@@ -24,7 +24,7 @@ export function createStore(db: FoodDB) {
   const all = (t: Resource, owner: string): Rec[] =>
     (db.prepare(`SELECT ${COLS} FROM ${t} WHERE owner_id=? ORDER BY updated_at DESC`).all(owner) as Row[]).map(toRec);
   const allPeople = (owner: string): Rec[] =>
-    (db.prepare(`SELECT ${COLS} FROM people WHERE owner_id=? ORDER BY created_at ASC, rowid ASC`).all(owner) as Row[]).map(toRec);
+    (db.prepare(`SELECT ${COLS} FROM people WHERE owner_id=? ORDER BY COALESCE(json_extract(data,'$.position'), 1000000000) ASC, created_at ASC, rowid ASC`).all(owner) as Row[]).map(toRec);
   const get = (t: Resource, owner: string, id: string): Rec | undefined => {
     const r = db.prepare(`SELECT ${COLS} FROM ${t} WHERE owner_id=? AND id=?`).get(owner, id) as Row | undefined;
     return r ? toRec(r) : undefined;
@@ -229,6 +229,21 @@ export function libraryRouter(db: FoodDB, dataDir: string) {
         people: s.allPeople(owner)
       }
     });
+  });
+
+  router.post('/people/reorder', (req, res) => {
+    const owner = me(req);
+    const { order } = z.object({ order: z.array(z.string().min(1).max(100)).max(200) }).parse(req.body);
+    const people = s.allPeople(owner);
+    const ids = new Set(people.map(p => p.id as string));
+    if (order.length !== people.length || new Set(order).size !== order.length || order.some(id => !ids.has(id))) fail(400, 'VALIDATION', '排序列表与现有人物不一致，请刷新后重试');
+    db.transaction(() => {
+      order.forEach((id, index) => {
+        const person = people.find(p => p.id === id)!;
+        s.update('people', owner, id, person.version, { ...plain(person), position: index });
+      });
+    })();
+    res.json({ data: { ok: true } });
   });
 
   router.post('/tags/merge', (req, res) => {

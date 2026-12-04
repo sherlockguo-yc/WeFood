@@ -25,7 +25,9 @@
   --tabbar: 64px;
   --z-sticky: 10;
   --z-tabbar: 20;
+  --z-sheet: 25;
   --z-modal: 30;
+  --z-toast: 40;
   --font-body: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
   --font-display: "Songti SC", "STSong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
   color-scheme: light;
@@ -432,3 +434,54 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .qr-input { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .qr-form-preview { width: 112px; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .qr-input .btn { flex: none; }
+
+/* 底部抽屉：短任务与动作菜单 */
+.sheet-mask { position: fixed; inset: 0; z-index: var(--z-sheet); display: flex; align-items: flex-end; justify-content: center; background: var(--overlay); }
+.sheet { width: min(560px, 100%); max-height: 86dvh; display: flex; flex-direction: column; background: var(--card); border-radius: var(--radius) var(--radius) 0 0; box-shadow: var(--shadow-modal); }
+.sheet:focus { outline: none; }
+.sheet-head { position: relative; display: flex; align-items: center; justify-content: center; padding: 10px 44px 6px; }
+.sheet-grip { position: absolute; top: 6px; left: 50%; width: 36px; height: 4px; margin-left: -18px; border-radius: 999px; background: var(--line); }
+.sheet-title { font-size: 17px; text-align: center; overflow-wrap: anywhere; }
+.sheet-close { position: absolute; right: 8px; top: 8px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); cursor: pointer; }
+.sheet-body { padding: 4px 16px 12px; overflow: auto; }
+.sheet-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--card); }
+.sheet-foot .btn { flex: 1 1 auto; }
+.action-list { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.action-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.action-item svg { flex-shrink: 0; color: var(--muted); }
+.action-item.is-danger { color: var(--dislike); }
+.action-item.is-danger svg { color: var(--dislike); }
+.action-item:disabled { opacity: .5; cursor: not-allowed; }
+@media (hover: hover) { .action-item:not(:disabled):hover { background: var(--accent-soft); } .sheet-close:hover { color: var(--accent); } }
+
+/* 底部轻提示 */
+.toast { position: fixed; left: 50%; bottom: calc(var(--tabbar) + 16px); z-index: var(--z-toast); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(520px, calc(100% - 32px)); padding: 10px 14px; border-radius: var(--radius-sm); background: var(--ink); color: var(--card); box-shadow: var(--shadow-modal); font-size: 14px; }
+.toast-text { overflow-wrap: anywhere; }
+.toast-action { flex: none; border: 0; background: none; color: var(--accent-soft); font: inherit; font-weight: 600; cursor: pointer; padding: 4px 6px; border-radius: var(--radius-sm); }
+
+/* 照片放大 */
+.lightbox { position: fixed; inset: 0; z-index: var(--z-toast); display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--overlay); }
+.lightbox img { max-width: 100%; max-height: 100%; border-radius: var(--radius-sm); }
+.lightbox-close { position: absolute; top: 12px; right: 12px; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: var(--radius-sm); background: var(--card); color: var(--ink); cursor: pointer; }
+.cover-open, .photo-open { display: block; width: fit-content; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.photo-open img { display: block; }
+
+/* 吃什么：筛选折叠成一行 */
+.filter-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.filter-bar .chips { flex: 1 1 auto; min-width: 0; }
+.filter-count { flex: none; }
+.filter-panel { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+
+/* 店铺详情：摘要行、菜品筛选、未评徽标、紧凑添加 */
+.summary-block { display: flex; flex-direction: column; gap: 6px; margin: 0 0 12px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--paper-deep); }
+.summary-row { display: flex; align-items: baseline; gap: 8px; font-size: 14px; }
+.summary-row strong { flex: none; }
+.summary-row .muted { min-width: 0; overflow-wrap: anywhere; }
+.summary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.dish-filters { margin: 0 0 8px; }
+.unrated-badge { flex: none; }
+.dish-top .dish-actions { flex: none; }
+.compact-add { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); }
+.compact-add .inline-add { margin-top: 0; }
+.page-more { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); color: var(--ink); cursor: pointer; }
+@media (hover: hover) { .page-more:hover { border-color: var(--accent); color: var(--accent); } }

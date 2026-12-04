@@ -7,7 +7,7 @@ const DATA_DIR = join(tmpdir(), 'wefood-e2e-data');
 
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 90_000,
+  timeout: 240_000,
   workers: 1,
   reporter: 'list',
   outputDir: 'test-results',

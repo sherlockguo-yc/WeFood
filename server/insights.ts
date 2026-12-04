@@ -52,6 +52,8 @@ export function insightsRouter(db: FoodDB) {
     const budgetText = str(req.query.budget).trim();
     const budget = budgetText ? Number(budgetText) : null;
     if (budget !== null && (!Number.isFinite(budget) || budget < 0)) fail(400, 'VALIDATION', '预算需要是非负数字');
+    const wish = str(req.query.wish).trim();
+    if (wish && wish !== 'want' && wish !== 'visited') fail(400, 'VALIDATION', '待探店筛选参数无效');
     const people = s.allPeople(owner);
     const name = (pid: string) => people.find(p => p.id === pid)?.name ?? '某人';
     const restaurants = s.all('restaurants', owner).filter(r => !r.archived);
@@ -73,6 +75,8 @@ export function insightsRouter(db: FoodDB) {
         reasons.push(`「${tag}」可点：${d.name}`);
       }
       if (!matches) continue;
+      if (wish === 'want' && !r.wantToVisit) continue;
+      if (wish === 'visited' && r.wantToVisit) continue;
       if (budget !== null) {
         if (typeof r.budget !== 'number' || r.budget > budget) continue;
         reasons.push(`人均约 ${r.budget} 元`);
