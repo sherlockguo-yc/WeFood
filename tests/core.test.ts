@@ -64,6 +64,18 @@ describe('账号及记忆库', () => {
     expect((await f.agent.put(`/api/restaurants/${restaurant.id}`).set(headers).send({ name: '新名字', version: restaurant.version })).status).toBe(200);
     expect((await f.agent.put(`/api/restaurants/${restaurant.id}`).set(headers).send({ name: '覆盖', version: restaurant.version })).status).toBe(409);
   });
+  it('待探店标记默认关闭，可保存和切换', async () => {
+    const f = fixture(); const headers = await setup(f);
+    const ordinary = (await f.agent.post('/api/restaurants').set(headers).send({ name: '普通店' })).body.data;
+    expect(ordinary.wantToVisit).toBe(false);
+    const wish = (await f.agent.post('/api/restaurants').set(headers).send({ name: '想去的店', wantToVisit: true })).body.data;
+    expect(wish.wantToVisit).toBe(true);
+    const visited = await f.agent.put(`/api/restaurants/${wish.id}`).set(headers).send({ wantToVisit: false, version: wish.version });
+    expect(visited.status).toBe(200);
+    expect(visited.body.data.wantToVisit).toBe(false);
+    const listed = (await f.agent.get('/api/restaurants')).body.data as { id: string; wantToVisit: boolean }[];
+    expect(listed.find(r => r.id === wish.id)?.wantToVisit).toBe(false);
+  });
   it('独立账号不能读取、引用或分享别人的对象', async () => {
     const f = fixture(); const a = await setup(f);
     const restaurant = (await f.agent.post('/api/restaurants').set(a).send({ name: '私人的店' })).body.data;

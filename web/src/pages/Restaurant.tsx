@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { MapPin, Archive, Pencil, QrCode, Trash2 } from 'lucide-react';
+import { MapPin, Archive, BadgeCheck, BookmarkPlus, Pencil, QrCode, Trash2 } from 'lucide-react';
 import { ApiError, api, message, type Dish, type Opinion, type Person, type Restaurant, type TagGroup, type Feeling } from '../api.js';
 import { Button, CoverImage, FeelingIcon, Link, LoadState, Notice, PageHead, PhotoStrip, copyText, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
@@ -13,6 +13,7 @@ export function RestaurantPage({ id }: { id: string }) {
   const [panel, setPanel] = useState<'' | 'edit' | 'dish' | 'opinion' | `dish:${string}` | `opinion:${string}`>('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const menuSupported = /MicroMessenger|Meituan|Dianping/i.test(navigator.userAgent);
   const version = useRef(0);
   const back = '/shops';
@@ -102,6 +103,7 @@ export function RestaurantPage({ id }: { id: string }) {
             note: latest.note,
             tags: latest.tags,
             budget: latest.budget,
+            wantToVisit: latest.wantToVisit ?? false,
             photos: latest.photos,
             menuQr: latest.menuQr ?? null,
             menuUrl: latest.menuUrl ?? '',
@@ -113,8 +115,9 @@ export function RestaurantPage({ id }: { id: string }) {
     }
   }
   async function act(fn: () => Promise<unknown>, ok: string) {
-    setError('');
-    try { await fn(); done(ok); } catch (x) { setError(message(x)); }
+    if (busy) return;
+    setBusy(true); setError('');
+    try { await fn(); done(ok); } catch (x) { setError(message(x)); } finally { setBusy(false); }
   }
   async function destroy() {
     if (!confirm(`彻底删除「${r.name}」？店铺、菜品和相关评价都会删除，无法恢复。`)) return;
@@ -125,12 +128,12 @@ export function RestaurantPage({ id }: { id: string }) {
 
   return (
     <>
-      <PageHead title={r.name} back={back} sub={<>{r.archived && <span className="badge">已归档</span>} {r.tags.join(' · ')}</>} />
+      <PageHead title={r.name} back={back} sub={<>{r.archived && <span className="badge">已归档</span>}{r.wantToVisit && <span className="badge badge-wish">待探店</span>} {r.tags.join(' · ')}</>} />
       {notice && <Notice tone="ok">{notice}</Notice>}
       {error && <Notice tone="error">{error}</Notice>}
 
       {panel === 'edit' ? (
-        <RestaurantForm initial={{ name: r.name, address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? '' }} groups={tagGroups} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
+        <RestaurantForm initial={{ name: r.name, address: r.address, location: r.location ?? null, note: r.note, tags: r.tags, budget: r.budget, wantToVisit: r.wantToVisit ?? false, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? '' }} groups={tagGroups} submitLabel="保存店铺" onSubmit={saveRestaurant} onCancel={() => setPanel('')} />
       ) : (
         <section className="card">
           {r.photos[0] && <CoverImage src={photoMedium(r.photos[0])} alt={r.name} className="shop-cover" />}
@@ -140,7 +143,10 @@ export function RestaurantPage({ id }: { id: string }) {
           {r.note && <p className="note">{r.note}</p>}
           <PhotoStrip ids={r.photos.slice(1)} />
           <div className="row shop-actions">
-            {!r.archived && <button type="button" className="dish-rate" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>评价</button>}
+            {!r.archived && (r.wantToVisit
+              ? <Button variant="soft" disabled={busy} onClick={() => void act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { wantToVisit: false, version: version.current } }), '已标记去过')}><BadgeCheck size={16} aria-hidden />去过啦</Button>
+              : <Button variant="ghost" disabled={busy} onClick={() => void act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { wantToVisit: true, version: version.current } }), '已加入待探店')}><BookmarkPlus size={16} aria-hidden />加入待探店</Button>)}
+            {!r.archived && !r.wantToVisit && <button type="button" className="dish-rate" onClick={() => setPanel(panel === 'opinion' ? '' : 'opinion')}>评价</button>}
             <Button variant="ghost" onClick={() => setPanel('edit')}><Pencil size={16} aria-hidden />编辑</Button>
             {r.archived
               ? <><Button variant="ghost" onClick={() => act(() => api(`/restaurants/${r.id}`, { method: 'PUT', json: { archived: false, version: version.current } }), '已恢复这家店')}>恢复</Button><Button variant="danger" onClick={destroy}><Trash2 size={16} aria-hidden />彻底删除</Button></>

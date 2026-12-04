@@ -25,6 +25,7 @@ export const schemas = {
     tags: tagList,
     budget: z.number().int().nonnegative().max(1000000).nullable().default(null),
     archived: z.boolean().default(false),
+    wantToVisit: z.boolean().default(false),
     photos: ids,
     menuUrl: text(2000).default(''),
     menuProgram: text(500).default(''),

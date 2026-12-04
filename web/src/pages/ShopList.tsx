@@ -16,6 +16,8 @@ export function ShopList() {
   const term = query.trim().toLowerCase();
   const matches = (shop: Restaurant) => !term || [shop.name, shop.address, ...shop.tags].some(v => v.toLowerCase().includes(term));
   const active = all.filter(shop => !shop.archived && matches(shop));
+  const wishlist = active.filter(shop => shop.wantToVisit);
+  const visited = active.filter(shop => !shop.wantToVisit);
   const archived = all.filter(shop => shop.archived && matches(shop));
   const archivedTotal = all.filter(shop => shop.archived).length;
 
@@ -33,6 +35,20 @@ export function ShopList() {
     } catch (x) { setError(message(x)); }
   }
 
+  const shopCard = (shop: Restaurant, wish: boolean) => <li key={shop.id}>
+    <Link to={`/restaurants/${encodeURIComponent(shop.id)}`} className="card result">
+      <div className="result-row">
+        <CoverImage src={shop.photos[0] ? photoThumb(shop.photos[0]) : undefined} alt={shop.name} className="result-cover" fallback="store" />
+        <div className="result-main">
+          <h2>{shop.name}</h2>
+          {shop.address && <p className="muted small">{shop.address}</p>}
+          {shop.tags.length > 0 && <p className="tags-line">{shop.tags.join(' · ')}</p>}
+          <p className="result-more">{wish ? '看看这家店' : '查看菜品与评价'} <ChevronRight size={14} aria-hidden /></p>
+        </div>
+      </div>
+    </Link>
+  </li>;
+
   return (
     <>
       <div className="shop-toolbar">
@@ -42,23 +58,19 @@ export function ShopList() {
       {error && <Notice tone="error">{error}</Notice>}
       {adding && <RestaurantForm groups={groups.data ?? []} submitLabel="添加店铺" onSubmit={create} onCancel={() => setAdding(false)} />}
       {!shops.data ? <LoadState error={shops.error} onRetry={shops.reload} />
-        : active.length ? (
-          <ol className="list">
-            {active.map(shop => <li key={shop.id}>
-              <Link to={`/restaurants/${encodeURIComponent(shop.id)}`} className="card result">
-                <div className="result-row">
-                  <CoverImage src={shop.photos[0] ? photoThumb(shop.photos[0]) : undefined} alt={shop.name} className="result-cover" fallback="store" />
-                  <div className="result-main">
-                    <h2>{shop.name}</h2>
-                    {shop.address && <p className="muted small">{shop.address}</p>}
-                    {shop.tags.length > 0 && <p className="tags-line">{shop.tags.join(' · ')}</p>}
-                    <p className="result-more">查看菜品与评价 <ChevronRight size={14} aria-hidden /></p>
-                  </div>
-                </div>
-              </Link>
-            </li>)}
-          </ol>
-        ) : <Empty title={term ? '没有找到店铺' : archivedTotal ? '没有未归档的店铺' : '还没有店铺'}><Button variant="soft" onClick={() => setAdding(true)}>添加店铺</Button></Empty>}
+        : active.length ? <>
+          {wishlist.length > 0 && <section aria-label="待探店">
+            <div className="section-title"><h2>待探店</h2><span className="muted small">{wishlist.length} 家</span></div>
+            <ol className="list">{wishlist.map(shop => shopCard(shop, true))}</ol>
+          </section>}
+          {visited.length > 0 && <section aria-label="去过的店">
+            {wishlist.length > 0 && <div className="section-title"><h2>去过的店</h2><span className="muted small">{visited.length} 家</span></div>}
+            <ol className="list">{visited.map(shop => shopCard(shop, false))}</ol>
+          </section>}
+        </> : <Empty title={term ? '没有找到店铺' : archivedTotal ? '没有未归档的店铺' : '还没有店铺'}>
+          <Button variant="soft" onClick={() => setAdding(true)}>添加店铺</Button>
+          {!term && !archivedTotal && <p className="muted small">想去的店可以在添加时勾选「还没去过」。</p>}
+        </Empty>}
       {archived.length > 0 && <div className="archive-toggle">
         <Button variant="ghost" onClick={() => setShowArchived(x => !x)}>{showArchived ? '隐藏已归档' : `显示已归档（${archived.length}）`}</Button>
       </div>}

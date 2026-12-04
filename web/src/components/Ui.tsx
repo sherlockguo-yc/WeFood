@@ -34,6 +34,16 @@ export function Chip({ on, onClick, children, label }: { on: boolean; onClick: (
   return <button type="button" className={`chip${on ? ' is-on' : ''}`} aria-pressed={on} aria-label={label} onClick={onClick}>{children}</button>;
 }
 
+export function Switch({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+  return <label className="switch-field">
+    <span className="switch-copy"><span className="switch-label">{label}</span>{hint && <span className="field-hint">{hint}</span>}</span>
+    <span className="toggle-switch">
+      <input type="checkbox" role="switch" checked={checked} onChange={e => onChange(e.target.checked)} />
+      <span className="toggle-track" aria-hidden="true" />
+    </span>
+  </label>;
+}
+
 export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactElement<{ id?: string; 'aria-describedby'?: string }> }) {
   const id = useId();
   const controlId = children.props.id ?? id;

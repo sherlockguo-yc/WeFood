@@ -108,6 +108,26 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(shopCard.getByRole('heading', { name: '店铺评价' })).toBeVisible();
   await expect(shopCard.getByText('我', { exact: true })).toBeVisible();
 
+  await nav(page, '店铺').click();
+  await page.locator('.shop-toolbar').getByRole('button', { name: '添加店铺' }).click();
+  const wishForm = page.locator('form.card');
+  await wishForm.getByLabel('店名').fill('下次去');
+  await wishForm.getByRole('switch', { name: /还没去过/ }).click();
+  await wishForm.getByRole('button', { name: '添加店铺' }).click();
+  await expect(page.getByRole('heading', { name: '下次去', level: 1 })).toBeVisible();
+  await expect(page.getByText('待探店')).toBeVisible();
+  await nav(page, '吃什么').click();
+  await expect(page.locator('.result', { hasText: '下次去' }).getByText('待探店')).toBeVisible();
+  await nav(page, '店铺').click();
+  const wishlist = page.getByRole('region', { name: '待探店' });
+  await expect(wishlist).toContainText('下次去');
+  await wishlist.getByRole('link', { name: /下次去/ }).click();
+  await page.getByRole('button', { name: '去过啦' }).click();
+  await expect(page.getByRole('button', { name: '加入待探店' })).toBeVisible();
+  await nav(page, '店铺').click();
+  await expect(page.getByRole('region', { name: '待探店' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '下次去', level: 2 })).toBeVisible();
+
   await nav(page, '我的').click();
   await page.getByRole('link', { name: '人物与标签' }).click();
   const peopleCard2 = page.getByRole('region', { name: '人物' });

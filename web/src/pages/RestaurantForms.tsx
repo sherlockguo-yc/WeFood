@@ -1,10 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ApiError, api, message, newKey, type Dish, type Opinion, type Person, type TagGroup, type Feeling } from '../api.js';
 import type { FoodLocation } from '../api.js';
-import { Button, Chip, Field, FeelingPicker, Group, Notice, PhotoInput, PhotoStrip, QrInput, TagInput } from '../components/Ui.js';
+import { Button, Chip, Field, FeelingPicker, Group, Notice, PhotoInput, PhotoStrip, QrInput, Switch, TagInput } from '../components/Ui.js';
 import { PlacePicker } from '../components/PlacePicker.js';
 
-export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; photos: string[]; menuQr?: string | null; menuUrl?: string; menuProgram?: string };
+export type RestaurantInput = { name: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; wantToVisit: boolean; photos: string[]; menuQr?: string | null; menuUrl?: string; menuProgram?: string };
 
 export class FormConflictError<T = unknown> extends Error {
   constructor(message: string, public latest: T) { super(message); this.name = 'FormConflictError'; }
@@ -13,7 +13,7 @@ export class FormConflictError<T = unknown> extends Error {
 type DishInput = { name: string; variant: string; note: string; tags: string[]; photos: string[] };
 
 export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCancel }: { initial?: RestaurantInput; groups: TagGroup[]; submitLabel: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void }) {
-  const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', note: '', tags: [], budget: null, photos: [], menuQr: null, menuUrl: '', menuProgram: '' });
+  const [v, setV] = useState<RestaurantInput>(initial ?? { name: '', address: '', note: '', tags: [], budget: null, wantToVisit: false, photos: [], menuQr: null, menuUrl: '', menuProgram: '' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState<{ latest: RestaurantInput; message: string } | null>(null);
@@ -43,6 +43,7 @@ export function RestaurantForm({ initial, groups, submitLabel, onSubmit, onCance
       <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
       <PlacePicker address={v.address} location={v.location} keyword={v.name} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
       <Field label="人均（元）"><input className="restaurant-budget" inputMode="numeric" maxLength={7} value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
+      <Switch checked={v.wantToVisit} onChange={wantToVisit => set({ wantToVisit })} label="还没去过，先记下来" hint="加入待探店；去过后在店铺页点「去过啦」" />
       {sceneNames.length > 0 && <div className="tag-group" role="group" aria-label="适合场景">
         <span className="tag-cat">适合场景</span>
         <div className="chips scroll-chips">{sceneNames.map(t => <Chip key={t} on={v.tags.includes(t)} onClick={() => toggleTag(t)}>{t}</Chip>)}</div>
