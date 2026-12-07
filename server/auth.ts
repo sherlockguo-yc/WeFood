@@ -4,6 +4,7 @@ import { hash, compare } from 'bcryptjs';
 import { z } from 'zod';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
+import { readHome } from './preferences.js';
 export type AuthOptions = { db: FoodDB; setupToken: string; origins: string[]; secureCookie: boolean };
 export type Identity = { id: string; username: string; role: string; ownerId: string; sessionId: string; csrf: string };
 declare global { namespace Express { interface Request { identity?: Identity } } }
@@ -51,7 +52,7 @@ export function authSystem(options: AuthOptions) {
   router.get('/status', (req, res) => {
     let csrf = req.identity?.csrf || cookie(req, 'wefood_handshake');
     if (!csrf) { csrf = secret(); res.cookie('wefood_handshake', csrf, { httpOnly: true, secure: options.secureCookie, sameSite: 'strict', maxAge: 3600_000, path: '/' }); }
-    res.json({ data: { initialized: !!db.prepare('SELECT id FROM users LIMIT 1').get(), user: req.identity ? { id: req.identity.id, username: req.identity.username, role: req.identity.role } : null, csrf } });
+    res.json({ data: { initialized: !!db.prepare('SELECT id FROM users LIMIT 1').get(), user: req.identity ? { id: req.identity.id, username: req.identity.username, role: req.identity.role } : null, csrf, home: req.identity ? readHome(db, req.identity.id) : null } });
   });
   router.post('/setup', rateLimit, async (req, res) => {
     const c = credentials.parse(req.body);

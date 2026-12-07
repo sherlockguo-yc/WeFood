@@ -5,6 +5,9 @@ export const locationSchema = coordinatesSchema.extend({
   crs: z.literal('GCJ-02'), source: z.enum(['manual', 'tencent']), providerId: z.string().trim().min(1).max(200).optional()
 }).refine(p => p.source !== 'tencent' || !!p.providerId, '腾讯地点需有地点 ID');
 export type FoodLocation = z.infer<typeof locationSchema>;
+/** 默认位置：定位失败时地图的起点，跟着账号走。 */
+export const homeLocationSchema = z.object({ address: z.string().trim().min(1).max(300), location: locationSchema });
+export type HomeLocation = z.infer<typeof homeLocationSchema>;
 export type Place = { name: string; address: string; category: string; location: FoodLocation; distance?: number; city?: string; district?: string };
 export type MapPoi = { name: string; lat: number; lng: number };
 export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {

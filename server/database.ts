@@ -38,6 +38,16 @@ function migrate(db: FoodDB, dataDir: string) {
   run('007-family-members', () => migrateFamilyMembers(db));
   run('008-brand-sharing', () => migrateBrandSharing(db, dataDir));
   run('009-voice-drafts', () => migrateVoiceDrafts(db));
+  run('010-user-settings', () => migrateUserSettings(db));
+}
+
+/** 账号级偏好（目前是默认位置），换设备登录后仍然可用。 */
+function migrateUserSettings(db: FoodDB) {
+  db.exec(`CREATE TABLE IF NOT EXISTS user_settings (
+    user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    home TEXT CHECK(home IS NULL OR json_valid(home)),
+    updated_at TEXT NOT NULL
+  )`);
 }
 
 /** 语音/文字草稿：转写文本和抽取结果存库，中断或换设备后可以接着改。 */

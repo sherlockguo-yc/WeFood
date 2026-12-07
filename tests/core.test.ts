@@ -88,6 +88,36 @@ describe('账号及记忆库', () => {
     expect((await other.post('/api/shares').set(b).send({ title: '分享', restaurants: [restaurant.id], period: { unit: 'day', count: 7 } })).status).toBe(404);
     expect((await other.get('/api/restaurants')).body.data).toHaveLength(0);
   });
+  it('默认位置保存在账号，换设备登录后仍然可用', async () => {
+    const f = fixture(); const a = await setup(f);
+    const home = { address: '深圳市南山区科技园', location: { lat: 22.5405, lng: 113.9345, crs: 'GCJ-02', source: 'manual' } };
+    expect((await request(f.app).get('/api/settings/home')).status).toBe(401);
+    const saved = await f.agent.put('/api/settings/home').set(a).send(home);
+    expect(saved.status).toBe(200);
+    expect(saved.body.data).toMatchObject(home);
+    expect((await f.agent.get('/api/auth/status')).body.data.home).toMatchObject(home);
+
+    const other = request.agent(f.app); const h = await other.get('/api/auth/status');
+    const login = await other.post('/api/auth/login').set({ Origin: 'http://localhost', 'X-CSRF-Token': h.body.data.csrf }).send({ username: 'tester', password: 'test-password-123', device: '另一台手机' });
+    expect(login.status).toBe(200);
+    expect((await other.get('/api/settings/home')).body.data).toMatchObject(home);
+
+    const b = { Origin: 'http://localhost', 'X-CSRF-Token': login.body.data.csrf };
+    expect((await other.put('/api/settings/home').set(b).send({ ...home, address: '' })).status).toBe(400);
+    expect((await other.put('/api/settings/home').set(b).send({ ...home, location: { ...home.location, lat: 200 } })).status).toBe(400);
+    expect((await other.delete('/api/settings/home').set(b)).status).toBe(200);
+    expect((await f.agent.get('/api/settings/home')).body.data).toBe(null);
+    expect((await f.agent.get('/api/auth/status')).body.data.home).toBe(null);
+  });
+  it('默认位置只属于设置的账号', async () => {
+    const f = fixture(); const a = await setup(f);
+    expect((await f.agent.put('/api/settings/home').set(a).send({ address: '杭州市西湖区', location: { lat: 30.259, lng: 120.13, crs: 'GCJ-02', source: 'manual' } })).status).toBe(200);
+    const invite = (await f.agent.post('/api/auth/invites').set(a).send({})).body.data;
+    const other = request.agent(f.app); const h = await other.get('/api/auth/status');
+    const signup = await other.post('/api/auth/register').set({ Origin: 'http://localhost', 'X-CSRF-Token': h.body.data.csrf }).send({ username: 'friend', password: 'other-password-123', invite: invite.token });
+    expect(signup.status).toBe(201);
+    expect((await other.get('/api/settings/home')).body.data).toBe(null);
+  });
 });
 
 describe('公开快照', () => {

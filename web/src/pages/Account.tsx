@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, Download, House, KeyRound, LogOut, MapPin, Share2, Smartphone, Users } from 'lucide-react';
 import { api, message, type Restaurant, type UserInfo } from '../api.js';
 import { Button, Field, Link, LoadState, Notice, fmtTime, useLoad } from '../components/Ui.js';
-import { clearHome, getHome, setHome, type HomeLocation } from '../home.js';
+import { adoptHome, clearHome, getHome, saveHome, type HomeLocation } from '../home.js';
 import { LocationPickerPage, type PickedPlace } from '../components/LocationPickerPage.js';
 
 type Session = { id: string; device: string; createdAt: number; lastSeen: number; current: boolean };
@@ -71,28 +71,44 @@ function HomeLocationCard() {
   const [home, setHomeState] = useState<HomeLocation | null>(() => getHome());
   const shops = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
   const [open, setOpen] = useState(false);
-  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null);
   const initial = home?.location ?? shops.data?.find(r => r.location)?.location ?? null;
-  function save(picked: PickedPlace) {
-    const next = { address: picked.address, location: picked.location };
-    setHome(next);
-    setHomeState(next);
-    setOpen(false);
-    setNotice('已保存默认位置');
+  /** 别的设备刚改过默认位置时，进页面以账号里的最新值为准。 */
+  useEffect(() => {
+    let alive = true;
+    api<HomeLocation | null>('/settings/home')
+      .then(value => { if (!alive) return; adoptHome(value); setHomeState(value); })
+      .catch(() => { /* 开机时已经加载过，保留缓存 */ });
+    return () => { alive = false; };
+  }, []);
+  async function save(picked: PickedPlace) {
+    setBusy(true); setNotice(null);
+    try {
+      const saved = await saveHome({ address: picked.address, location: picked.location });
+      setHomeState(saved);
+      setOpen(false);
+      setNotice({ tone: 'ok', text: '已保存默认位置，登录这个账号的设备都会使用它' });
+    } catch (e) { setNotice({ tone: 'error', text: message(e) }); }
+    finally { setBusy(false); }
   }
-  function remove() {
-    clearHome();
-    setHomeState(null);
-    setNotice('已清除默认位置');
+  async function remove() {
+    setBusy(true); setNotice(null);
+    try {
+      await clearHome();
+      setHomeState(null);
+      setNotice({ tone: 'ok', text: '已清除默认位置' });
+    } catch (e) { setNotice({ tone: 'error', text: message(e) }); }
+    finally { setBusy(false); }
   }
   return <section className="card" aria-labelledby="home-title">
     <h2 className="card-title" id="home-title">默认位置</h2>
-    <p className="muted small">定位失败时，地图会从这里附近开始搜索。保存在这台设备。</p>
-    {notice && <Notice tone="ok">{notice}</Notice>}
+    <p className="muted small">定位失败时，地图会从这里附近开始搜索。保存在账号里，登录这台账号的设备通用。</p>
+    {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
     {home ? <p className="meta"><MapPin size={16} aria-hidden />{home.address}</p> : <p className="muted small">尚未设置</p>}
     <div className="row">
-      <Button variant="soft" onClick={() => { setNotice(''); setOpen(true); }}>{home ? '修改默认位置' : '设置默认位置'}</Button>
-      {home && <Button variant="ghost" onClick={remove}>清除</Button>}
+      <Button variant="soft" disabled={busy} onClick={() => { setNotice(null); setOpen(true); }}>{home ? '修改默认位置' : '设置默认位置'}</Button>
+      {home && <Button variant="ghost" disabled={busy} onClick={remove}>清除</Button>}
     </div>
     {open && <LocationPickerPage title="设置默认位置" initialLocation={initial}
       onClose={() => setOpen(false)} onApply={save} />}

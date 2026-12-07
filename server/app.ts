@@ -6,6 +6,7 @@ import { errorHandler } from './errors.js';
 import { insightsRouter } from './insights.js';
 import { libraryRouter } from './library.js';
 import { mediaRouter } from './media.js';
+import { preferencesRouter } from './preferences.js';
 import { publicShareRouter, shareRouter } from './shares.js';
 import { createMaps, mapsRouter, type MapsConfig } from './maps.js';
 import { createAi, type AiConfig } from './ai.js';
@@ -45,6 +46,7 @@ export function createApp(o: AppOptions) {
   app.use('/api', mediaRouter(o.db, o.dataDir));
   app.use('/api', shareRouter(o.db));
   app.use('/api', insightsRouter(o.db));
+  app.use('/api', preferencesRouter(o.db));
   app.use('/api/voice', voiceRouter({ db: o.db, ai, suggest: (keyword, owner) => maps.suggest({ keyword }, owner).then(r => r.places) }));
   app.use('/api', libraryRouter(o.db, o.dataDir));
   app.use('/api', (_req, res) => { res.status(404).json({ error: { code: 'NOT_FOUND', message: '接口不存在' } }); });

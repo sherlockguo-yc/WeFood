@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Store, UserRound, Utensils } from 'lucide-react';
 import { api, message, onUnauthorized, setCsrf, type UserInfo } from './api.js';
+import { adoptHome, initHome, type HomeLocation } from './home.js';
 import { navigate, useLocation } from './router.js';
 import { Button, Empty, Link, Notice } from './components/Ui.js';
 import { BrandLogo } from './components/BrandLogo.js';
@@ -32,8 +33,10 @@ function Private({ path }: { path: string }) {
   const [boot, setBoot] = useState<Boot>({ status: 'loading' });
   const load = useCallback(async () => {
     try {
-      const s = await api<{ initialized: boolean; user: UserInfo | null; csrf: string }>('/auth/status');
+      const s = await api<{ initialized: boolean; user: UserInfo | null; csrf: string; home: HomeLocation | null }>('/auth/status');
       setCsrf(s.csrf);
+      if (s.user) await initHome(s.home);
+      else adoptHome(null);
       setBoot(s.user ? { status: 'ready', user: s.user } : { status: 'auth', initialized: s.initialized });
     } catch (e) { setBoot({ status: 'error', error: message(e) }); }
   }, []);
