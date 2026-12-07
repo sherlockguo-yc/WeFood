@@ -43,12 +43,14 @@ export function MapExplorer({ points, focusId, onClearFocus, onSelect, onRefresh
   return <>
     {config.error && <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>}
     {config.data && <PlaceSearch places={places} enabled={config.data.searchEnabled} scope={scope} viewportScope={viewportScope} />}
-    <p className="muted small">{searchMode ? '蓝色：地图候选' : focus ? '橙色：这家店' : '橙色：我的店'}</p>
+    <div className="map-legend">
+      <p className="muted small">{searchMode ? '蓝色：地图候选' : focus ? '橙色：这家店' : '橙色：我的店'}</p>
+      {!!focus && !searchMode && onClearFocus && <button type="button" className="link-btn" onClick={onClearFocus}>显示全部店铺</button>}
+    </div>
     <FoodMap points={mapPoints} center={mapCenter} variant={searchMode ? 'candidate' : 'private'} autoLocate={!searchMode && !focus} onNear={places.setCenter} onViewChange={setView}
       onPoi={p => { setNotice(''); setError(''); onSelect(''); void places.poi(p); }}
       onSelect={id => { if (searchMode) { const p = places.rows[Number(id.slice(4))]; if (p) places.choose(p); } else onSelect(id); }} />
     {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); library.reload(); onRefresh(); }}>回到自己的店铺</Button>}
-    {!!focus && !searchMode && onClearFocus && <Button variant="ghost" onClick={onClearFocus}>显示全部店铺</Button>}
     {notice && <Notice tone="ok">{notice}</Notice>}
     {error && <Notice tone="error">{error}</Notice>}
     {candidate && <section className="card map-result" aria-label="地图店铺卡片">

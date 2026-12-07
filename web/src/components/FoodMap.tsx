@@ -220,9 +220,9 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
   }
 
   useEffect(() => {
-    if (!autoLocate || !ready || autoTried.current) return;
+    if (!ready || autoTried.current) return;
     autoTried.current = true;
-    void near(true);
+    if (autoLocate) void near(true);
   }, [autoLocate, ready]);
 
   return <div className="food-map">

@@ -82,7 +82,7 @@ export function Discover() {
       {!res.data ? <LoadState error={res.error} onRetry={res.reload} />
         : view === 'map' ? (
           <section aria-label="地图找店">
-            <p className="muted small">{points.length} 家已标记 · {unlocated.length} 家待标记。</p>
+            <p className="muted small">{mapFocus ? '已定位到这家店' : `${points.length} 家已标记`} · {unlocated.length} 家待标记。</p>
             <MapExplorer points={points} focusId={mapFocus || undefined} onClearFocus={clearMapFocus} onSelect={setMapSelection} onRefresh={res.reload} />
             {picked && <section className="card map-result" aria-label="选中的店铺">
               <h2>{picked.restaurant.name}{picked.restaurant.wantToVisit && <span className="badge badge-wish">待探店</span>}</h2><p className="small">{picked.restaurant.address}</p>
