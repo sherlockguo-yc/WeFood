@@ -59,7 +59,7 @@ export function voiceRouter(options: { db: FoodDB; ai: AiService; suggest?: (key
   const needDraft = (owner: string, id: string): DraftRow =>
     (db.prepare('SELECT * FROM voice_drafts WHERE owner_id=? AND id=?').get(owner, id) as DraftRow | undefined) ?? fail(404, 'NOT_FOUND', '草稿不存在或无权访问');
 
-  /** 已有店名和菜名既给识别当词表，也给抽取当上下文。 */
+  /** 已有店名和菜名给抽取当上下文，帮模型判断哪些是已知店铺和菜。 */
   const knownNames = (owner: string) => ({
     restaurants: s.all('restaurants', owner).slice(0, 60).map(r => str(r.name)).filter(Boolean),
     dishes: s.all('dishes', owner).slice(0, 120).map(d => str(d.name)).filter(Boolean)
@@ -95,7 +95,7 @@ export function voiceRouter(options: { db: FoodDB; ai: AiService; suggest?: (key
     return {
       transcript,
       restaurant: {
-        name: r.name, brandId: '', brandName: r.brandName, address: r.addressText, location: null,
+        name: r.name, brandId: '', brandName: r.brandName && r.brandName !== r.name ? r.brandName : '', address: r.addressText, location: null,
         note: r.note, tags: r.tags.filter(t => allowed.has(t)), budget: r.budget, wantToVisit: r.wantToVisit,
         archived: false, photos: [], menuUrl: '', menuProgram: '', menuQr: null
       },
@@ -131,8 +131,7 @@ export function voiceRouter(options: { db: FoodDB; ai: AiService; suggest?: (key
     const owner = me(req);
     const file = req.file;
     if (!file) fail(400, 'NO_AUDIO', '没有收到录音，请重新录制');
-    const { restaurants, dishes } = knownNames(owner);
-    const text = await ai.transcribe({ buffer: file.buffer, mime: file.mimetype, owner, vocabulary: [...restaurants, ...dishes] });
+    const text = await ai.transcribe({ buffer: file.buffer, mime: file.mimetype, owner });
     res.json({ data: { text } });
   });
 

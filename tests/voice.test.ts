@@ -72,21 +72,20 @@ describe('语音与文字草稿', () => {
     expect((await agent.post('/api/restaurants').set(headers).send({ name: '手动店' })).status).toBe(201);
   });
 
-  it('录音转文字用 Base64 Data URI，上游拒绝词表时退回最小请求', async () => {
-    const ai = fakeAi([body => (isAsr(body) && body.messages.length > 1 ? new Response('{"error":"bad request"}', { status: 400 }) : completion('今天在海岸城吃了海底捞'))]);
+  it('录音转文字用 Base64 Data URI + asr_options；上游拒绝 asr_options 时退回最小请求', async () => {
+    const ai = fakeAi([body => (isAsr(body) && body.asr_options ? new Response('{"error":"bad request"}', { status: 400 }) : completion('今天在海岸城吃了海底捞'))]);
     const f = fixture({ key: 'k' }, ai.fetchImpl); const { agent, headers } = await login(f);
-    await agent.post('/api/restaurants').set(headers).send({ name: '海底捞' });
     const r = await agent.post('/api/voice/transcribe').set(headers).attach('audio', Buffer.from('fake-audio'), { filename: 'voice.webm', contentType: 'audio/webm;codecs=opus' });
     expect(r.status).toBe(200);
     expect(r.body.data.text).toBe('今天在海岸城吃了海底捞');
     expect(ai.calls).toHaveLength(2);
     const first = ai.calls[0];
     expect(first.model).toBe('qwen3-asr-flash');
-    expect(first.messages[0].role).toBe('system');
-    expect(first.messages[0].content).toContain('海底捞');
-    expect(first.messages[1].content[0].input_audio.data.startsWith('data:audio/webm;base64,')).toBe(true);
+    /** 实测 qwen3-asr-flash 不接受 system 词表消息（400），所以只发一条音频消息。 */
+    expect(first.messages).toHaveLength(1);
+    expect(first.messages[0].content[0].input_audio.data.startsWith('data:audio/webm;base64,')).toBe(true);
     expect(first.asr_options).toMatchObject({ language: 'zh', enable_itn: true });
-    /** 第二次退回最小请求：没有 system 词表，也没有 asr_options。 */
+    /** 第二次退回最小请求：没有 asr_options。 */
     expect(ai.calls[1].messages).toHaveLength(1);
     expect(ai.calls[1].asr_options).toBeUndefined();
   });
@@ -102,6 +101,10 @@ describe('语音与文字草稿', () => {
     await agent.post('/api/people').set(headers).send({ name: '老婆' });
     const r = await agent.post('/api/voice/drafts').set(headers).send({ text: '今天在海岸城三楼吃了海底捞…' });
     expect(r.status).toBe(201);
+    /** 结构化输出不能设 max_tokens（会被截断），并关闭思考模式避免十几秒延迟。 */
+    expect(ai.calls[0].max_tokens).toBeUndefined();
+    expect(ai.calls[0].enable_thinking).toBe(false);
+    expect(ai.calls[0].response_format.type).toBe('json_schema');
     const draft = r.body.data;
     /** 不在标签体系里的标签被丢掉，菜价留在备注里。 */
     expect(draft.restaurant).toMatchObject({ name: '海底捞', address: '海岸城三楼', budget: 120, tags: ['辣'], note: '排队半小时' });
