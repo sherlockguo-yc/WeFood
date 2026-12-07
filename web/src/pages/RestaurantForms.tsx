@@ -220,13 +220,16 @@ export function DishForm({ restaurantId, dish, groups, brandName, onDone, onConf
       </Notice>}
       {error && <Notice tone="error">{error}</Notice>}
       {brandName && <p className="field-hint">「{brandName}」同品牌共享菜品：新增或修改会同步到所有分店。</p>}
+      <PhotoStrip ids={v.photos} onRemove={id => setV({ ...v, photos: v.photos.filter(p => p !== id) })} />
+      <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
       <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
       <Field label="规格/份量（可选）" hint="如：小份、大份、微辣；同菜名不同规格会当成两道菜"><input maxLength={100} value={v.variant} onChange={e => setV({ ...v, variant: e.target.value })} /></Field>
       <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={dishGroups} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => setV({ ...v, note: e.target.value })} /></Field>
-      <PhotoStrip ids={v.photos} onRemove={id => setV({ ...v, photos: v.photos.filter(p => p !== id) })} />
-      <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
-      <div className="row form-actions"><Button type="submit" disabled={busy || !!conflict}>{busy ? '保存中…' : '保存菜品'}</Button><Button variant="ghost" onClick={onCancel}>取消</Button></div>
+      <div className="row form-actions dish-form-actions">
+        <Button variant="ghost" onClick={onCancel}>取消</Button>
+        <Button type="submit" disabled={busy || !!conflict}>{busy ? '保存中…' : '保存菜品'}</Button>
+      </div>
     </form>
   );
 }
