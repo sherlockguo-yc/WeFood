@@ -112,8 +112,8 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
       </section>
 
       <FormSection title="品牌与分类标签" aside="可选" defaultOpen={mode === 'edit' && hasBrandOrTags}>
-        <Field label="品牌（连锁店可选）" hint="同品牌分店共享菜品和菜品评价；店铺整体评价仍按分店。">
-          <input list="brand-options" maxLength={120} value={v.brandName} onChange={e => set({ brandName: e.target.value })} placeholder="不填就是独立小店" />
+        <Field label="品牌（可选）">
+          <input list="brand-options" maxLength={120} value={v.brandName} onChange={e => set({ brandName: e.target.value })} />
         </Field>
         <datalist id="brand-options">{brands.map(b => <option key={b.id} value={b.name} />)}</datalist>
         {sceneNames.length > 0 && <div className="tag-group" role="group" aria-label="适合场景">

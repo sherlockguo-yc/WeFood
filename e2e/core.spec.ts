@@ -166,7 +166,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(page).toHaveURL(/\/restaurants\/[^/]+\/edit$/);
   const editShop = page.locator('form.card.restaurant-form');
   await editShop.getByRole('button', { name: /品牌与分类标签/ }).click();
-  await editShop.getByLabel('品牌（连锁店可选）').fill('同一品牌');
+  await editShop.getByLabel('品牌（可选）').fill('同一品牌');
   await nav(page, '店铺').click();
   await expect(page.getByRole('dialog', { name: '放弃修改？' })).toBeVisible();
   await page.getByRole('button', { name: '继续编辑' }).click();
@@ -191,7 +191,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const chainForm = page.locator('form.card.restaurant-form');
   await chainForm.getByLabel('店名').fill('品牌二店');
   await chainForm.getByRole('button', { name: /品牌与分类标签/ }).click();
-  await chainForm.getByLabel('品牌（连锁店可选）').fill('同一品牌');
+  await chainForm.getByLabel('品牌（可选）').fill('同一品牌');
   await chainForm.getByRole('button', { name: '自定义' }).click();
   const customTagDialog = page.getByRole('dialog', { name: '添加自定义标签' });
   await customTagDialog.getByLabel('标签名').fill('下雨想吃');
