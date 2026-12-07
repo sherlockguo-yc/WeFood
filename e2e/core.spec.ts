@@ -63,7 +63,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await shopForm.getByRole('button', { name: '添加店铺' }).click();
   await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
   await expect(page.getByText('已添加店铺')).toBeVisible();
-  await expect(page.getByText('扫码点餐')).toBeVisible();
+  await expect(page.getByText('点餐码', { exact: true })).toBeVisible();
 
   // 店铺照片集中在一个轮播里：封面不再和下方缩略图重复
   await expect(page.locator('.shop-gallery')).toBeVisible();
@@ -230,7 +230,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await nav(page, '店铺').click();
   await page.getByRole('link', { name: /测试小馆/ }).click();
   await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
-  await expect(page.getByText('扫码点餐')).toBeVisible();
+  await expect(page.getByText('点餐码', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: '添加菜品' }).click();
   await page.locator('form.compact-add').getByLabel('菜名').fill('白灼菜心');
   await page.locator('form.compact-add').getByRole('button', { name: '添加这道菜' }).click();

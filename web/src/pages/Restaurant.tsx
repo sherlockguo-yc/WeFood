@@ -149,7 +149,7 @@ export function RestaurantPage({ id }: { id: string }) {
         <Button variant="soft" onClick={() => setSheet({ kind: 'shop' })}>评价这家店</Button>
       </div>}
       {(r.menuQr || r.menuUrl || r.menuProgram) && <details className="order-menu">
-        <summary><QrCode size={16} aria-hidden /><span>扫码点餐</span><span className="muted small">点餐码</span></summary>
+        <summary><QrCode size={16} aria-hidden /><span>点餐码</span></summary>
         <div className="order-menu-body">
           {r.menuQr && <img className="order-qr" src={photoMedium(r.menuQr)} alt="点餐二维码" />}
           <div className="order-menu-actions">
