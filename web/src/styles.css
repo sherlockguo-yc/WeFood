@@ -484,6 +484,7 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .order-menu-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .order-menu-body .muted { margin: 0; }
 .qr-input { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.qr-preview-wrap { position: relative; flex: none; }
 .qr-form-preview { width: 112px; height: auto; display: block; border: 1px solid var(--line); border-radius: var(--radius-sm); }
 .qr-input .btn { flex: none; }
 

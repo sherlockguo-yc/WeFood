@@ -453,7 +453,10 @@ export function QrInput({ value, onChange }: { value?: string | null; onChange: 
   const [error, setError] = useState('');
   return (
     <div className="qr-input">
-      {value && <img className="qr-form-preview" src={photoMedium(value)} alt="点餐二维码" />}
+      {value && <div className="qr-preview-wrap">
+        <img className="qr-form-preview" src={photoMedium(value)} alt="点餐二维码" />
+        <button type="button" className="photo-x" aria-label="移除点餐二维码" onClick={() => onChange(null)}><X size={16} aria-hidden /></button>
+      </div>}
       <label className={`btn btn-soft${busy ? ' is-busy' : ''}`}>
         <QrCode size={18} aria-hidden />{busy ? '上传中…' : value ? '替换二维码' : '上传二维码'}
         <input className="visually-hidden" type="file" accept="image/*" disabled={busy}
@@ -470,7 +473,6 @@ export function QrInput({ value, onChange }: { value?: string | null; onChange: 
             } catch (x) { setError(message(x)); } finally { setBusy(false); }
           }} />
       </label>
-      {value && <Button type="button" variant="ghost" onClick={() => onChange(null)}>移除</Button>}
       {error && <p className="error-text" role="alert">{error}</p>}
     </div>
   );
