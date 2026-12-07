@@ -22,6 +22,7 @@
   --shadow: 0 4px 12px rgba(42, 34, 29, .08);
   --shadow-modal: 0 12px 32px rgba(42, 34, 29, .22);
   --overlay: rgba(42, 34, 29, .48);
+  --overlay-pill: rgba(42, 34, 29, .68);
   --overlay-strong: #16100C;
   --tabbar: 64px;
   --z-sticky: 10;
@@ -242,20 +243,21 @@ textarea { min-height: 88px; resize: vertical; }
 .shop-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--paper-deep); margin-bottom: 10px; }
 .shop-cover.cover-placeholder { display: flex; }
 /* 店铺照片统一放在顶部轮播，避免同一组照片在页面里出现两次 */
-.shop-gallery { margin-bottom: 10px; }
-.shop-gallery-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; border-radius: var(--radius-sm); background: var(--paper-deep); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.shop-gallery { display: grid; margin-bottom: 10px; }
+.shop-gallery-track { grid-area: 1 / 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; border-radius: var(--radius-sm); background: var(--paper-deep); scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .shop-gallery-track::-webkit-scrollbar { display: none; }
 .shop-gallery-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: block; padding: 0; border: 0; background: none; color: inherit; cursor: zoom-in; appearance: none; }
 .shop-gallery .shop-cover { margin-bottom: 0; border-radius: 0; }
-.shop-gallery-bar { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .375rem; }
-.gallery-nav { width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); color: var(--ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.gallery-nav:disabled { opacity: .4; cursor: default; }
-@media (hover: hover) { .gallery-nav:not(:disabled):hover { border-color: var(--accent); color: var(--accent); } }
+.shop-gallery-bar { grid-area: 1 / 1; align-self: end; justify-self: center; z-index: 1; display: flex; align-items: center; gap: .25rem; margin-bottom: .5rem; padding: .25rem .5rem; border-radius: 999px; background: var(--overlay-pill); color: var(--accent-ink); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+.gallery-nav { width: 1.5rem; height: 1.5rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.gallery-nav:disabled { opacity: .35; cursor: default; }
+@media (hover: hover) { .gallery-nav:not(:disabled):hover { background: rgba(255, 255, 255, .16); } }
+@media (hover: none) { .gallery-nav { display: none; } }
 .shop-gallery-dots { display: flex; align-items: center; gap: .125rem; }
-.gallery-dot { width: 2rem; height: 2rem; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.gallery-dot::after { content: ''; width: .5rem; height: .5rem; border: 1px solid var(--accent); border-radius: 50%; background: transparent; }
-.gallery-dot.is-on::after { background: var(--accent); }
-.shop-gallery-count { min-width: 2.25rem; text-align: center; color: var(--muted); font-size: .875rem; font-variant-numeric: tabular-nums; }
+.gallery-dot { width: 1.5rem; height: 1.5rem; padding: 0; border: 0; background: none; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+.gallery-dot::after { content: ''; width: .375rem; height: .375rem; border: 1px solid var(--accent-ink); border-radius: 50%; background: transparent; opacity: .6; }
+.gallery-dot.is-on::after { background: var(--accent-ink); opacity: 1; }
+.shop-gallery-count { min-width: 2rem; text-align: center; color: var(--accent-ink); font-size: .8125rem; font-variant-numeric: tabular-nums; }
 .dish-thumb { width: 48px; height: 48px; flex: none; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--paper-deep); }
 .dish-thumb.cover-placeholder { display: flex; }
 .share-cover { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-sm); display: block; background: var(--paper-deep); margin: 8px 0; }

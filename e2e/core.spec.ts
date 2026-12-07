@@ -70,7 +70,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(page.locator('.shop-gallery')).toBeVisible();
   await expect(page.locator('.shop-gallery-slide')).toHaveCount(2);
   await expect(page.locator('.shop-gallery-count')).toHaveText('1 / 2');
-  await page.getByRole('button', { name: '下一张照片' }).click();
+  await page.getByRole('button', { name: '第 2 张照片', exact: true }).click();
   await expect(page.locator('.shop-gallery-count')).toHaveText('2 / 2');
   await page.getByRole('button', { name: /查看第 2 张照片/ }).click();
   const lightbox = page.locator('.lightbox');
