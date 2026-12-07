@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Archive, BadgeCheck, BookmarkPlus, MapPin, MoreHorizontal, Pencil, QrCode, Store, Trash2 } from 'lucide-react';
 import { api, message, type Dish, type Feeling, type Opinion, type Person, type Restaurant } from '../api.js';
-import { BottomSheet, Button, Chip, ConfirmDialog, CoverImage, FeelingIcon, Lightbox, Link, LoadState, Notice, PageHead, PhotoStrip, ShopGallery, Toast, copyText, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
+import { BottomSheet, Button, Chip, ConfirmDialog, DishPhotos, FeelingIcon, Lightbox, Link, LoadState, Notice, PageHead, ShopGallery, Toast, copyText, isNegative, isPositive, photoMedium, useLoad } from '../components/Ui.js';
 import { OpinionSheet, type OpinionTarget } from '../components/OpinionSheet.js';
 import { DishQuickAdd } from './RestaurantForms.js';
 import { navigate, takeFlash } from '../router.js';
@@ -196,7 +196,6 @@ export function RestaurantPage({ id }: { id: string }) {
             return (
               <div className="dish-row" key={d.id}>
                 <div className="dish-top">
-                  {d.photos[0] && <CoverImage src={photoThumb(d.photos[0])} alt={d.name} className="dish-thumb" onOpen={() => openPhotos(d.photos, d.name)} />}
                   <div className="dish-name">
                     <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}{!d.archived && unrated.length > 0 && <span className="badge unrated-badge" title={unrated.map(p => p.name).join('、')}>未评 {unrated.length}</span>}</h3>
                   </div>
@@ -205,6 +204,7 @@ export function RestaurantPage({ id }: { id: string }) {
                     <button type="button" className="page-more" aria-label={`${d.name} 的更多操作`} onClick={() => setDishMenu(d)}><MoreHorizontal size={16} aria-hidden /></button>
                   </div>
                 </div>
+                <DishPhotos ids={d.photos} name={d.name} onOpen={index => openPhotos(d.photos, d.name, index)} />
                 <div className="dish-content">
                   {d.tags.length > 0 && <p className="tags-line">{d.tags.join(' · ')}</p>}
                   {d.origin && <details className="small">
@@ -213,7 +213,6 @@ export function RestaurantPage({ id }: { id: string }) {
                   </details>}
                   {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
                   {ops.some(o => o.note) && <ul className="dish-notes">{ops.filter(o => o.note).map(o => <li key={o.id}>{people.find(p => p.id === o.personId)?.name ?? '某人'}：{o.note}</li>)}</ul>}
-                  <PhotoStrip ids={d.photos.slice(1)} onOpen={photoId => openPhotos(d.photos, d.name, Math.max(0, d.photos.indexOf(photoId)))} />
                 </div>
               </div>
             );

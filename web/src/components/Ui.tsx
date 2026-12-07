@@ -302,6 +302,23 @@ function GalleryImage({ id, alt, eager }: { id: string; alt: string; eager: bool
   return <img className="shop-cover" src={photoMedium(id)} alt={alt} loading={eager ? 'eager' : 'lazy'} draggable={false} onError={() => setFailed(true)} />;
 }
 
+/** 菜品照片固定在菜名下方，多张并排，不再混进评价内容。 */
+export function DishPhotos({ ids, name, onOpen }: { ids: string[]; name: string; onOpen: (index: number) => void }) {
+  if (!ids.length) return null;
+  return <div className="dish-photos" role="group" aria-label={`${name} 的照片`}>
+    {ids.map((id, index) => <DishPhoto key={id} id={id} alt={`${name} 照片 ${index + 1}`} onOpen={() => onOpen(index)} />)}
+  </div>;
+}
+
+function DishPhoto({ id, alt, onOpen }: { id: string; alt: string; onOpen: () => void }) {
+  const [failed, setFailed] = useState(false);
+  return <button type="button" className="dish-photo" aria-label={`查看大图：${alt}`} onClick={onOpen}>
+    {failed
+      ? <span className="dish-photo-ph" role="img" aria-label="照片无法加载"><ImageOff size={20} aria-hidden /></span>
+      : <img src={photoThumb(id)} alt={alt} loading="lazy" draggable={false} onError={() => setFailed(true)} />}
+  </button>;
+}
+
 export function CoverImage({ src, alt, className, fallback = 'image', onOpen }: { src?: string; alt: string; className: string; fallback?: 'store' | 'image'; onOpen?: (src: string) => void }) {
   const [failed, setFailed] = useState(false);
   if (!src || failed) {

@@ -86,12 +86,20 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await quickAdd.getByLabel('菜名').fill('清蒸鱼');
   await quickAdd.getByLabel('规格（可选）').fill('例牌');
   await quickAdd.getByRole('button', { name: '标签、备注、照片' }).click();
-  await quickAdd.locator('.photo-input input[type=file]').setInputFiles({ name: 'fish.png', mimeType: 'image/png', buffer: photo });
-  await expect(quickAdd.locator('.photo img')).toBeVisible();
+  await quickAdd.locator('.photo-input input[type=file]').setInputFiles([
+    { name: 'fish.png', mimeType: 'image/png', buffer: photo },
+    { name: 'fish-2.png', mimeType: 'image/png', buffer: photo }
+  ]);
+  await expect(quickAdd.locator('.photo img')).toHaveCount(2);
   await quickAdd.getByRole('button', { name: '添加这道菜' }).click();
   const fish = page.locator('.dish-row', { hasText: '清蒸鱼' });
   await expect(fish).toBeVisible();
   await expect(fish.getByText('（例牌）')).toBeVisible();
+  await expect(fish.locator('.dish-photos .dish-photo')).toHaveCount(2);
+  await fish.getByRole('button', { name: /查看大图：清蒸鱼 照片 2/ }).click();
+  await expect(lightbox.locator('.lightbox-count')).toHaveText('2 / 2');
+  await lightbox.getByRole('button', { name: '关闭大图' }).click();
+  await expect(page.locator('.lightbox')).toHaveCount(0);
   for (const name of ['凉拌木耳', '麻婆豆腐', '酸梅汤']) {
     await page.getByRole('button', { name: '添加菜品' }).click();
     await page.locator('form.compact-add').getByLabel('菜名').fill(name);

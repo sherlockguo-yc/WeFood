@@ -290,6 +290,12 @@ textarea { min-height: 88px; resize: vertical; }
 .dish-actions .btn { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; }
 .shop-actions .dish-rate { min-height: 44px; padding: 0 14px; font-size: 14px; }
 .dish-content { margin-top: 2px; min-width: 0; }
+.dish-photos { display: flex; gap: .375rem; overflow-x: auto; margin: .25rem 0 .125rem; padding-bottom: .125rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.dish-photos::-webkit-scrollbar { display: none; }
+.dish-photo { flex: none; width: 4rem; height: 4rem; padding: 0; border: 0; border-radius: var(--radius-sm); background: var(--paper-deep); overflow: hidden; cursor: zoom-in; }
+.dish-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.dish-photo-ph { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); }
+@media (hover: hover) { .dish-photo:hover { outline: 2px solid var(--focus); outline-offset: 1px; } }
 .dish-content p { margin: 1px 0 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .dish-content .tags-line { margin: 2px 0 0; }
 .dish-notes { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 1px; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
