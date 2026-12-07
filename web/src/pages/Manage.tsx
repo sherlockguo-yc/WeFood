@@ -77,7 +77,7 @@ function PeopleCard() {
           </ul>
         )}
       <form className="inline-add people-add" onSubmit={(e: FormEvent) => { e.preventDefault(); if (name.trim()) void run(async () => { await api('/people', { method: 'POST', json: { name: name.trim() } }); setName(''); }); }}>
-        <input aria-label="新人物名字" placeholder="如：女朋友、小王" value={name} maxLength={60} onChange={e => setName(e.target.value)} />
+        <input aria-label="新人物名字" placeholder="输入名字" value={name} maxLength={60} onChange={e => setName(e.target.value)} />
         <Button type="submit" disabled={!name.trim()}>添加</Button>
       </form>
       {destroying && <ConfirmDialog title={`彻底删除「${destroying.name}」？`} confirmLabel="彻底删除" cancelLabel="取消" danger
