@@ -110,6 +110,8 @@ export function RestaurantPage({ id }: { id: string }) {
   };
   const restoreShop = () => void act(async () => { await putRestaurantFresh({ archived: false }); patchRestaurant({ archived: false }); }, '已恢复这家店');
   const archiveShop = () => void act(async () => { await api(`/restaurants/${r.id}`, { method: 'DELETE' }); patchRestaurant({ archived: true }); }, '已归档这家店', () => void act(async () => { await putRestaurantFresh({ archived: false }); patchRestaurant({ archived: false }); }, '已恢复'));
+  const markVisited = () => void act(async () => { const rec = await putRestaurant({ wantToVisit: false }); version.current = rec.version; patchRestaurant({ wantToVisit: false }); }, '已标记为吃过');
+  const markWantToVisit = () => void act(async () => { const rec = await putRestaurant({ wantToVisit: true }); version.current = rec.version; patchRestaurant({ wantToVisit: true }); }, '已改为待探店');
   const destroyShop = async () => {
     setBusy(true); setError('');
     try { await api(`/restaurants/${r.id}/permanent`, { method: 'DELETE' }); navigate('/shops'); }
@@ -141,12 +143,9 @@ export function RestaurantPage({ id }: { id: string }) {
       {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
       {r.note && <p className="note">{r.note}</p>}
       <PhotoStrip ids={r.photos.slice(1)} onOpen={photoId => open(photoMedium(photoId), `${r.name} 照片`)} />
-      <div className="row shop-actions">
-        {!r.archived && (r.wantToVisit
-          ? <Button variant="soft" disabled={busy} onClick={() => void act(async () => { const rec = await putRestaurant({ wantToVisit: false }); version.current = rec.version; patchRestaurant({ wantToVisit: false }); }, '已标记去过')}><BadgeCheck size={16} aria-hidden />去过啦</Button>
-          : <Button variant="ghost" disabled={busy} onClick={() => void act(async () => { const rec = await putRestaurant({ wantToVisit: true }); version.current = rec.version; patchRestaurant({ wantToVisit: true }); }, '已加入待探店')}><BookmarkPlus size={16} aria-hidden />加入待探店</Button>)}
-        {!r.archived && !r.wantToVisit && <Button variant="soft" onClick={() => setSheet({ kind: 'shop' })}>评价这家店</Button>}
-      </div>
+      {!r.archived && !r.wantToVisit && <div className="row shop-actions">
+        <Button variant="soft" onClick={() => setSheet({ kind: 'shop' })}>评价这家店</Button>
+      </div>}
       {(r.menuQr || r.menuUrl || r.menuProgram) && <details className="order-menu">
         <summary><QrCode size={16} aria-hidden /><span>扫码点餐</span><span className="muted small">点餐码</span></summary>
         <div className="order-menu-body">
@@ -229,6 +228,8 @@ export function RestaurantPage({ id }: { id: string }) {
     <BottomSheet open={menu} onClose={() => setMenu(false)} title="这家店" label="店铺操作">
       <ul className="action-list">
         <li><button type="button" className="action-item" onClick={() => { setMenu(false); navigate(`/restaurants/${encodeURIComponent(r.id)}/edit`); }}><Pencil size={18} aria-hidden />编辑店铺</button></li>
+        {!r.archived && r.wantToVisit && <li><button type="button" className="action-item" onClick={() => { setMenu(false); markVisited(); }}><BadgeCheck size={18} aria-hidden />标记已吃过</button></li>}
+        {!r.archived && !r.wantToVisit && <li><button type="button" className="action-item" onClick={() => { setMenu(false); markWantToVisit(); }}><BookmarkPlus size={18} aria-hidden />改为待探店</button></li>}
         {!r.archived && <li><button type="button" className="action-item" onClick={() => { setMenu(false); setConfirm('archive'); }}><Archive size={18} aria-hidden />归档</button></li>}
         {r.archived && <li><button type="button" className="action-item" onClick={() => { setMenu(false); restoreShop(); }}>恢复</button></li>}
         {r.archived && <li><button type="button" className="action-item is-danger" onClick={() => { setMenu(false); setConfirm('destroy'); }}><Trash2 size={18} aria-hidden />彻底删除</button></li>}
