@@ -48,7 +48,7 @@ export function VoiceNewPage() {
         ? <VoiceRecorder onText={value => setText(prev => (prev.trim() ? `${prev.trim()} ${value}` : value))} disabled={busy} />
         : <p className="muted small">当前环境不能录音（需要 HTTPS 或浏览器支持），可以直接在下面打字。</p>}
       <Field label="你说的话">
-        <textarea maxLength={4000} value={text} onChange={e => setText(e.target.value)}
+        <textarea className="voice-input" maxLength={4000} value={text} onChange={e => setText(e.target.value)}
           placeholder="例如：今天在海岸城三楼吃了海底捞，点了毛肚和虾滑，人均一百二，毛肚很脆很好吃，虾滑一般，我老婆说太辣了" />
       </Field>
       <div className="row form-actions">

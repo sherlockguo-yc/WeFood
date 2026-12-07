@@ -320,6 +320,7 @@ textarea { min-height: 88px; resize: vertical; }
 /* 语音录入与草稿 */
 .voice-recorder { margin-bottom: 12px; }
 .voice-recorder .row { margin-top: 0; }
+.voice-input { min-height: 180px; }
 .shop-voice-row { margin-top: 0; margin-bottom: 10px; }
 .draft-item { padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); }
 .draft-item .inline-add { margin-top: 0; }
