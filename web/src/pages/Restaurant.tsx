@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Archive, BadgeCheck, BookmarkPlus, MapPin, MoreHorizontal, Pencil, QrCode, Store, Trash2 } from 'lucide-react';
 import { api, message, type Dish, type Feeling, type Opinion, type Person, type Restaurant } from '../api.js';
-import { BottomSheet, Button, Chip, ConfirmDialog, CoverImage, FeelingIcon, Lightbox, Link, LoadState, Notice, PageHead, PhotoStrip, Toast, copyText, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
+import { BottomSheet, Button, Chip, ConfirmDialog, CoverImage, FeelingIcon, Lightbox, Link, LoadState, Notice, PageHead, PhotoStrip, ShopGallery, Toast, copyText, isNegative, isPositive, photoMedium, photoThumb, useLoad } from '../components/Ui.js';
 import { OpinionSheet, type OpinionTarget } from '../components/OpinionSheet.js';
 import { DishQuickAdd } from './RestaurantForms.js';
 import { navigate, takeFlash } from '../router.js';
@@ -14,12 +14,15 @@ export function RestaurantPage({ id }: { id: string }) {
   const [menu, setMenu] = useState(false), [dishMenu, setDishMenu] = useState<Dish | null>(null);
   const [confirm, setConfirm] = useState<null | 'archive' | 'destroy' | { dish: Dish }>(null);
   const [toast, setToast] = useState<{ text: string; undo?: () => void } | null>(() => { const flash = takeFlash(); return flash ? { text: flash } : null; });
-  const [lightbox, setLightbox] = useState<{ src: string; alt: string } | null>(null);
+  const [lightbox, setLightbox] = useState<{ items: { src: string; alt: string }[]; start: number } | null>(null);
   const [dishFilter, setDishFilter] = useState('all');
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState(''), [busy, setBusy] = useState(false);
   const version = useRef(0);
-  const open = (src: string, alt: string) => setLightbox({ src, alt });
+  const openPhotos = (ids: string[], name: string, start = 0) => setLightbox({
+    items: ids.map((photoId, index) => ({ src: photoMedium(photoId), alt: `${name} 照片 ${index + 1}` })),
+    start
+  });
 
   const derived = useMemo(() => {
     const data = ov.data;
@@ -136,13 +139,12 @@ export function RestaurantPage({ id }: { id: string }) {
     {error && <Notice tone="error">{error}</Notice>}
 
     <section className="card">
-      {r.photos[0] && <CoverImage src={photoMedium(r.photos[0])} alt={r.name} className="shop-cover" onOpen={src => open(src, r.name)} />}
+      <ShopGallery ids={r.photos} name={r.name} onOpen={index => openPhotos(r.photos, r.name, index)} />
       {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.address}</p>}
       {r.brandName && <p className="meta"><Store size={16} aria-hidden />品牌 · {r.brandName}</p>}
       {r.location && <p><Link to={`/?view=map&restaurant=${r.id}`}>在地图上查看这家店</Link></p>}
       {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
       {r.note && <p className="note">{r.note}</p>}
-      <PhotoStrip ids={r.photos.slice(1)} onOpen={photoId => open(photoMedium(photoId), `${r.name} 照片`)} />
       {!r.archived && !r.wantToVisit && <div className="row shop-actions">
         <Button variant="soft" onClick={() => setSheet({ kind: 'shop' })}>评价这家店</Button>
       </div>}
@@ -195,7 +197,7 @@ export function RestaurantPage({ id }: { id: string }) {
             return (
               <div className="dish-row" key={d.id}>
                 <div className="dish-top">
-                  {d.photos[0] && <CoverImage src={photoThumb(d.photos[0])} alt={d.name} className="dish-thumb" onOpen={() => open(photoMedium(d.photos[0]), d.name)} />}
+                  {d.photos[0] && <CoverImage src={photoThumb(d.photos[0])} alt={d.name} className="dish-thumb" onOpen={() => openPhotos(d.photos, d.name)} />}
                   <div className="dish-name">
                     <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}{!d.archived && unrated.length > 0 && <span className="badge unrated-badge" title={unrated.map(p => p.name).join('、')}>未评 {unrated.length}</span>}</h3>
                   </div>
@@ -212,7 +214,7 @@ export function RestaurantPage({ id }: { id: string }) {
                   </details>}
                   {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
                   {ops.some(o => o.note) && <ul className="dish-notes">{ops.filter(o => o.note).map(o => <li key={o.id}>{people.find(p => p.id === o.personId)?.name ?? '某人'}：{o.note}</li>)}</ul>}
-                  <PhotoStrip ids={d.photos.slice(1)} onOpen={photoId => open(photoMedium(photoId), `${d.name} 照片`)} />
+                  <PhotoStrip ids={d.photos.slice(1)} onOpen={photoId => openPhotos(d.photos, d.name, Math.max(0, d.photos.indexOf(photoId)))} />
                 </div>
               </div>
             );
@@ -253,7 +255,7 @@ export function RestaurantPage({ id }: { id: string }) {
       归档后这道菜不再出现在评价列表里，历史评价保留；可以在提示里撤销。
     </ConfirmDialog>}
 
-    {lightbox && <Lightbox src={lightbox.src} alt={lightbox.alt} onClose={() => setLightbox(null)} />}
+    {lightbox && <Lightbox items={lightbox.items} start={lightbox.start} onClose={() => setLightbox(null)} />}
     {toast && <Toast message={toast.text} action={toast.undo ? { label: '撤销', onClick: toast.undo } : undefined} onDismiss={() => setToast(null)} />}
   </>;
 }

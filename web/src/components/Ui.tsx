@@ -1,5 +1,5 @@
 import { cloneElement, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactElement, type ReactNode } from 'react';
-import { Ban, Camera, ChevronLeft, CircleHelp, Frown, Heart, ImageOff, Meh, QrCode, Repeat2, Smile, Store, X } from 'lucide-react';
+import { Ban, Camera, ChevronLeft, ChevronRight, CircleHelp, Frown, Heart, ImageOff, Meh, QrCode, Repeat2, Smile, Store, X } from 'lucide-react';
 import { api, message, type Feeling, type TagGroup } from '../api.js';
 import { navigate } from '../router.js';
 
@@ -141,16 +141,43 @@ export function Toast({ message, action, onDismiss, duration = 3200 }: { message
   </div>;
 }
 
-/** 照片放大查看。 */
-export function Lightbox({ src, alt, onClose }: { src: string; alt: string; onClose: () => void }) {
+/** 照片放大查看，可左右切换。 */
+export function Lightbox({ items, start = 0, onClose }: { items: { src: string; alt: string }[]; start?: number; onClose: () => void }) {
+  const [index, setIndex] = useState(() => Math.min(Math.max(start, 0), Math.max(0, items.length - 1)));
+  const touch = useRef<{ x: number; y: number } | null>(null);
+  const step = (delta: number) => setIndex(i => Math.min(items.length - 1, Math.max(0, i + delta)));
+  useEffect(() => { setIndex(Math.min(Math.max(start, 0), Math.max(0, items.length - 1))); }, [start, items.length]);
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+      else if (event.key === 'ArrowLeft') step(-1);
+      else if (event.key === 'ArrowRight') step(1);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  return <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${alt} 大图`} onClick={onClose}>
-    <img src={src} alt={alt} />
-    <button type="button" className="lightbox-close" aria-label="关闭大图" onClick={onClose}><X size={20} aria-hidden /></button>
+  }, [onClose, items.length]);
+  if (!items.length) return null;
+  const current = items[index];
+  return <div className="lightbox" role="dialog" aria-modal="true" aria-label={`${current.alt} 大图`} onClick={onClose}>
+    <div className="lightbox-top">
+      {items.length > 1 ? <span className="lightbox-count" aria-live="polite">{index + 1} / {items.length}</span> : <span />}
+      <button type="button" className="lightbox-close" aria-label="关闭大图" onClick={event => { event.stopPropagation(); onClose(); }}><X size={20} aria-hidden /></button>
+    </div>
+    <div className="lightbox-stage"
+      onTouchStart={event => { const t = event.touches[0]; touch.current = { x: t.clientX, y: t.clientY }; }}
+      onTouchEnd={event => {
+        const from = touch.current; touch.current = null;
+        if (!from) return;
+        const t = event.changedTouches[0];
+        const dx = t.clientX - from.x, dy = t.clientY - from.y;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+      }}>
+      <img src={current.src} alt={current.alt} />
+    </div>
+    {items.length > 1 && <div className="lightbox-nav">
+      <button type="button" aria-label="上一张照片" disabled={index === 0} onClick={event => { event.stopPropagation(); step(-1); }}><ChevronLeft size={20} aria-hidden /></button>
+      <button type="button" aria-label="下一张照片" disabled={index === items.length - 1} onClick={event => { event.stopPropagation(); step(1); }}><ChevronRight size={20} aria-hidden /></button>
+    </div>}
   </div>;
 }
 
@@ -231,6 +258,49 @@ export async function copyText(text: string): Promise<boolean> {
 export const photoSrc = (id: string) => `/api/photos/${encodeURIComponent(id)}`;export const photoThumb = (id: string) => `${photoSrc(id)}?size=thumb`;
 export const photoMedium = (id: string) => `${photoSrc(id)}?size=medium`;
 export const withPhotoSize = (src: string, size: 'thumb' | 'medium') => `${src}${src.includes('?') ? '&' : '?'}size=${size}`;
+
+/** 店铺照片统一放在顶部轮播里，点击可进入大图继续左右切换。 */
+export function ShopGallery({ ids, name, onOpen }: { ids: string[]; name: string; onOpen: (index: number) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<number | null>(null);
+  const dragged = useRef(false);
+  const [active, setActive] = useState(0);
+  useEffect(() => { setActive(a => Math.min(a, Math.max(0, ids.length - 1))); }, [ids.length]);
+  if (!ids.length) return null;
+  const current = Math.min(active, ids.length - 1);
+  const go = (index: number) => {
+    const el = track.current;
+    const next = Math.min(ids.length - 1, Math.max(0, index));
+    if (el) el.scrollLeft = (el.clientWidth || 1) * next;
+    setActive(next);
+  };
+  return <div className="shop-gallery" role="group" aria-roledescription="carousel" aria-label={`${name} 的照片`}>
+    <div className="shop-gallery-track" ref={track}
+      onScroll={event => { const el = event.currentTarget; setActive(Math.max(0, Math.min(ids.length - 1, Math.round(el.scrollLeft / (el.clientWidth || 1))))); }}>
+      {ids.map((id, index) => <button type="button" key={id} className="shop-gallery-slide"
+        aria-label={`查看第 ${index + 1} 张照片：${name}`}
+        onTouchStart={event => { touchStart.current = event.touches[0].clientX; dragged.current = false; }}
+        onTouchMove={event => { if (touchStart.current !== null && Math.abs(event.touches[0].clientX - touchStart.current) > 8) dragged.current = true; }}
+        onClick={() => { if (dragged.current) { dragged.current = false; return; } onOpen(index); }}>
+        <GalleryImage id={id} alt={`${name} 照片 ${index + 1}`} eager={index === 0} />
+      </button>)}
+    </div>
+    {ids.length > 1 && <div className="shop-gallery-bar">
+      <button type="button" className="gallery-nav" aria-label="上一张照片" disabled={current === 0} onClick={() => go(current - 1)}><ChevronLeft size={18} aria-hidden /></button>
+      <div className="shop-gallery-dots">
+        {ids.map((id, index) => <button type="button" key={id} className={`gallery-dot${index === current ? ' is-on' : ''}`} aria-label={`第 ${index + 1} 张照片`} aria-current={index === current ? 'true' : undefined} onClick={() => go(index)} />)}
+      </div>
+      <span className="shop-gallery-count" aria-live="polite">{current + 1} / {ids.length}</span>
+      <button type="button" className="gallery-nav" aria-label="下一张照片" disabled={current === ids.length - 1} onClick={() => go(current + 1)}><ChevronRight size={18} aria-hidden /></button>
+    </div>}
+  </div>;
+}
+
+function GalleryImage({ id, alt, eager }: { id: string; alt: string; eager: boolean }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <span className="shop-cover cover-placeholder" role="img" aria-label={alt}><ImageOff size={24} aria-hidden /></span>;
+  return <img className="shop-cover" src={photoMedium(id)} alt={alt} loading={eager ? 'eager' : 'lazy'} draggable={false} onError={() => setFailed(true)} />;
+}
 
 export function CoverImage({ src, alt, className, fallback = 'image', onOpen }: { src?: string; alt: string; className: string; fallback?: 'store' | 'image'; onOpen?: (src: string) => void }) {
   const [failed, setFailed] = useState(false);

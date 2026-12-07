@@ -55,13 +55,30 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await shopForm.getByRole('button', { name: /点餐与菜单/ }).click();
   await shopForm.locator('.qr-input input[type=file]').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: photo });
   await expect(shopForm.locator('.qr-form-preview')).toBeVisible();
-  await shopForm.locator('.photo-input input[type=file]').setInputFiles({ name: 'shop.png', mimeType: 'image/png', buffer: photo });
-  await expect(shopForm.locator('.photo img')).toBeVisible();
+  await shopForm.locator('.photo-input input[type=file]').setInputFiles([
+    { name: 'shop.png', mimeType: 'image/png', buffer: photo },
+    { name: 'shop-2.png', mimeType: 'image/png', buffer: photo }
+  ]);
+  await expect(shopForm.locator('.photo img')).toHaveCount(2);
   await shopForm.getByRole('button', { name: '添加店铺' }).click();
   await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
   await expect(page.getByText('已添加店铺')).toBeVisible();
   await expect(page.getByText('扫码点餐')).toBeVisible();
-  await expect(page.locator('.shop-cover')).toBeVisible();
+
+  // 店铺照片集中在一个轮播里：封面不再和下方缩略图重复
+  await expect(page.locator('.shop-gallery')).toBeVisible();
+  await expect(page.locator('.shop-gallery-slide')).toHaveCount(2);
+  await expect(page.locator('.shop-gallery-count')).toHaveText('1 / 2');
+  await page.getByRole('button', { name: '下一张照片' }).click();
+  await expect(page.locator('.shop-gallery-count')).toHaveText('2 / 2');
+  await page.getByRole('button', { name: /查看第 2 张照片/ }).click();
+  const lightbox = page.locator('.lightbox');
+  await expect(lightbox).toBeVisible();
+  await expect(lightbox.locator('.lightbox-count')).toHaveText('2 / 2');
+  await lightbox.getByRole('button', { name: '上一张照片' }).click();
+  await expect(lightbox.locator('.lightbox-count')).toHaveText('1 / 2');
+  await lightbox.getByRole('button', { name: '关闭大图' }).click();
+  await expect(page.locator('.lightbox')).toHaveCount(0);
 
   // 添加菜品是紧凑行内表单，规格可填
   await page.getByRole('button', { name: '添加菜品' }).click();
