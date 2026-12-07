@@ -60,7 +60,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await placePage.getByRole('button', { name: '返回' }).click();
   await expect(page.locator('.place-page')).toHaveCount(0);
   await expect(shopForm.getByLabel('店名')).toHaveValue('测试小馆');
-  await shopForm.getByRole('button', { name: /点餐方式/ }).click();
+  await shopForm.getByRole('button', { name: /点餐码/ }).click();
   await shopForm.locator('.qr-input input[type=file]').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: photo });
   await expect(shopForm.locator('.qr-form-preview')).toBeVisible();
   await shopForm.locator('.photo-input input[type=file]').setInputFiles([

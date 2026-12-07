@@ -128,7 +128,7 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
         <TagInput label="其他标签" value={v.tags} onChange={tags => set({ tags })} groups={otherGroups} exclude={sceneNames} />
       </FormSection>
 
-      <FormSection title="点餐方式" aside="可选" defaultOpen={hasMenu}>
+      <FormSection title="点餐码" aside="可选" defaultOpen={hasMenu}>
         <QrInput value={v.menuQr ?? null} onChange={menuQr => set({ menuQr })} />
         <Field label="网页菜单链接（可选）"><input type="url" inputMode="url" maxLength={2000} value={v.menuUrl ?? ''} onChange={e => set({ menuUrl: e.target.value })} placeholder="https://" /></Field>
         <Field label="微信小程序链接（可选）"><input maxLength={500} value={v.menuProgram ?? ''} onChange={e => set({ menuProgram: e.target.value })} placeholder="#小程序://..." /></Field>
