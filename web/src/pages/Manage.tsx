@@ -1,10 +1,10 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
-import { Check, ChevronDown, ChevronUp, Eye, EyeOff, Pencil, Plus, X } from 'lucide-react';
+import { Check, ChevronDown, ChevronUp, Eye, EyeOff, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { ApiError, api, message, type Dish, type Person, type Restaurant, type TagGroup } from '../api.js';
 import { Button, Chip, ConfirmDialog, Field, LoadState, Notice, PageHead, TextPromptDialog, useLoad } from '../components/Ui.js';
 
-function IconButton({ label, disabled, accent, onClick, children }: { label: string; disabled?: boolean; accent?: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" className={`icon-btn${accent ? ' is-accent' : ''}`} aria-label={label} title={label} disabled={disabled} onClick={onClick}>{children}</button>;
+function IconButton({ label, disabled, accent, danger, onClick, children }: { label: string; disabled?: boolean; accent?: boolean; danger?: boolean; onClick: () => void; children: ReactNode }) {
+  return <button type="button" className={`icon-btn${accent ? ' is-accent' : ''}${danger ? ' is-danger' : ''}`} aria-label={label} title={label} disabled={disabled} onClick={onClick}>{children}</button>;
 }
 
 function PeopleCard() {
@@ -14,6 +14,7 @@ function PeopleCard() {
   const [name, setName] = useState('');
   const [editing, setEditing] = useState(''), [draft, setDraft] = useState('');
   const [error, setError] = useState('');
+  const [destroying, setDestroying] = useState<Person | null>(null);
   const run = async (fn: () => Promise<unknown>) => {
     setError('');
     try { await fn(); people.reload(); }
@@ -37,7 +38,7 @@ function PeopleCard() {
         <h2 className="card-title" id="people-title">人物</h2>
         {people.data && <span className="muted small">{peopleList.length} 人</span>}
       </div>
-      <p className="muted small people-hint">顺序决定评价里名字的排列；隐藏后不再出现在评价选项里，历史评价保留。</p>
+      <p className="muted small people-hint">顺序决定评价里名字的排列；隐藏后不再出现在评价选项里，历史评价保留。彻底删除会连同 TA 的历史评价一起删掉。</p>
       {error && <Notice tone="error">{error}</Notice>}
       {!people.data ? <LoadState error={people.error} onRetry={people.reload} /> : peopleList.length === 0
         ? <p className="muted small people-empty">还没有人物，先在下面添加一位。</p>
@@ -58,11 +59,16 @@ function PeopleCard() {
                         <IconButton label="取消改名" onClick={() => setEditing('')}><X size={18} aria-hidden /></IconButton>
                       </>
                     : <>
-                        <IconButton label={`${p.name}上移`} disabled={index === 0} onClick={() => move(p.id, -1)}><ChevronUp size={18} aria-hidden /></IconButton>
-                        <IconButton label={`${p.name}下移`} disabled={index === peopleList.length - 1} onClick={() => move(p.id, 1)}><ChevronDown size={18} aria-hidden /></IconButton>
+                        {!p.archived && <>
+                          <IconButton label={`${p.name}上移`} disabled={index === 0} onClick={() => move(p.id, -1)}><ChevronUp size={18} aria-hidden /></IconButton>
+                          <IconButton label={`${p.name}下移`} disabled={index === peopleList.length - 1} onClick={() => move(p.id, 1)}><ChevronDown size={18} aria-hidden /></IconButton>
+                        </>}
                         <IconButton label={`重命名${p.name}`} onClick={() => { setEditing(p.id); setDraft(p.name); }}><Pencil size={16} aria-hidden /></IconButton>
                         {p.archived
-                          ? <IconButton label={`恢复${p.name}`} accent onClick={() => void run(() => api(`/people/${p.id}`, { method: 'PUT', json: { archived: false, version: p.version } }))}><EyeOff size={17} aria-hidden /></IconButton>
+                          ? <>
+                              <IconButton label={`恢复${p.name}`} accent onClick={() => void run(() => api(`/people/${p.id}`, { method: 'PUT', json: { archived: false, version: p.version } }))}><EyeOff size={17} aria-hidden /></IconButton>
+                              <IconButton label={`彻底删除${p.name}`} danger onClick={() => setDestroying(p)}><Trash2 size={16} aria-hidden /></IconButton>
+                            </>
                           : <IconButton label={`隐藏${p.name}`} onClick={() => void run(() => api(`/people/${p.id}`, { method: 'DELETE' }))}><Eye size={17} aria-hidden /></IconButton>}
                       </>}
                 </div>
@@ -74,6 +80,11 @@ function PeopleCard() {
         <input aria-label="新人物名字" placeholder="如：女朋友、小王" value={name} maxLength={60} onChange={e => setName(e.target.value)} />
         <Button type="submit" disabled={!name.trim()}>添加</Button>
       </form>
+      {destroying && <ConfirmDialog title={`彻底删除「${destroying.name}」？`} confirmLabel="彻底删除" cancelLabel="取消" danger
+        onConfirm={() => { const person = destroying; setDestroying(null); void run(() => api(`/people/${person.id}/permanent`, { method: 'DELETE' })); }}
+        onCancel={() => setDestroying(null)}>
+        {destroying.name}的历史评价会一起删除，无法恢复。
+      </ConfirmDialog>}
     </section>
   );
 }

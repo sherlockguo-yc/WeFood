@@ -391,9 +391,11 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .icon-btn { width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .icon-btn:disabled { opacity: .3; cursor: not-allowed; }
 .icon-btn.is-accent { color: var(--accent); }
+.icon-btn.is-danger { color: var(--dislike); }
 @media (hover: hover) {
   .icon-btn:not(:disabled):hover { background: var(--paper-deep); color: var(--ink); }
   .icon-btn.is-accent:not(:disabled):hover { background: var(--accent-soft); color: var(--accent); }
+  .icon-btn.is-danger:not(:disabled):hover { background: var(--dislike-soft); color: var(--dislike); }
 }
 .people-add { margin-top: 14px; }
 .tag-add { display: inline-flex; align-items: center; gap: 4px; }

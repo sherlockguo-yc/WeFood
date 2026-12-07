@@ -406,6 +406,18 @@ export function libraryRouter(db: FoodDB, dataDir: string) {
     res.json({ data: { ok: true } });
   });
 
+  router.delete('/people/:id/permanent', (req, res) => {
+    const owner = me(req);
+    const existing = s.need('people', owner, req.params.id);
+    if (!existing.archived) fail(409, 'ARCHIVE_FIRST', '请先隐藏这个人，再彻底删除');
+    db.transaction(() => {
+      /** 评价必须属于某个人，删人时一并删除 TA 的历史评价，避免留下找不到人的孤儿记录。 */
+      for (const o of s.all('opinions', owner)) if (o.personId === existing.id) s.remove('opinions', owner, o.id);
+      s.remove('people', owner, existing.id);
+    })();
+    res.json({ data: { ok: true } });
+  });
+
   router.delete('/:resource/:id', (req, res, next) => {
     const t = req.params.resource as Resource;
     if (!resources.includes(t)) { next(); return; }

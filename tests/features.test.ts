@@ -254,4 +254,23 @@ describe('选店推荐', () => {
     expect((await a.agent.get(`/api/opinions?restaurantId=${r.id}`)).body.data).toHaveLength(0);
     expect((await request(app).get(`/api/public/shares/${share.body.data.token}`)).status).toBe(410);
   });
+  it('隐藏人物可彻底删除并只清理 TA 的评价，未隐藏不能直接删', async () => {
+    const { app } = fixture();
+    const a = await owner(app);
+    const me = (await a.agent.get('/api/people')).body.data[0] as { id: string };
+    const gf = (await a.agent.post('/api/people').set(a.headers).send({ name: '女朋友' })).body.data as { id: string };
+    const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '人物删除店', address: '测试路 6 号' })).body.data as { id: string };
+    const dish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '锅贴', restaurantId: r.id })).body.data as { id: string };
+    await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: dish.id, feeling: 'like', note: '好吃' });
+    await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: gf.id, dishId: dish.id, feeling: 'good', note: '还行' });
+
+    expect((await a.agent.delete(`/api/people/${me.id}/permanent`).set(a.headers)).status).toBe(409);
+    expect((await a.agent.delete(`/api/people/${me.id}`).set(a.headers)).body.data.archived).toBe(true);
+    expect((await a.agent.delete(`/api/people/${me.id}/permanent`).set(a.headers)).status).toBe(200);
+
+    expect(((await a.agent.get('/api/people?archived=include')).body.data as { id: string }[]).map(p => p.id)).not.toContain(me.id);
+    const left = (await a.agent.get(`/api/opinions?restaurantId=${r.id}`)).body.data as { personId: string }[];
+    expect(left.map(o => o.personId)).toEqual([gf.id]);
+    expect((await a.agent.get(`/api/restaurants/${r.id}`)).status).toBe(200);
+  });
 });
