@@ -44,7 +44,6 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
   const brandChanged = brandNameKey(v.brandName) !== brandNameKey(initial?.brandName ?? '');
   const mergeBrand = matchedBrand && brandChanged && matchedBrand.restaurantCount > 0 ? matchedBrand : undefined;
   const hasMenu = !!(initial?.menuQr || initial?.menuUrl?.trim() || initial?.menuProgram?.trim());
-  const hasMedia = mode === 'create' || !!(initial?.photos.length || initial?.note.trim());
   const hasBrandOrTags = !!(initial?.brandName?.trim() || initial?.tags.length);
   const disabled = busy || !!conflict || (mode === 'edit' && !dirty);
 
@@ -102,6 +101,12 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
       </div>
 
       <section className="form-section">
+        <h2 className="form-section-heading">照片</h2>
+        <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
+        <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
+      </section>
+
+      <section className="form-section">
         <h2 className="form-section-heading">基本信息</h2>
         <div className="form-section-body">
           <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
@@ -130,10 +135,8 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
         <p className="field-hint">二维码只作为点餐资料，不会成为店铺封面。</p>
       </FormSection>
 
-      <FormSection title="照片与备注" defaultOpen={hasMedia}>
+      <FormSection title="备注" aside="可选" defaultOpen={mode === 'create' || !!initial?.note.trim()}>
         <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => set({ note: e.target.value })} /></Field>
-        <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
-        <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
       </FormSection>
       {extra}
     </form>
