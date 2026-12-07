@@ -41,7 +41,7 @@ export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[
     {config.error && <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>}
     {config.data && <PlaceSearch places={places} enabled={config.data.searchEnabled} scope={scope} viewportScope={viewportScope} />}
     <p className="muted small">{searchMode ? '蓝色：地图候选' : '橙色：我的店'}</p>
-    <FoodMap points={searchMode ? candidates : points} center={places.center} variant={searchMode ? 'candidate' : 'private'} onNear={places.setCenter} onViewChange={setView}
+    <FoodMap points={searchMode ? candidates : points} center={places.center} variant={searchMode ? 'candidate' : 'private'} autoLocate={!searchMode} onNear={places.setCenter} onViewChange={setView}
       onPoi={p => { setNotice(''); setError(''); onSelect(''); void places.poi(p); }}
       onSelect={id => { if (searchMode) { const p = places.rows[Number(id.slice(4))]; if (p) places.choose(p); } else onSelect(id); }} />
     {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); library.reload(); onRefresh(); }}>回到自己的店铺</Button>}

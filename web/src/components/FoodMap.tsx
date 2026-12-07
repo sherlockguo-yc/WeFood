@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { LocateFixed } from 'lucide-react';
 import { clusterPoints, type MapPoint, type MapPoi } from '../../../shared/geo.js';
 import { api, message } from '../api.js';
+import { getHome } from '../home.js';
 import { Button, Notice, useLoad } from './Ui.js';
 
 export type MapConfig = { jsKey: string; searchEnabled: boolean; provider: 'tencent' };
@@ -42,6 +43,13 @@ function coordinates(p?: LatLng | null) {
   const lat = p?.getLat ? p.getLat() : p?.lat, lng = p?.getLng ? p.getLng() : p?.lng;
   return typeof lat === 'number' && typeof lng === 'number' && Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 }
+function geoMessage(error: unknown) {
+  const code = error && typeof error === 'object' && 'code' in error ? Number((error as { code?: unknown }).code) : 0;
+  if (code === 1) return '定位权限被拒绝';
+  if (code === 2) return '手机暂时无法提供位置';
+  if (code === 3) return '定位超时';
+  return message(error);
+}
 function pin(count: number, color: string) {
   const label = count > 1 ? String(count) : '●';
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="40" height="44"><path d="M20 43 L10 31 A18 18 0 1 1 30 31 Z" fill="${color}" stroke="#fff" stroke-width="2"/><text x="20" y="24" text-anchor="middle" font-family="sans-serif" font-size="16" fill="#fff">${label}</text></svg>`;
@@ -63,7 +71,7 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
   const fitRef = useRef<() => void>(() => undefined);
   const viewRef = useRef({ userMoved: false, pending: false, programmatic: false });
   const autoTried = useRef(false);
-  const [tick, setTick] = useState(0), [error, setError] = useState(''), [hint, setHint] = useState(''), [ready, setReady] = useState(false), [locating, setLocating] = useState(false);
+  const [tick, setTick] = useState(0), [error, setError] = useState(''), [nearError, setNearError] = useState(''), [hint, setHint] = useState(''), [ready, setReady] = useState(false), [locating, setLocating] = useState(false);
   const key = config.data?.jsKey;
 
   /** 程序主动改变视野：不算用户移动，后续数据变化可以继续自动适配。 */
@@ -88,8 +96,9 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
     el.addEventListener('dblclick', onUserInput);
     loadSDK(key).then(T => {
       if (!live || !element.current) return;
-      const p = center ?? refs.current.points[0] ?? { lat: 35, lng: 105 };
-      map = new T.Map(element.current, { center: new T.LatLng(p.lat, p.lng), zoom: center || refs.current.points.length === 1 ? 15 : 5, pitch: 0, rotation: 0 });
+      const home = getHome();
+      const p = center ?? refs.current.points[0] ?? home?.location ?? { lat: 35, lng: 105 };
+      map = new T.Map(element.current, { center: new T.LatLng(p.lat, p.lng), zoom: center || refs.current.points.length === 1 || (!refs.current.points.length && home) ? 15 : 5, pitch: 0, rotation: 0 });
       mapRef.current = map;
       markers = new T.MultiMarker({ map, geometries: [] });
       markers.setStopPropagation(true);
@@ -160,21 +169,53 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
     emitView();
   }, [center]);
 
+  function fallbackView() {
+    const home = getHome();
+    if (home && !refs.current.points.length && mapRef.current && window.TMap) {
+      programmatic();
+      mapRef.current.setCenter(new window.TMap.LatLng(home.location.lat, home.location.lng));
+      mapRef.current.setZoom(15);
+      emitView();
+    } else {
+      fitRef.current();
+    }
+  }
+
   async function near(silent = false) {
     if (!navigator.geolocation) {
-      if (silent) { setHint('未获得定位，已按地图中心搜索'); fitRef.current(); } else setError('浏览器不支持定位，请手动浏览地图');
+      const text = '当前浏览器不支持定位，请设置默认位置。';
+      if (silent) { setHint(text); fallbackView(); } else setNearError(text);
       return;
     }
-    setLocating(true); if (!silent) setError('');
+    setLocating(true);
+    if (!silent) { setNearError(''); setHint(''); }
     try {
-      const raw = await new Promise<GeolocationPosition>((resolve, reject) => navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10_000, maximumAge: 60_000 }));
+      let denied = false;
+      try {
+        const status = await navigator.permissions?.query({ name: 'geolocation' as PermissionName });
+        denied = status?.state === 'denied';
+      } catch { /* 不支持权限查询时直接请求 */ }
+      if (denied) throw { code: 1 };
+      const raw = await new Promise<GeolocationPosition>((resolve, reject) =>
+        navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 20_000, maximumAge: 60_000, enableHighAccuracy: false }));
       const pos = await api<{ lat: number; lng: number }>('/maps/translate', { method: 'POST', json: { lat: raw.coords.latitude, lng: raw.coords.longitude } });
-      if (mapRef.current && window.TMap) { programmatic(); mapRef.current.setCenter(new window.TMap.LatLng(pos.lat, pos.lng)); mapRef.current.setZoom(15); emitView(); }
+      if (silent && (!refs.current.autoLocate || viewRef.current.userMoved)) return;
+      if (mapRef.current && window.TMap) {
+        programmatic();
+        mapRef.current.setCenter(new window.TMap.LatLng(pos.lat, pos.lng));
+        mapRef.current.setZoom(15);
+        emitView();
+      }
       setHint('');
       refs.current.onNear?.(pos);
     } catch (e) {
-      if (silent) { setHint('未获得定位，已按地图中心搜索'); fitRef.current(); }
-      else setError(e && typeof e === 'object' && 'code' in e && typeof e.code === 'number' ? '定位不可用或未获授权，可以手动浏览地图' : message(e));
+      if (silent && (!refs.current.autoLocate || viewRef.current.userMoved)) return;
+      const hasRange = !!getHome() || refs.current.points.length > 0;
+      const reason = geoMessage(e);
+      const suffix = hasRange ? '已按默认范围显示。' : '请允许定位或在「我的」设置默认位置。';
+      if (silent) setHint(`未获得定位：${reason}。${suffix}`);
+      else setNearError(`${reason}。${suffix}`);
+      fallbackView();
     } finally { setLocating(false); }
   }
 
@@ -190,12 +231,14 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
       : <>
         {!ready && !error && <p className="muted small">加载地图…</p>}
         {error && <Notice tone="error" action={<Button variant="soft" onClick={() => setTick(x => x + 1)}>重试地图</Button>}>{error}</Notice>}
+        {nearError && <Notice tone="error" action={<Button variant="soft" onClick={() => void near()}>重新定位</Button>}>{nearError}</Notice>}
         <div className="map-box">
           <div className="map-canvas" ref={element} aria-label={onPick ? '点击地图选择店铺位置' : '私人店铺地图'} />
           {ready && <button type="button" className="map-locate" aria-label="回到我的位置" title="回到我的位置"
             disabled={locating || !config.data.searchEnabled} onClick={() => void near()}><LocateFixed size={18} aria-hidden /></button>}
         </div>
-        {hint && <p className="muted small">{hint}</p>}
+        {hint && <p className="muted small">{hint}<button type="button" className="link-btn" onClick={() => void near()}>重新定位</button></p>}
+        {locating && !hint && <p className="muted small">正在定位…</p>}
       </>}
     <p className="muted small">地图来自腾讯；搜索范围和授权定位会发送给地图服务，点评、人物和照片不会发送。</p>
   </div>;

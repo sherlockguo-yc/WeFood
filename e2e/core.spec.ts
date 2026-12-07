@@ -53,6 +53,13 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await shopForm.getByLabel('店名').fill('测试小馆');
   await shopForm.getByLabel('店铺地址').fill('测试路 100 号');
   await expect(shopForm.getByLabel('人均（元）')).toBeVisible();
+  await shopForm.getByRole('button', { name: '地图选店' }).click();
+  const placePage = page.locator('.place-page');
+  await expect(placePage).toBeVisible();
+  await expect(placePage.getByRole('heading', { name: '选择店铺位置' })).toBeVisible();
+  await placePage.getByRole('button', { name: '返回' }).click();
+  await expect(page.locator('.place-page')).toHaveCount(0);
+  await expect(shopForm.getByLabel('店名')).toHaveValue('测试小馆');
   await shopForm.getByRole('button', { name: /点餐方式/ }).click();
   await shopForm.locator('.qr-input input[type=file]').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: photo });
   await expect(shopForm.locator('.qr-form-preview')).toBeVisible();
