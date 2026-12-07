@@ -140,9 +140,10 @@ export function RestaurantPage({ id }: { id: string }) {
 
     <section className="card">
       <ShopGallery ids={r.photos} name={r.name} onOpen={index => openPhotos(r.photos, r.name, index)} />
-      {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.address}</p>}
+      {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.location
+        ? <Link to={`/?view=map&restaurant=${r.id}`} className="address-link" label={`在地图上查看：${r.address}`}>{r.address}</Link>
+        : r.address}</p>}
       {r.brandName && <p className="meta"><Store size={16} aria-hidden />品牌 · {r.brandName}</p>}
-      {r.location && <p><Link to={`/?view=map&restaurant=${r.id}`}>在地图上查看这家店</Link></p>}
       {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
       {r.note && <p className="note">{r.note}</p>}
       {(r.menuQr || r.menuUrl || r.menuProgram) && <details className="order-menu">

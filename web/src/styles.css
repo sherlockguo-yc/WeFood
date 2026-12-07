@@ -274,6 +274,8 @@ textarea { min-height: 88px; resize: vertical; }
 
 .meta { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; overflow-wrap: anywhere; }
 .meta svg { flex: none; }
+.meta .address-link { min-width: 0; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+@media (hover: hover) { .meta .address-link:hover { color: var(--accent); text-decoration-color: var(--accent); } }
 .note { white-space: pre-wrap; font-size: 15px; overflow-wrap: anywhere; }
 .plain-list li { display: flex; flex-direction: column; padding: 8px 0; border-top: 1px solid var(--line); }
 .plain-list li:first-child { border-top: 0; }
