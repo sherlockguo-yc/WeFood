@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
 
 import type { MapsConfig } from './maps.js';
-export type AppConfig = { port: number; host: string; dataDir: string; origins: string[]; secureCookie: boolean; setupToken?: string; maps: MapsConfig };
+import type { AiConfig } from './ai.js';
+export type AppConfig = { port: number; host: string; dataDir: string; origins: string[]; secureCookie: boolean; setupToken?: string; maps: MapsConfig; ai: AiConfig };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const port = Number(env.PORT ?? 4318);
@@ -29,5 +30,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     suggestDailyLimit: budget('WEFOOD_MAPS_SUGGEST_DAILY_LIMIT', 1000),
     suggestUserDailyLimit: budget('WEFOOD_MAPS_SUGGEST_USER_DAILY_LIMIT', 300)
   };
-  return { port, host: env.HOST || '127.0.0.1', dataDir: resolve(env.DATA_DIR || 'data'), origins, secureCookie: env.SECURE_COOKIE === 'true', setupToken, maps };
+  /** 模型名以百炼控制台实际可用的为准；代码里对输出做 Zod 校验，模型不支持严格 schema 时会自动降级。 */
+  const ai: AiConfig = {
+    key: env.WEFOOD_AI_KEY || '',
+    baseUrl: env.WEFOOD_AI_BASE_URL || '',
+    asrModel: env.WEFOOD_AI_ASR_MODEL || '',
+    llmModel: env.WEFOOD_AI_LLM_MODEL || '',
+    dailyLimit: budget('WEFOOD_AI_DAILY_LIMIT', 100),
+    userDailyLimit: budget('WEFOOD_AI_USER_DAILY_LIMIT', 30)
+  };
+  return { port, host: env.HOST || '127.0.0.1', dataDir: resolve(env.DATA_DIR || 'data'), origins, secureCookie: env.SECURE_COOKIE === 'true', setupToken, maps, ai };
 }

@@ -1,6 +1,6 @@
 # WeFood 记忆库功能规格
 
-> 当前实现文档。2026-12-04 新增「待探店」和连锁品牌共享（同品牌分店共享菜品与菜品评价，店铺整体评价仍按分店）；2026-12-02 补充家庭共享、点餐二维码/菜单链接与菜品评价备注逐行展示；此前已清理按顿就餐记录、餐次统计、菜品候选/OCR 及对应依赖。
+> 当前实现文档。2026-12-07 新增「语音/文字录入草稿」（录音或打字 → 转写文本 → 结构化草稿 → 一次事务提交店铺、菜品和评价）；2026-12-04 新增「待探店」和连锁品牌共享（同品牌分店共享菜品与菜品评价，店铺整体评价仍按分店）；2026-12-02 补充家庭共享、点餐二维码/菜单链接与菜品评价备注逐行展示；此前已清理按顿就餐记录、餐次统计、菜品候选/OCR 及对应依赖。
 > 运行：Node.js 24、Express 5、better-sqlite3、React 19、Vite 8。
 
 ## 1. 数据模型
@@ -17,6 +17,7 @@
 - `opinions`：某个 `person` 对店铺整店或某道菜的感受；同一人、同一对象只保留一条。
 - `tags`：店铺/菜品标签，分类为口味、场景、自定义；人物与标签没有直接关联。
 - `shares`：公开分享快照，含选择范围、快照、有效期、撤销状态。
+- `voice_drafts`：语音/文字录入草稿，保存转写文本和抽取结果（店铺、菜品、评价、地图候选、提示），状态为 `ready` 或 `committed`；提交后记录 `restaurant_id`。
 
 评价对象规则：
 
@@ -129,8 +130,19 @@
 - 品牌名按 NFKC、空白和大小写归一化比较；品牌记录按账号隔离。
 - 删除共享品牌中的一家分店只删除该分店和它的店铺评价；最后一家才清理品牌菜品、菜品评价和品牌记录。
 
-## 3. 推荐规则
+### 语音与文字录入草稿
 
+- 入口在店铺列表：「语音记一笔」进入 `/voice`；有未完成草稿时旁边出现「未完成草稿（N）」进入 `/voice/drafts`。
+- `/voice` 支持两种输入，走同一条链路：录音（`MediaRecorder`，最长 90 秒、32kbps）或直接在文本框打字。转写出的文本**可编辑**，改完再生成草稿。
+- 不能录音时（非 HTTPS、浏览器不支持、未获麦克风权限）只保留文字输入并说明原因；录音不落盘，只在浏览器和服务端内存中流转。
+- 生成草稿时把现有人物、标签体系、已有店名和菜名一起喂给模型：标签只保留体系里已有的，人物按名字匹配 `people`（认不出的留空并在草稿里要求手选），菜名对不上的评价降级为店铺整体评价；口述地址再交给腾讯地点联想取前 3 个候选。
+- `/voice/drafts/:id` 草稿页：店铺部分复用整页新增表单（含地图选店、照片、二维码），菜品区和评价区在同一个表单里增删改；选中地图候选会填入地址和坐标；修改自动存回草稿，离开页面不丢。
+- 提交在一个事务里写店铺、菜品和评价，并复用普通接口的写入规则（品牌、POI 去重、同名同规格菜品复用、评价唯一）。
+- 两类冲突必须由用户决定，不静默处理：地图 POI 已在记忆库时返回 409 并整体回滚（不会把菜品挂到已有店铺）；同一人同一目标已有评价时返回 409，可选「覆盖已有评价」或「跳过这些评价」。
+- 未配置 AI 密钥、上游失败、输出不合结构、地图候选失败、AI 配额用尽都有明确中文提示，并可退回手动「添加店铺」。
+- 草稿只保留 30 天，启动时清理。
+
+## 3. 推荐规则
 `GET /api/discover`：
 
 - 标签：店铺标签直接匹配；否则必须找到带该标签的菜品。
@@ -186,6 +198,9 @@
 | `GET /api/public/shares/:token` · `/photos/:id` | 公开快照与照片 |
 | `GET /api/maps/config` · `POST /maps/search` · `POST /maps/suggest` · `POST /maps/detail` · `POST /maps/reverse` · `POST /maps/translate` | 腾讯地图 |
 | `POST /api/photos` · `GET/DELETE /api/photos/:id` | 照片 |
+| `POST /api/voice/transcribe` | 录音转文字（multipart，字段 `audio`） |
+| `GET/POST /api/voice/drafts` · `GET/PUT/DELETE /api/voice/drafts/:id` | 草稿列表、生成、读取、保存、丢弃 |
+| `POST /api/voice/drafts/:id/commit` | 一次事务提交店铺、菜品和评价 |
 
 ## 7. 数据库与迁移
 
@@ -200,16 +215,18 @@
 - 家庭成员的数据仍存放在管理员 `owner_id` 下；成员通过 `family_owner_id` 获得同一数据访问权。
 - 删除共享品牌分店时保留品牌菜品与菜品评价；最后一家分店删除后才清理品牌数据。
 - 照片孤儿在启动时清理，保留 7 天；分享快照引用的照片不清理。
+- 迁移 `009-voice-drafts` 建 `voice_drafts` 表和 `idx_voice_drafts_owner` 索引；`ai_quota` 表在语音服务首次使用时自建，按 `asr` / `llm` 分桶记录每日每账号调用次数。
 
 ## 8. 安全与部署
 
-- 设置 nosniff、DENY frame、same-origin referrer、Permissions-Policy、HSTS、CSP；CSP 允许腾讯地图所需 HTTPS 资源。
+- 设置 nosniff、DENY frame、same-origin referrer、Permissions-Policy（`microphone=(self)`，语音录入需要）、HSTS、CSP；CSP 允许腾讯地图所需 HTTPS 资源。
+- 语音录入的上游是阿里云百炼：`WEFOOD_AI_KEY`、`WEFOOD_AI_BASE_URL`（留空用 `dashscope.aliyuncs.com` 默认域名）、`WEFOOD_AI_ASR_MODEL`、`WEFOOD_AI_LLM_MODEL`、`WEFOOD_AI_DAILY_LIMIT`、`WEFOOD_AI_USER_DAILY_LIMIT`。密钥只放 N150 的受保护 `.env`。
 - 静态资源：`/assets/` 长缓存 immutable，HTML/manifest 等 no-cache。
 - CI：typecheck → API/迁移测试 → build → 发布 → N150 webhook 部署。
 - 生态：`data/` 与 `.env` 受保护；禁止手动重启 N150 服务。
 
 ## 9. 验证
 
-- `npm test`：48 项 API/迁移测试（含地图适配器的范围、联想、视窗、配额分桶与缓存契约，以及人物排序与待探店筛选）。
+- `npm test`：58 项 API/迁移测试（含语音草稿的配置缺失、识别降级、抽取校验、事务回滚、POI 与评价冲突、配额，以及地图适配器的范围、联想、视窗、配额分桶与缓存契约，人物排序与待探店筛选）。
 - `npm run test:e2e`：当前主流程 E2E（初始化、人物与排序、整页新增店铺、紧凑添加菜品、抽屉评价与清除、菜品独立编辑页、店铺编辑与未保存拦截、归档撤销、品牌共享与分店合并、待探店标记与地址补充、筛选折叠、分享、家庭邀请、地图搜索界面结构）。
 - `npm run typecheck`、`npm run build` 必须通过。

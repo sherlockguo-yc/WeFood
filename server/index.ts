@@ -6,6 +6,7 @@ import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { openDatabase } from './database.js';
 import { cleanupOrphanPhotos } from './media.js';
+import { cleanupVoiceDrafts } from './voice.js';
 
 if (existsSync('.env')) process.loadEnvFile('.env');
 
@@ -17,8 +18,10 @@ const serveStatic = here.split(sep).includes('dist') && existsSync(join(staticDi
 const setupToken = config.setupToken ?? randomBytes(18).toString('base64url');
 const removed = cleanupOrphanPhotos(db, config.dataDir);
 if (removed) console.log(`已清理 ${removed} 张超过 7 天未使用的照片`);
+const dropped = cleanupVoiceDrafts(db);
+if (dropped) console.log(`已清理 ${dropped} 份超过 30 天未处理的草稿`);
 
-const app = createApp({ db, dataDir: config.dataDir, setupToken, origins: config.origins, secureCookie: config.secureCookie, maps: config.maps, staticDir: serveStatic ? staticDir : undefined });
+const app = createApp({ db, dataDir: config.dataDir, setupToken, origins: config.origins, secureCookie: config.secureCookie, maps: config.maps, ai: config.ai, staticDir: serveStatic ? staticDir : undefined });
 const server = app.listen(config.port, config.host, () => {
   console.log(`WeFood 已启动：http://${config.host}:${config.port}${serveStatic ? '' : '（API，前端由 Vite 提供）'}`);
   if (!db.prepare('SELECT 1 FROM users LIMIT 1').get() && !config.setupToken) {

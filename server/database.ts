@@ -37,6 +37,21 @@ function migrate(db: FoodDB, dataDir: string) {
   run('006-unique-tag-names', () => migrateUniqueTagNames(db));
   run('007-family-members', () => migrateFamilyMembers(db));
   run('008-brand-sharing', () => migrateBrandSharing(db, dataDir));
+  run('009-voice-drafts', () => migrateVoiceDrafts(db));
+}
+
+/** 语音/文字草稿：转写文本和抽取结果存库，中断或换设备后可以接着改。 */
+function migrateVoiceDrafts(db: FoodDB) {
+  db.exec(`CREATE TABLE IF NOT EXISTS voice_drafts (
+    id TEXT PRIMARY KEY,
+    owner_id TEXT NOT NULL REFERENCES users(id),
+    status TEXT NOT NULL DEFAULT 'ready',
+    restaurant_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    data TEXT NOT NULL CHECK(json_valid(data))
+  )`);
+  db.exec("CREATE INDEX IF NOT EXISTS idx_voice_drafts_owner ON voice_drafts(owner_id, status, updated_at DESC)");
 }
 
 function migrateSessionClientId(db: FoodDB) {

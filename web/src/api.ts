@@ -1,6 +1,9 @@
 import type { FoodLocation } from '../../shared/geo.js';
 import type { DishOrigin } from '../../shared/dishReferences.js';
 export type { FoodLocation } from '../../shared/geo.js';
+export type {
+  VoiceDraft, VoiceDraftData, DraftDish, DraftOpinion, PlaceCandidate, OpinionConflict, PoiConflict
+} from '../../shared/voiceDraft.js';
 export type Feeling = 'like' | 'good' | 'neutral' | 'dislike';
 export type Base = { id: string; version: number; createdAt: string; updatedAt: string };
 export type UserInfo = { id: string; username: string; role: string };
@@ -19,7 +22,7 @@ export type PublicSnapshot = {
 };
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) { super(message); }
+  constructor(public status: number, public code: string, message: string, public detail?: unknown) { super(message); }
 }
 
 let csrf = '';
@@ -52,12 +55,12 @@ export async function api<T>(path: string, init: Init = {}): Promise<T> {
       if (repeatable && attempt < MAX_ATTEMPTS) { await pause(attempt * 800); continue; }
       throw new ApiError(0, 'NETWORK', '网络连接失败，已填写的内容仍保留，请稍后重试');
     }
-    const payload = (await res.json().catch(() => null)) as { data?: T; error?: { code: string; message: string } } | null;
+    const payload = (await res.json().catch(() => null)) as { data?: T; error?: { code: string; message: string; detail?: unknown } } | null;
     if (!res.ok) {
       if (repeatable && GATEWAY_STATUS.has(res.status) && attempt < MAX_ATTEMPTS) { await pause(attempt * 800); continue; }
       if (res.status === 401 && !/^\/auth\/(login|setup|register|status)/.test(path)) unauthorized.forEach(fn => fn());
       if (GATEWAY_STATUS.has(res.status)) throw new ApiError(res.status, 'GATEWAY', `服务暂时没有响应，已自动重试 ${MAX_ATTEMPTS} 次仍未成功，请稍后再试`);
-      throw new ApiError(res.status, payload?.error?.code ?? 'HTTP', payload?.error?.message ?? `请求失败（${res.status}）`);
+      throw new ApiError(res.status, payload?.error?.code ?? 'HTTP', payload?.error?.message ?? `请求失败（${res.status}）`, payload?.error?.detail);
     }
     return payload?.data as T;
   }

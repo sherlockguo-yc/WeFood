@@ -47,6 +47,85 @@ export function createStore(db: FoodDB) {
   };
   return { db, all, allPeople, get, need, insert, update, remove, photo };
 }
+export type Store = ReturnType<typeof createStore>;
+
+/** 地图 POI 去重：同一家腾讯地点只收录一次。草稿提交前用它提前发现冲突，避免静默挂到已有店铺。 */
+export const findRestaurantByPoi = (s: Store, owner: string, providerId: string) =>
+  s.all('restaurants', owner).find(r => r.location?.source === 'tencent' && r.location.providerId === providerId);
+
+/** 同一个人对同一目标（店铺整体或某道菜）只有一条评价。 */
+export const findOpinionTarget = (s: Store, owner: string, target: { personId: string; dishId?: string; restaurantId: string }) =>
+  s.all('opinions', owner).find(o => o.personId === target.personId && (target.dishId ? o.dishId === target.dishId : (!o.dishId && o.restaurantId === target.restaurantId)));
+
+/** 写入前的引用与归属校验；普通接口与草稿提交共用一份实现。 */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function checkResource(s: Store, t: Resource, owner: string, d: any) {
+  for (const p of d.photos ?? []) s.photo(owner, p);
+  if (t === 'restaurants' && d.menuQr) s.photo(owner, d.menuQr);
+  if (t === 'dishes') {
+    if (!str(d.brandId)) fail(400, 'DISH_BRAND', '菜品品牌缺失');
+    for (const origin of [d.origin, ...(d.origin?.evidence ?? [])]) if (origin?.photoId) s.photo(owner, origin.photoId);
+  }
+  if (t === 'opinions') {
+    const restaurant = s.need('restaurants', owner, d.restaurantId);
+    s.need('people', owner, d.personId);
+    if (d.dishId && dishBrandId(s.need('dishes', owner, d.dishId)) !== brandKeyOf(restaurant)) fail(400, 'DISH_RESTAURANT', '菜品不属于这个品牌');
+  }
+}
+
+/**
+ * 写入一条记录：品牌处理、POI 去重、同名同规格菜品复用、评价唯一约束都在这里。
+ * 普通接口与草稿提交共用，保证两条入口的行为不会漂移。
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function createResource(s: Store, t: Resource, owner: string, d: any, clientVersion?: number): Rec {
+  if (t === 'restaurants') {
+    const name = normalizeBrandName(str(d.brandName));
+    if (name) {
+      const brand = ensureBrand(s.db, owner, name);
+      d.brandId = brand.id; d.brandName = brand.name;
+    } else {
+      d.brandId = ''; d.brandName = '';
+    }
+  }
+  if (t === 'dishes') {
+    const restaurant = s.need('restaurants', owner, d.restaurantId);
+    d.brandId = brandKeyOf(restaurant);
+  }
+  checkResource(s, t, owner, d);
+  if (t === 'restaurants' && d.location?.source === 'tencent') {
+    const existing = findRestaurantByPoi(s, owner, d.location.providerId);
+    if (existing) return existing;
+  }
+  if (t === 'dishes') {
+    const existing = s.all('dishes', owner).find(x => !x.archived && dishBrandId(x) === d.brandId && normalizeDishName(x.name) === normalizeDishName(d.name) && normalizeDishName(x.variant ?? '') === normalizeDishName(d.variant ?? ''));
+    if (existing) return existing;
+  }
+  if (t === 'tags' && s.all('tags', owner).some(x => x.name === d.name)) fail(409, 'DUPLICATE', '这个标签已经存在');
+  const findOpinion = () => findOpinionTarget(s, owner, d);
+  const updatedOpinion = (existing: Rec) => ({ ...d, restaurantId: existing.restaurantId, dishId: existing.dishId });
+  if (t === 'opinions') {
+    const existing = findOpinion();
+    if (existing) {
+      if (clientVersion !== undefined && clientVersion !== existing.version) fail(409, 'VERSION_CONFLICT', '这条评价已在其他设备修改，请重新打开后再保存');
+      return s.update('opinions', owner, existing.id, existing.version, updatedOpinion(existing));
+    }
+  }
+  try {
+    return s.insert(t, owner, d);
+  } catch (error) {
+    const unique = (error as { code?: string; message?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE' || /UNIQUE constraint failed/.test((error as Error).message ?? '');
+    if (t === 'tags' && unique) fail(409, 'DUPLICATE', '这个标签已经存在');
+    if (t === 'opinions' && unique) {
+      const existing = findOpinion();
+      if (existing) {
+        if (clientVersion !== undefined && clientVersion !== existing.version) fail(409, 'VERSION_CONFLICT', '这条评价已在其他设备修改，请重新打开后再保存');
+        return s.update('opinions', owner, existing.id, existing.version, updatedOpinion(existing));
+      }
+    }
+    throw error;
+  }
+}
 
 export const plain = (r: Rec) => {
   const { id: _id, version: _version, createdAt: _created, updatedAt: _updated, ...rest } = r;
@@ -151,69 +230,10 @@ export function libraryRouter(db: FoodDB, dataDir: string) {
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function check(t: Resource, owner: string, d: any) {
-    for (const p of d.photos ?? []) s.photo(owner, p);
-    if (t === 'restaurants' && d.menuQr) s.photo(owner, d.menuQr);
-    if (t === 'dishes') {
-      if (!str(d.brandId)) fail(400, 'DISH_BRAND', '菜品品牌缺失');
-      for (const origin of [d.origin, ...(d.origin?.evidence ?? [])]) if (origin?.photoId) s.photo(owner, origin.photoId);
-    }
-    if (t === 'opinions') {
-      const restaurant = s.need('restaurants', owner, d.restaurantId);
-      s.need('people', owner, d.personId);
-      if (d.dishId && brandOfDish(s.need('dishes', owner, d.dishId)) !== brandOf(restaurant)) fail(400, 'DISH_RESTAURANT', '菜品不属于这个品牌');
-    }
-  }
+  const check = (t: Resource, owner: string, d: any) => checkResource(s, t, owner, d);
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  function create(t: Resource, owner: string, d: any, clientVersion?: number): Rec {
-    if (t === 'restaurants') {
-      const name = normalizeBrandName(str(d.brandName));
-      if (name) {
-        const brand = ensureBrand(db, owner, name);
-        d.brandId = brand.id; d.brandName = brand.name;
-      } else {
-        d.brandId = ''; d.brandName = '';
-      }
-    }
-    if (t === 'dishes') {
-      const restaurant = s.need('restaurants', owner, d.restaurantId);
-      d.brandId = brandOf(restaurant);
-    }
-    check(t, owner, d);
-    if (t === 'restaurants' && d.location?.source === 'tencent') {
-      const existing = s.all('restaurants', owner).find(r => r.location?.source === 'tencent' && r.location.providerId === d.location.providerId);
-      if (existing) return existing;
-    }
-    if (t === 'dishes') {
-      const existing = s.all('dishes', owner).find(x => !x.archived && brandOfDish(x) === d.brandId && normalizeDishName(x.name) === normalizeDishName(d.name) && normalizeDishName(x.variant ?? '') === normalizeDishName(d.variant ?? ''));
-      if (existing) return existing;
-    }
-    if (t === 'tags' && s.all('tags', owner).some(x => x.name === d.name)) fail(409, 'DUPLICATE', '这个标签已经存在');
-    const findOpinion = () => s.all('opinions', owner).find(o => o.personId === d.personId && (d.dishId ? o.dishId === d.dishId : (!o.dishId && o.restaurantId === d.restaurantId)));
-    const updatedOpinion = (existing: Rec) => ({ ...d, restaurantId: existing.restaurantId, dishId: existing.dishId });
-    if (t === 'opinions') {
-      const existing = findOpinion();
-      if (existing) {
-        if (clientVersion !== undefined && clientVersion !== existing.version) fail(409, 'VERSION_CONFLICT', '这条评价已在其他设备修改，请重新打开后再保存');
-        return s.update('opinions', owner, existing.id, existing.version, updatedOpinion(existing));
-      }
-    }
-    try {
-      return s.insert(t, owner, d);
-    } catch (error) {
-      const unique = (error as { code?: string; message?: string }).code === 'SQLITE_CONSTRAINT_UNIQUE' || /UNIQUE constraint failed/.test((error as Error).message ?? '');
-      if (t === 'tags' && unique) fail(409, 'DUPLICATE', '这个标签已经存在');
-      if (t === 'opinions' && unique) {
-        const existing = findOpinion();
-        if (existing) {
-          if (clientVersion !== undefined && clientVersion !== existing.version) fail(409, 'VERSION_CONFLICT', '这条评价已在其他设备修改，请重新打开后再保存');
-          return s.update('opinions', owner, existing.id, existing.version, updatedOpinion(existing));
-        }
-      }
-      throw error;
-    }
-  }
+  const create = (t: Resource, owner: string, d: any, clientVersion?: number) => createResource(s, t, owner, d, clientVersion);
 
   router.get('/restaurants/:id/overview', (req, res) => {
     const owner = me(req);

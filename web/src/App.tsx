@@ -15,6 +15,8 @@ import { Family } from './pages/Family.js';
 import { Manage } from './pages/Manage.js';
 import { Shares } from './pages/Shares.js';
 import { PublicShare } from './pages/PublicShare.js';
+import { VoiceDraftPage, VoiceNewPage } from './pages/VoiceDraft.js';
+import { DraftListPage } from './pages/DraftList.js';
 
 type Boot = { status: 'loading' } | { status: 'error'; error: string } | { status: 'auth'; initialized: boolean } | { status: 'ready'; user: UserInfo };
 
@@ -85,10 +87,14 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
   const restaurant = path.match(/^\/restaurants\/([^/]+)$/);
   const shopEdit = path.match(/^\/restaurants\/([^/]+)\/edit$/);
   const dishEdit = path.match(/^\/restaurants\/([^/]+)\/dishes\/([^/]+)\/edit$/);
+  const voiceDraft = path.match(/^\/voice\/drafts\/([^/]+)$/);
   let page;
   if (path === '/') page = <Discover />;
   else if (path === '/shops' || path === '/record') page = <ShopList />;
   else if (path === '/shops/new') page = <RestaurantEditPage mode="create" />;
+  else if (path === '/voice') page = <VoiceNewPage />;
+  else if (path === '/voice/drafts') page = <DraftListPage />;
+  else if (voiceDraft) page = <VoiceDraftPage id={decodeURIComponent(voiceDraft[1])} />;
   else if (dishEdit) page = <DishEditPage restaurantId={decodeURIComponent(dishEdit[1])} dishId={decodeURIComponent(dishEdit[2])} />;
   else if (shopEdit) page = <RestaurantEditPage mode="edit" id={decodeURIComponent(shopEdit[1])} />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
@@ -98,7 +104,7 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
   else if (path === '/shares') page = <Shares />;
   else page = <Empty title="页面不存在"><Link to="/" className="btn btn-primary">回到首页</Link></Empty>;
 
-  const onRestaurant = path.startsWith('/restaurants');
+  const onRestaurant = path.startsWith('/restaurants') || path.startsWith('/voice');
   const active = (to: string) => to === '/shops'
     ? path === '/shops' || path === '/record' || onRestaurant
     : to === '/'

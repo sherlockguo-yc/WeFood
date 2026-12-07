@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { listBrands, brandKeyOf, dishBrandId } from './brands.js';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
-import { createStore, list, plain, str, type Rec } from './library.js';
+import { createStore, list, plain, str, type Rec, type Store } from './library.js';
 
 export const DEFAULT_TAGS: Record<string, string[]> = {
   口味: ['清淡', '重口', '辣', '酸甜'],
@@ -14,18 +14,20 @@ const score = (o: Rec) => (o.feeling === 'like' ? 2 : o.feeling === 'good' ? 1 :
 const positive = (o: Rec) => o.feeling === 'like' || o.feeling === 'good' || o.again === true;
 const negative = (o: Rec) => o.feeling === 'dislike' || o.again === false;
 
+/** 可选标签：内置标签 + 账号里已经用过的自定义标签。草稿抽取也用它约束模型不要造新标签。 */
+export function tagOptionGroups(s: Store, owner: string) {
+  const known = new Set(Object.values(DEFAULT_TAGS).flat());
+  const custom = new Set<string>();
+  for (const t of s.all('tags', owner)) if (!known.has(t.name) && !RETIRED_TAGS.has(t.name)) custom.add(t.name);
+  for (const r of [...s.all('restaurants', owner), ...s.all('dishes', owner)]) for (const t of (r.tags ?? []) as string[]) if (!known.has(t) && !RETIRED_TAGS.has(t)) custom.add(t);
+  return [...Object.entries(DEFAULT_TAGS).map(([category, names]) => ({ category, names })), { category: '我的标签', names: [...custom].sort((a, b) => a.localeCompare(b, 'zh-CN')) }];
+}
+
 export function insightsRouter(db: FoodDB) {
   const s = createStore(db);
   const router = Router();
 
-  router.get('/tag-options', (req, res) => {
-    const owner = req.identity!.ownerId;
-    const known = new Set(Object.values(DEFAULT_TAGS).flat());
-    const custom = new Set<string>();
-    for (const t of s.all('tags', owner)) if (!known.has(t.name) && !RETIRED_TAGS.has(t.name)) custom.add(t.name);
-    for (const r of [...s.all('restaurants', owner), ...s.all('dishes', owner)]) for (const t of (r.tags ?? []) as string[]) if (!known.has(t) && !RETIRED_TAGS.has(t)) custom.add(t);
-    res.json({ data: [...Object.entries(DEFAULT_TAGS).map(([category, names]) => ({ category, names })), { category: '我的标签', names: [...custom].sort((a, b) => a.localeCompare(b, 'zh-CN')) }] });
-  });
+  router.get('/tag-options', (req, res) => { res.json({ data: tagOptionGroups(s, req.identity!.ownerId) }); });
 
   router.delete('/tags/:name', (req, res) => {
     const owner = req.identity!.ownerId;

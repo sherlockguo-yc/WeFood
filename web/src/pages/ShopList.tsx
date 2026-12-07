@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { ChevronRight, Plus, Trash2 } from 'lucide-react';
-import { api, message, type Restaurant } from '../api.js';
+import { ChevronRight, Mic, Plus, Trash2 } from 'lucide-react';
+import { api, message, type Restaurant, type VoiceDraft } from '../api.js';
 import { Button, ConfirmDialog, CoverImage, Empty, Link, LoadState, Notice, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
 
 export function ShopList() {
   const shops = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
+  const drafts = useLoad(() => api<VoiceDraft[]>('/voice/drafts'), []);
+  const pending = drafts.data ?? [];
   const [showArchived, setShowArchived] = useState(false);
   const [query, setQuery] = useState('');
   const [error, setError] = useState('');
@@ -55,6 +57,10 @@ export function ShopList() {
       <div className="shop-toolbar">
         <input aria-label="搜索店铺" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索店铺、地址或标签" />
         <Button variant="soft" onClick={() => navigate('/shops/new')}><Plus size={16} aria-hidden />添加店铺</Button>
+      </div>
+      <div className="row shop-voice-row">
+        <Button variant="soft" onClick={() => navigate('/voice')}><Mic size={16} aria-hidden />语音记一笔</Button>
+        {pending.length > 0 && <Button variant="ghost" onClick={() => navigate('/voice/drafts')}>未完成草稿（{pending.length}）</Button>}
       </div>
       {error && <Notice tone="error">{error}</Notice>}
       {!shops.data ? <LoadState error={shops.error} onRetry={shops.reload} />

@@ -28,7 +28,7 @@ function FormSection({ title, aside, defaultOpen = true, children }: { title: st
   </section>;
 }
 
-export function RestaurantForm({ initial, groups, brands, submitLabel = '保存', onSubmit, onCancel, mode = 'create', onDirtyChange }: { initial?: RestaurantInput; groups: TagGroup[]; brands: Brand[]; submitLabel?: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void; mode?: 'create' | 'edit'; onDirtyChange?: (dirty: boolean) => void }) {
+export function RestaurantForm({ initial, groups, brands, submitLabel = '保存', onSubmit, onCancel, mode = 'create', onDirtyChange, onChange, extra }: { initial?: RestaurantInput; groups: TagGroup[]; brands: Brand[]; submitLabel?: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void; mode?: 'create' | 'edit'; onDirtyChange?: (dirty: boolean) => void; onChange?: (v: RestaurantInput) => void; extra?: ReactNode }) {
   const [v, setV] = useState<RestaurantInput>(() => initial ?? blankRestaurant());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -53,6 +53,10 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
     setDirty(next);
     onDirtyChange?.(next);
   }, [v, onDirtyChange]);
+
+  /** 草稿页需要跟着表单值一起保存菜品和评价；用 ref 存回调，避免父组件每次渲染都重新触发。 */
+  const changeRef = useRef(onChange); changeRef.current = onChange;
+  useEffect(() => { changeRef.current?.(v); }, [v]);
 
   useEffect(() => {
     if (error || conflict) notices.current?.scrollIntoView({ block: 'nearest' });
@@ -131,6 +135,7 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
         <PhotoStrip ids={v.photos} onRemove={id => set({ photos: v.photos.filter(p => p !== id) })} />
         <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
       </FormSection>
+      {extra}
     </form>
   );
 }

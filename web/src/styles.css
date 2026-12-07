@@ -280,6 +280,17 @@ textarea { min-height: 88px; resize: vertical; }
 .dish-row .btn { border-color: transparent; }
 .dish-row details { margin-top: 6px; }
 .dish-row details summary { min-height: 32px; font-size: 13px; font-weight: 400; color: var(--muted); }
+
+/* 语音录入与草稿 */
+.voice-recorder { margin-bottom: 12px; }
+.voice-recorder .row { margin-top: 0; }
+.shop-voice-row { margin-top: 0; margin-bottom: 10px; }
+.draft-item { padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); }
+.draft-item .inline-add { margin-top: 0; }
+.draft-item .inline-add .btn { flex: none; }
+.draft-item .chips { margin-bottom: 8px; }
+.draft-more { margin-top: 8px; }
+.draft-more summary { min-height: 36px; font-size: 13px; color: var(--muted); cursor: pointer; }
 @media (hover: hover) { .dish-row .btn:hover { background: var(--paper-deep); } }
 .share-row { padding: 12px 0; border-top: 1px solid var(--line); }
 .share-row:first-child { border-top: 0; padding-top: 0; }
