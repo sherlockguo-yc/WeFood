@@ -182,7 +182,6 @@ export function RestaurantPage({ id }: { id: string }) {
         {goodGroups.length > 0 && <div className="summary-row"><strong>值得点</strong><span className="muted">{goodGroups.map(g => g.dishes.join('、')).join('、')}</span></div>}
         {bad.length > 0 && <div className="summary-row"><strong>需要避开</strong><span className="muted">{bad.map(d => d.name).join('、')}</span></div>}
       </div>}
-      {r.brandName && <p className="muted small">同品牌共享菜品：修改会同步到所有分店，菜品评价通用。</p>}
       <div className="chips scroll-chips dish-filters" role="group" aria-label="筛选菜品">
         <Chip on={dishFilter === 'all'} onClick={() => setDishFilter('all')}>全部</Chip>
         <Chip on={dishFilter === 'unrated'} onClick={() => setDishFilter('unrated')}>未评</Chip>
