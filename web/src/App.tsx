@@ -7,6 +7,7 @@ import { BrandLogo } from './components/BrandLogo.js';
 import { AuthPage } from './pages/Auth.js';
 import { Discover } from './pages/Discover.js';
 import { RestaurantPage } from './pages/Restaurant.js';
+import { RestaurantMapPage } from './pages/RestaurantMap.js';
 import { RestaurantEditPage } from './pages/RestaurantEdit.js';
 import { DishEditPage } from './pages/DishEdit.js';
 import { ShopList } from './pages/ShopList.js';
@@ -85,6 +86,7 @@ const TABS = [
 
 function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSignedOut: () => void }) {
   const restaurant = path.match(/^\/restaurants\/([^/]+)$/);
+  const restaurantMap = path.match(/^\/restaurants\/([^/]+)\/map$/);
   const shopEdit = path.match(/^\/restaurants\/([^/]+)\/edit$/);
   const dishEdit = path.match(/^\/restaurants\/([^/]+)\/dishes\/([^/]+)\/edit$/);
   const voiceDraft = path.match(/^\/voice\/drafts\/([^/]+)$/);
@@ -97,6 +99,7 @@ function Shell({ user, path, onSignedOut }: { user: UserInfo; path: string; onSi
   else if (voiceDraft) page = <VoiceDraftPage id={decodeURIComponent(voiceDraft[1])} />;
   else if (dishEdit) page = <DishEditPage restaurantId={decodeURIComponent(dishEdit[1])} dishId={decodeURIComponent(dishEdit[2])} />;
   else if (shopEdit) page = <RestaurantEditPage mode="edit" id={decodeURIComponent(shopEdit[1])} />;
+  else if (restaurantMap) page = <RestaurantMapPage id={decodeURIComponent(restaurantMap[1])} />;
   else if (restaurant) page = <RestaurantPage id={decodeURIComponent(restaurant[1])} />;
   else if (path === '/me/family') page = <Family user={user} />;
   else if (path === '/me/manage') page = <Manage />;

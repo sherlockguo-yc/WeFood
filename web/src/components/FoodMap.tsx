@@ -56,12 +56,12 @@ function pin(count: number, color: string) {
   return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
 
-export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, onViewChange, variant = 'private', autoLocate = true }: {
+export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, onViewChange, variant = 'private', autoLocate = true, showLocate = true }: {
   points?: MapPoint[]; center?: { lat: number; lng: number } | null;
   onSelect?: (id: string) => void; onPick?: (p: { lat: number; lng: number }) => void;
   onNear?: (p: { lat: number; lng: number }) => void; onPoi?: (p: MapPoi) => void;
   onViewChange?: (view: MapView) => void;
-  variant?: 'private' | 'candidate'; autoLocate?: boolean;
+  variant?: 'private' | 'candidate'; autoLocate?: boolean; showLocate?: boolean;
 }) {
   const config = useLoad(() => api<MapConfig>('/maps/config'), []);
   const element = useRef<HTMLDivElement>(null);
@@ -234,7 +234,7 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
         {nearError && <Notice tone="error" action={<Button variant="soft" onClick={() => void near()}>重新定位</Button>}>{nearError}</Notice>}
         <div className="map-box">
           <div className="map-canvas" ref={element} aria-label={onPick ? '点击地图选择店铺位置' : '私人店铺地图'} />
-          {ready && <button type="button" className="map-locate" aria-label="回到我的位置" title="回到我的位置"
+          {ready && showLocate && <button type="button" className="map-locate" aria-label="回到我的位置" title="回到我的位置"
             disabled={locating || !config.data.searchEnabled} onClick={() => void near()}><LocateFixed size={18} aria-hidden /></button>}
         </div>
         {hint && <p className="muted small">{hint}<button type="button" className="link-btn" onClick={() => void near()}>重新定位</button></p>}
