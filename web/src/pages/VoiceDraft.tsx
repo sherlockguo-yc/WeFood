@@ -18,6 +18,10 @@ const pickData = (d: VoiceDraft): VoiceDraftData => ({
   transcript: d.transcript, restaurant: d.restaurant, placeCandidates: d.placeCandidates, dishes: d.dishes, opinions: d.opinions, warnings: d.warnings
 });
 
+/** 语音录入的隐私说明：文案已定稿，但暂时不对外展示，改 true 即上线。 */
+const SHOW_AI_NOTICE = false;
+const AI_NOTICE_TEXT = '说一段话或直接打字，WeFood 会整理成店铺、菜品和评价的草稿。录音和文字会发送给阿里云百炼做识别和整理，录音本身不会保存。';
+
 /** 录入页：录音或打字 → 转写文本可编辑 → 生成草稿。 */
 export function VoiceNewPage() {
   const [text, setText] = useState('');
@@ -37,7 +41,7 @@ export function VoiceNewPage() {
 
   return <>
     <PageHead title="语音记一笔" back="/shops" />
-    <Notice tone="info">说一段话或直接打字，WeFood 会整理成店铺、菜品和评价的草稿。录音和文字会发送给阿里云百炼做识别和整理，录音本身不会保存。</Notice>
+    {SHOW_AI_NOTICE && <Notice tone="info">{AI_NOTICE_TEXT}</Notice>}
     {error && <Notice tone="error" action={<Button variant="soft" onClick={() => void generate()}>重试</Button>}>{error}</Notice>}
     <section className="card">
       {canRecord
