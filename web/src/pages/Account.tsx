@@ -103,7 +103,7 @@ function HomeLocationCard() {
   }
   return <section className="card" aria-labelledby="home-title">
     <h2 className="card-title" id="home-title">默认位置</h2>
-    <p className="muted small">定位失败时，地图会从这里附近开始搜索。保存在账号里，登录这台账号的设备通用。</p>
+    <p className="muted small">定位失败时，地图会从这里附近开始搜索。</p>
     {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
     {home ? <p className="meta"><MapPin size={16} aria-hidden />{home.address}</p> : <p className="muted small">尚未设置</p>}
     <div className="row">
