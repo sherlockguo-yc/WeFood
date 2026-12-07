@@ -115,6 +115,8 @@ img { max-width: 100%; }
   background: var(--card); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
 }
 .chip.is-on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.chip-add { border-style: dashed; background: transparent; color: var(--accent); }
+@media (hover: hover) { .chip-add:hover { background: var(--accent-soft); } }
 
 .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
 .field-label { font-size: 14px; font-weight: 600; }

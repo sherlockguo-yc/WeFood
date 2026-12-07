@@ -192,6 +192,16 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await chainForm.getByLabel('店名').fill('品牌二店');
   await chainForm.getByRole('button', { name: /品牌与分类标签/ }).click();
   await chainForm.getByLabel('品牌（连锁店可选）').fill('同一品牌');
+  await chainForm.getByRole('button', { name: '自定义' }).click();
+  const customTagDialog = page.getByRole('dialog', { name: '添加自定义标签' });
+  await customTagDialog.getByLabel('标签名').fill('下雨想吃');
+  await customTagDialog.getByRole('button', { name: '确认' }).click();
+  await expect(customTagDialog).toHaveCount(0);
+  await expect(chainForm.getByRole('button', { name: '下雨想吃' })).toBeVisible();
+  await chainForm.getByRole('button', { name: '自定义' }).click();
+  await customTagDialog.getByLabel('标签名').fill('不要这个');
+  await customTagDialog.getByRole('button', { name: '取消' }).click();
+  await expect(chainForm.getByRole('button', { name: '不要这个' })).toHaveCount(0);
   await expect(chainForm.getByText(/会和 1 家分店共享/)).toBeVisible();
   await chainForm.getByRole('button', { name: '添加店铺' }).click();
   await expect(page.getByRole('heading', { name: '品牌二店', level: 1 })).toBeVisible();

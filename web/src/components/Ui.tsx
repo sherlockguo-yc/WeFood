@@ -102,6 +102,44 @@ export function ConfirmDialog({ title, children, confirmLabel, cancelLabel = '�
   </div>;
 }
 
+/** 单行文本输入弹窗，用于自定义标签等小任务。 */
+export function TextPromptDialog({ title, label, placeholder, maxLength = 40, confirmLabel = '确认', cancelLabel = '取消', onConfirm, onCancel }: { title: string; label: string; placeholder?: string; maxLength?: number; confirmLabel?: string; cancelLabel?: string; onConfirm: (value: string) => void; onCancel: () => void }) {
+  const [value, setValue] = useState('');
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { onCancel(); return; }
+      if (event.key !== 'Tab') return;
+      const items = [...(box.current?.querySelectorAll<HTMLElement>('button, input, [href], select, textarea, [tabindex]:not([tabindex="-1"])') ?? [])].filter(item => !item.hasAttribute('disabled'));
+      if (!items.length) return;
+      const first = items[0], last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onCancel]);
+  const submit = () => { const text = value.trim(); if (text) onConfirm(text); };
+  return <div className="modal-mask" onMouseDown={event => { if (event.target === event.currentTarget) onCancel(); }}>
+    <div className="modal" ref={box} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}>
+      <h2 className="modal-title" id={`${id}-title`}>{title}</h2>
+      <div className="modal-body">
+        <label className="field" htmlFor={`${id}-input`}>
+          <span className="field-label">{label}</span>
+          <input id={`${id}-input`} autoFocus value={value} maxLength={maxLength} placeholder={placeholder}
+            onChange={event => setValue(event.target.value)}
+            onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); submit(); } }} />
+        </label>
+      </div>
+      <div className="row form-actions modal-actions">
+        <button type="button" className="btn btn-ghost" onClick={onCancel}>{cancelLabel}</button>
+        <button type="button" className="btn btn-primary" disabled={!value.trim()} onClick={submit}>{confirmLabel}</button>
+      </div>
+    </div>
+  </div>;
+}
+
 /** 底部抽屉：短任务（评价、动作菜单、新建分享）用它，不改变页面滚动位置，底部按钮始终在拇指区。 */
 export function BottomSheet({ open, title, onClose, children, footer, label }: { open: boolean; title?: string; onClose: () => void; children: ReactNode; footer?: ReactNode; label?: string }) {
   const box = useRef<HTMLDivElement>(null);
@@ -440,22 +478,34 @@ export function QrInput({ value, onChange }: { value?: string | null; onChange: 
 
 export function TagInput({ value, onChange, groups, label, exclude = [] }: { value: string[]; onChange: (v: string[]) => void; groups: TagGroup[]; label: string; exclude?: string[] }) {
   const [text, setText] = useState('');
+  const [customOpen, setCustomOpen] = useState(false);
   const known = new Set(groups.flatMap(g => g.names));
   const excluded = new Set(exclude);
   const extra = value.filter(v => !known.has(v) && !excluded.has(v));
+  const hasCustomGroup = groups.some(g => g.category === '我的标签');
   const toggle = (t: string) => onChange(value.includes(t) ? value.filter(x => x !== t) : [...value, t]);
-  const add = () => { const t = text.trim(); if (t && !value.includes(t)) onChange([...value, t]); setText(''); };
+  const add = (raw: string) => { const t = raw.trim(); if (t && !value.includes(t)) onChange([...value, t]); };
   return (
     <div className="tag-input" role="group" aria-label={label}>
-      {groups.map(g => g.names.length ? (
-        <div key={g.category} className="tag-group"><span className="tag-cat">{g.category}</span><div className="chips scroll-chips">{g.names.map(n => <Chip key={n} on={value.includes(n)} onClick={() => toggle(n)}>{n}</Chip>)}</div></div>
-      ) : null)}
-      {extra.length > 0 && <div className="tag-group"><span className="tag-cat">新增</span><div className="chips scroll-chips">{extra.map(n => <Chip key={n} on onClick={() => toggle(n)}>{n}</Chip>)}</div></div>}
-      <div className="inline-add">
+      {groups.map(g => {
+        const names = g.category === '我的标签' ? [...new Set([...g.names, ...extra])] : g.names;
+        if (!names.length && g.category !== '我的标签') return null;
+        return <div key={g.category} className="tag-group">
+          <span className="tag-cat">{g.category}</span>
+          <div className="chips scroll-chips">
+            {g.category === '我的标签' && <button type="button" className="chip chip-add" title="添加自定义标签" onClick={() => setCustomOpen(true)}>自定义</button>}
+            {names.map(n => <Chip key={n} on={value.includes(n)} onClick={() => toggle(n)}>{n}</Chip>)}
+          </div>
+        </div>;
+      })}
+      {!hasCustomGroup && extra.length > 0 && <div className="tag-group"><span className="tag-cat">新增</span><div className="chips scroll-chips">{extra.map(n => <Chip key={n} on onClick={() => toggle(n)}>{n}</Chip>)}</div></div>}
+      {!hasCustomGroup && <div className="inline-add">
         <input aria-label={`${label}：自定义`} placeholder="自定义标签，如：下雨想吃" value={text} maxLength={40}
-          onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(); } }} />
-        <Button variant="soft" onClick={add} disabled={!text.trim()}>加标签</Button>
-      </div>
+          onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(text); setText(''); } }} />
+        <Button variant="soft" onClick={() => { add(text); setText(''); }} disabled={!text.trim()}>加标签</Button>
+      </div>}
+      {customOpen && <TextPromptDialog title="添加自定义标签" label="标签名" placeholder="如：下雨想吃" maxLength={40}
+        onConfirm={tag => { add(tag); setCustomOpen(false); }} onCancel={() => setCustomOpen(false)} />}
     </div>
   );
 }
