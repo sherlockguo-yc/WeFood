@@ -107,7 +107,7 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
           <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
           <PlacePicker address={v.address} location={v.location} keyword={v.name} hint={v.wantToVisit ? '待探店建议填写地址，方便下次去找。' : undefined} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
           <Field label="人均（元）"><input className="restaurant-budget" inputMode="numeric" maxLength={7} value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>
-          <Switch checked={v.wantToVisit} onChange={wantToVisit => set({ wantToVisit })} label="还没去过，先记下来" hint="加入待探店；去过后在店铺页「⋯」里标记已吃过" />
+          <Switch checked={v.wantToVisit} onChange={wantToVisit => set({ wantToVisit })} label="还没去过" hint="加入待探店" />
         </div>
       </section>
 
