@@ -116,6 +116,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await rate('凉拌木耳', '小宝', '不合口味');
   await rate('麻婆豆腐', '我', '喜欢', '想再吃');
   const summary = page.locator('.summary-block');
+  const shopReview = page.locator('.shop-review');
   await expect(summary).toContainText('值得点');
   await expect(summary).toContainText('清蒸鱼');
   await expect(summary).toContainText('需要避开');
@@ -128,7 +129,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await shopSheet.getByRole('group', { name: '我的感受' }).getByRole('button', { name: '喜欢', exact: true }).click();
   await shopSheet.getByRole('button', { name: '保存评价' }).click();
   await expect(shopSheet).toHaveCount(0);
-  await expect(summary).toContainText('我');
+  await expect(shopReview).toContainText('我');
 
   // 清除评价用自定义确认弹窗
   await fish.getByRole('button', { name: '评价' }).click();

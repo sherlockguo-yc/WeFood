@@ -145,9 +145,6 @@ export function RestaurantPage({ id }: { id: string }) {
       {r.location && <p><Link to={`/?view=map&restaurant=${r.id}`}>在地图上查看这家店</Link></p>}
       {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
       {r.note && <p className="note">{r.note}</p>}
-      {!r.archived && !r.wantToVisit && <div className="row shop-actions">
-        <Button variant="soft" onClick={() => setSheet({ kind: 'shop' })}>评价店铺</Button>
-      </div>}
       {(r.menuQr || r.menuUrl || r.menuProgram) && <details className="order-menu">
         <summary><QrCode size={16} aria-hidden /><span>点餐码</span></summary>
         <div className="order-menu-body">
@@ -169,19 +166,22 @@ export function RestaurantPage({ id }: { id: string }) {
       </details>}
     </section>
 
+    {(shopOps.length > 0 || (!r.archived && !r.wantToVisit)) && <section className="card shop-review" aria-labelledby="shop-review-title">
+      <div className="card-head">
+        <h2 className="card-title" id="shop-review-title">店铺评价</h2>
+        {!r.archived && !r.wantToVisit && <Button variant="ghost" onClick={() => setSheet({ kind: 'shop' })}>{shopOps.length ? '修改' : '评价店铺'}</Button>}
+      </div>
+      {shopOps.length ? <p className="small">{opinionLine(shopOps)}</p> : <p className="muted small">还没有店铺评价。</p>}
+    </section>}
+
     <section className="card dish-card" aria-labelledby="dish-title">
       <div className="card-head"><h2 className="card-title" id="dish-title">菜品评价</h2><Button variant="soft" onClick={() => setAdding(x => !x)} aria-expanded={adding}>{adding ? '收起' : '添加菜品'}</Button></div>
       {adding && <DishQuickAdd restaurantId={r.id} brandName={r.brandName} onCancel={() => setAdding(false)}
         onDone={dish => { ov.patch(d => ({ ...d, dishes: d.dishes.some(x => x.id === dish.id) ? d.dishes : [...d.dishes, dish] })); setAdding(false); setToast({ text: `已添加「${dish.name}」` }); }} />}
-      <div className="summary-block">
-        <div className="summary-head">
-          <strong>店铺评价</strong>
-          <Button variant="ghost" onClick={() => setSheet({ kind: 'shop' })}>{shopOps.length ? '修改' : '评价'}</Button>
-        </div>
-        {shopOps.length ? <p className="small">{opinionLine(shopOps)}</p> : <p className="muted small">还没有店铺评价。</p>}
+      {(goodGroups.length > 0 || bad.length > 0) && <div className="summary-block">
         {goodGroups.length > 0 && <div className="summary-row"><strong>值得点</strong><span className="muted">{goodGroups.map(g => g.dishes.join('、')).join('、')}</span></div>}
         {bad.length > 0 && <div className="summary-row"><strong>需要避开</strong><span className="muted">{bad.map(d => d.name).join('、')}</span></div>}
-      </div>
+      </div>}
       {r.brandName && <p className="muted small">同品牌共享菜品：修改会同步到所有分店，菜品评价通用。</p>}
       <div className="chips scroll-chips dish-filters" role="group" aria-label="筛选菜品">
         <Chip on={dishFilter === 'all'} onClick={() => setDishFilter('all')}>全部</Chip>
