@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { ArrowDown, ArrowUp, X } from 'lucide-react';
 import { ApiError, api, message, type Dish, type Person, type Restaurant, type TagGroup } from '../api.js';
-import { Button, Chip, ConfirmDialog, Field, LoadState, Notice, PageHead, useLoad } from '../components/Ui.js';
+import { Button, Chip, ConfirmDialog, Field, LoadState, Notice, PageHead, TextPromptDialog, useLoad } from '../components/Ui.js';
 
 function PeopleCard() {
   const people = useLoad(() => api<Person[]>('/people?archived=include'), []);
@@ -78,7 +78,7 @@ function TagsCard() {
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
   const shops = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
   const dishes = useLoad(() => api<Dish[]>('/dishes?archived=include&limit=1000'), []);
-  const [name, setName] = useState('');
+  const [adding, setAdding] = useState(false);
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [removing, setRemoving] = useState<string | null>(null);
@@ -103,10 +103,10 @@ function TagsCard() {
         {custom.map(tag => <span className="tag-chip" key={tag}>{tag}<button type="button" aria-label={`删除标签 ${tag}`} onClick={() => setRemoving(tag)}><X size={14} aria-hidden /></button></span>)}
       </div>}
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
-      <form className="inline-add" onSubmit={e => { e.preventDefault(); if (name.trim()) void run(async () => { await api('/tags', { method: 'POST', json: { name: name.trim() } }); setName(''); return '已添加标签'; }); }}>
-        <input aria-label="新标签" placeholder="如：宵夜救命" value={name} maxLength={40} onChange={e => setName(e.target.value)} />
-        <Button type="submit" variant="soft" disabled={!name.trim()}>添加</Button>
-      </form>
+      <Button variant="soft" onClick={() => setAdding(true)}>新建标签</Button>
+      {adding && <TextPromptDialog title="新建标签" label="标签名" placeholder="如：宵夜救命" maxLength={40} confirmLabel="添加"
+        onConfirm={tag => { setAdding(false); void run(async () => { await api('/tags', { method: 'POST', json: { name: tag } }); return '已添加标签'; }); }}
+        onCancel={() => setAdding(false)} />}
       <details className="merge">
         <summary>合并同义标签</summary>
         <TagPicker label="把这个标签" value={from} options={all} onChange={setFrom} />
