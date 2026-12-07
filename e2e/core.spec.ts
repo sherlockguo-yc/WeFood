@@ -52,6 +52,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const shopForm = page.locator('form.card.restaurant-form');
   await shopForm.getByLabel('店名').fill('测试小馆');
   await shopForm.getByLabel('店铺地址').fill('测试路 100 号');
+  await expect(shopForm.getByLabel('人均（元）')).toBeVisible();
   await shopForm.getByRole('button', { name: /点餐与菜单/ }).click();
   await shopForm.locator('.qr-input input[type=file]').setInputFiles({ name: 'qr.png', mimeType: 'image/png', buffer: photo });
   await expect(shopForm.locator('.qr-form-preview')).toBeVisible();
@@ -204,6 +205,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const wishForm = page.locator('form.card.restaurant-form');
   await wishForm.getByLabel('店名').fill('下次去');
   await wishForm.getByRole('switch', { name: /还没去过/ }).click();
+  await expect(wishForm.getByLabel('人均（元）')).toHaveCount(0);
   await expect(wishForm.getByText('待探店建议填写地址，方便下次去找。')).toBeVisible();
   await wishForm.getByRole('button', { name: '添加店铺' }).click();
   await expect(page.getByRole('heading', { name: '下次去', level: 1 })).toBeVisible();
