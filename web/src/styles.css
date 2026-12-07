@@ -132,7 +132,6 @@ img { max-width: 100%; }
 .restaurant-form .tag-group .chips { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
 .restaurant-form .tag-group .chips::-webkit-scrollbar { display: none; }
 .restaurant-form .tag-group .chip { flex: none; min-height: 36px; padding: 6px 12px; font-size: 13px; }
-.restaurant-form .tag-input .inline-add { margin-top: 6px; }
 .restaurant-form .form-actions { margin-top: 10px; }
 .restaurant-form .form-actions .photo-input { margin: 0; flex: none; }
 .restaurant-form .form-actions .btn { padding: 0 10px; }

@@ -162,6 +162,11 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(page).toHaveURL(/\/dishes\/[^/]+\/edit$/);
   const dishEdit = page.locator('form.card.restaurant-form');
   await dishEdit.getByLabel('规格/份量（可选）').fill('大份');
+  await dishEdit.getByRole('button', { name: '自定义' }).click();
+  const dishTagDialog = page.getByRole('dialog', { name: '添加自定义标签' });
+  await dishTagDialog.getByLabel('标签名').fill('微辣');
+  await dishTagDialog.getByRole('button', { name: '确认' }).click();
+  await expect(dishEdit.getByRole('button', { name: '微辣' })).toBeVisible();
   await dishEdit.getByRole('button', { name: '保存菜品' }).click();
   await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
   await expect(page.getByText('已保存「清蒸鱼」')).toBeVisible();

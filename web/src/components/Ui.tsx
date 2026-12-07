@@ -477,34 +477,31 @@ export function QrInput({ value, onChange }: { value?: string | null; onChange: 
 }
 
 export function TagInput({ value, onChange, groups, label, exclude = [] }: { value: string[]; onChange: (v: string[]) => void; groups: TagGroup[]; label: string; exclude?: string[] }) {
-  const [text, setText] = useState('');
   const [customOpen, setCustomOpen] = useState(false);
   const known = new Set(groups.flatMap(g => g.names));
   const excluded = new Set(exclude);
   const extra = value.filter(v => !known.has(v) && !excluded.has(v));
-  const hasCustomGroup = groups.some(g => g.category === '我的标签');
+  const displayGroups: TagGroup[] = groups.length ? groups : [{ category: label, names: [] }];
+  const customGroup = displayGroups.find(g => g.category === '我的标签')
+    ?? displayGroups.find(g => g.category === '口味')
+    ?? displayGroups[displayGroups.length - 1];
   const toggle = (t: string) => onChange(value.includes(t) ? value.filter(x => x !== t) : [...value, t]);
   const add = (raw: string) => { const t = raw.trim(); if (t && !value.includes(t)) onChange([...value, t]); };
   return (
     <div className="tag-input" role="group" aria-label={label}>
-      {groups.map(g => {
-        const names = g.category === '我的标签' ? [...new Set([...g.names, ...extra])] : g.names;
-        if (!names.length && g.category !== '我的标签') return null;
+      {displayGroups.map(g => {
+        const isCustom = g === customGroup;
+        const names = isCustom ? [...new Set([...g.names, ...extra])] : g.names;
+        if (!names.length && !isCustom) return null;
         return <div key={g.category} className="tag-group">
           <span className="tag-cat">{g.category}</span>
           <div className="chips scroll-chips">
             {names.map(n => <Chip key={n} on={value.includes(n)} onClick={() => toggle(n)}>{n}</Chip>)}
-            {g.category === '我的标签' && <button type="button" className="chip chip-add" title="添加自定义标签" onClick={() => setCustomOpen(true)}>自定义</button>}
+            {isCustom && <button type="button" className="chip chip-add" title="添加自定义标签" onClick={() => setCustomOpen(true)}>自定义</button>}
           </div>
         </div>;
       })}
-      {!hasCustomGroup && extra.length > 0 && <div className="tag-group"><span className="tag-cat">新增</span><div className="chips scroll-chips">{extra.map(n => <Chip key={n} on onClick={() => toggle(n)}>{n}</Chip>)}</div></div>}
-      {!hasCustomGroup && <div className="inline-add">
-        <input aria-label={`${label}：自定义`} placeholder="自定义标签，如：下雨想吃" value={text} maxLength={40}
-          onChange={e => setText(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); add(text); setText(''); } }} />
-        <Button variant="soft" onClick={() => { add(text); setText(''); }} disabled={!text.trim()}>加标签</Button>
-      </div>}
-      {customOpen && <TextPromptDialog title="添加自定义标签" label="标签名" placeholder="如：下雨想吃" maxLength={40}
+      {customOpen && <TextPromptDialog title="添加自定义标签" label="标签名" placeholder="输入标签名" maxLength={40}
         onConfirm={tag => { add(tag); setCustomOpen(false); }} onCancel={() => setCustomOpen(false)} />}
     </div>
   );
