@@ -5,7 +5,7 @@ import { navigate, setFlash } from '../router.js';
 
 type Overview = { restaurant: Restaurant; dishes: Dish[]; opinions: Opinion[]; people: Person[] };
 
-/** 菜品编辑用独立页面：菜名、规格、标签、备注、照片五类内容一起改，需要参照原有评价。 */
+/** 菜品编辑用独立页面：菜名、标签、备注、照片一起改，需要参照原有评价。 */
 export function DishEditPage({ restaurantId, dishId }: { restaurantId: string; dishId: string }) {
   const ov = useLoad(() => api<Overview>(`/restaurants/${encodeURIComponent(restaurantId)}/overview`), [restaurantId]);
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);

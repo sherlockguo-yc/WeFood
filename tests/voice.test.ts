@@ -44,8 +44,8 @@ const isAsr = (body: Record<string, any>) => Array.isArray(body.messages?.at(-1)
 const sample = {
   restaurant: { name: '海底捞', addressText: '海岸城三楼', budget: 120, tags: ['辣', '不存在的标签'], note: '排队半小时', wantToVisit: false, brandName: '' },
   dishes: [
-    { name: '毛肚', variant: '', tags: ['辣'], note: '68元' },
-    { name: '虾滑', variant: '小份', tags: [], note: '' }
+    { name: '毛肚', tags: ['辣'], note: '68元' },
+    { name: '虾滑', tags: [], note: '' }
   ],
   opinions: [
     { personName: '我', dishName: '毛肚', feeling: 'like', again: true, note: '很脆' },
@@ -180,7 +180,7 @@ describe('语音与文字草稿', () => {
     const draft = (await agent.post('/api/voice/drafts').set(headers).send({ text: '随便说一段' })).body.data;
     const r = await agent.post(`/api/voice/drafts/${draft.id}/commit`).set(headers).send({
       restaurant: { ...blankRestaurant, name: '海底捞', location: { lat: 22.51, lng: 113.91, crs: 'GCJ-02', source: 'tencent', providerId: 'poi-hit' } },
-      dishes: [{ name: '毛肚', variant: '', tags: [], note: '' }], opinions: []
+      dishes: [{ name: '毛肚', tags: [], note: '' }], opinions: []
     });
     expect(r.status).toBe(409);
     expect(r.body.error.code).toBe('POI_EXISTS');
@@ -189,7 +189,7 @@ describe('语音与文字草稿', () => {
     expect((await agent.get('/api/dishes')).body.data).toHaveLength(0);
     /** 草稿仍然可改，改掉位置后可以正常提交。 */
     const retry = await agent.post(`/api/voice/drafts/${draft.id}/commit`).set(headers).send({
-      restaurant: { ...blankRestaurant, name: '海底捞' }, dishes: [{ name: '毛肚', variant: '', tags: [], note: '' }], opinions: []
+      restaurant: { ...blankRestaurant, name: '海底捞' }, dishes: [{ name: '毛肚', tags: [], note: '' }], opinions: []
     });
     expect(retry.status).toBe(200);
     expect((await agent.get('/api/restaurants')).body.data).toHaveLength(2);
@@ -206,7 +206,7 @@ describe('语音与文字草稿', () => {
     const makeDraft = async () => (await agent.post('/api/voice/drafts').set(headers).send({ text: '随便说一段' })).body.data;
     const payload = (policy?: string) => ({
       restaurant: { ...blankRestaurant, name: '品牌店B', brandName: '测试品牌' },
-      dishes: [{ name: '毛肚', variant: '', tags: [], note: '' }],
+      dishes: [{ name: '毛肚', tags: [], note: '' }],
       opinions: [{ personId: me.id, personName: '我', dishIndex: 0, feeling: 'like', again: true, note: '这次很好' }],
       ...(policy ? { opinionPolicy: policy } : {})
     });

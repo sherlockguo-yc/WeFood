@@ -88,11 +88,10 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await lightbox.getByRole('button', { name: '关闭大图' }).click();
   await expect(page.locator('.lightbox')).toHaveCount(0);
 
-  // 添加菜品是紧凑行内表单，规格可填
+  // 添加菜品是紧凑行内表单，只填菜名
   await page.getByRole('button', { name: '添加菜品' }).click();
   const quickAdd = page.locator('form.compact-add');
   await quickAdd.getByLabel('菜名').fill('清蒸鱼');
-  await quickAdd.getByLabel('规格（可选）').fill('例牌');
   await quickAdd.getByRole('button', { name: '标签、备注、照片' }).click();
   await quickAdd.locator('.photo-input input[type=file]').setInputFiles([
     { name: 'fish.png', mimeType: 'image/png', buffer: photo },
@@ -102,7 +101,6 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await quickAdd.getByRole('button', { name: '添加这道菜' }).click();
   const fish = page.locator('.dish-row', { hasText: '清蒸鱼' });
   await expect(fish).toBeVisible();
-  await expect(fish.getByText('（例牌）')).toBeVisible();
   await expect(fish.locator('.dish-photos .dish-photo')).toHaveCount(2);
   await fish.getByRole('button', { name: /查看大图：清蒸鱼 照片 2/ }).click();
   await expect(lightbox.locator('.lightbox-count')).toHaveText('2 / 2');
@@ -163,7 +161,6 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await page.getByRole('dialog', { name: '菜品操作' }).getByRole('button', { name: '编辑菜品' }).click();
   await expect(page).toHaveURL(/\/dishes\/[^/]+\/edit$/);
   const dishEdit = page.locator('form.card.restaurant-form');
-  await dishEdit.getByLabel('规格/份量（可选）').fill('大份');
   await dishEdit.getByRole('button', { name: '自定义' }).click();
   const dishTagDialog = page.getByRole('dialog', { name: '添加自定义标签' });
   await dishTagDialog.getByLabel('标签名').fill('微辣');
@@ -172,7 +169,6 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await dishEdit.getByRole('button', { name: '保存菜品' }).click();
   await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
   await expect(page.getByText('已保存「清蒸鱼」')).toBeVisible();
-  await expect(page.locator('.dish-row', { hasText: '清蒸鱼' }).getByText('（大份）')).toBeVisible();
 
   // 店铺 ⋯ → 整页编辑 + 未保存守卫
   await page.locator('.page-head').getByRole('button', { name: '更多操作' }).click();

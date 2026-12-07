@@ -48,11 +48,10 @@ export const EXTRACTION_JSON_SCHEMA = {
         type: 'object',
         properties: {
           name: { type: 'string', description: '菜名' },
-          variant: { type: 'string', description: '规格或份量，如小份、微辣；没有填空字符串' },
           tags: { type: 'array', items: { type: 'string' }, description: '只能从候选标签中选择' },
           note: { type: 'string', description: '这道菜的其它描述，含提到的价格；没有填空字符串' }
         },
-        required: ['name', 'variant', 'tags', 'note'],
+        required: ['name', 'tags', 'note'],
         additionalProperties: false
       }
     },

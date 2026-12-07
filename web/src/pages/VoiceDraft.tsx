@@ -94,7 +94,7 @@ export function VoiceDraftPage({ id }: { id: string }) {
 
   const updateDish = (index: number, patch: Partial<DraftDish>) => change(s => ({ ...s, data: { ...s.data, dishes: s.data.dishes.map((dish, i) => (i === index ? { ...dish, ...patch } : dish)) } }));
   const updateOpinion = (index: number, patch: Partial<DraftOpinion>) => change(s => ({ ...s, data: { ...s.data, opinions: s.data.opinions.map((opinion, i) => (i === index ? { ...opinion, ...patch } : opinion)) } }));
-  const addDish = () => change(s => ({ ...s, data: { ...s.data, dishes: [...s.data.dishes, { name: '', variant: '', tags: [], note: '' }] } }));
+  const addDish = () => change(s => ({ ...s, data: { ...s.data, dishes: [...s.data.dishes, { name: '', tags: [], note: '' }] } }));
   const addOpinion = () => change(s => ({
     ...s,
     data: { ...s.data, opinions: [...s.data.opinions, { personId: activePeople[0]?.id ?? '', personName: activePeople[0]?.name ?? '', dishIndex: null, feeling: null, again: null, note: '' }] }
@@ -159,7 +159,6 @@ export function VoiceDraftPage({ id }: { id: string }) {
         <div className="draft-item" key={index}>
           <div className="inline-add">
             <input aria-label={`第 ${index + 1} 道菜的菜名`} value={dish.name} maxLength={120} placeholder="菜名" onChange={e => updateDish(index, { name: e.target.value })} />
-            <input aria-label={`第 ${index + 1} 道菜的规格`} value={dish.variant} maxLength={100} placeholder="规格（可选）" onChange={e => updateDish(index, { variant: e.target.value })} />
             <Button variant="ghost" aria-label={`删除第 ${index + 1} 道菜`} onClick={() => removeDish(index)}><Trash2 size={16} aria-hidden /></Button>
           </div>
           <details className="draft-more">

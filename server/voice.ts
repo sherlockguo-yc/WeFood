@@ -78,7 +78,7 @@ export function voiceRouter(options: { db: FoodDB; ai: AiService; suggest?: (key
     const indexByName = new Map<string, number>();
     const dishes = extraction.dishes.map((dish, index) => {
       indexByName.set(normalizeDishName(dish.name), index);
-      return { name: dish.name, variant: dish.variant, tags: dish.tags.filter(t => allowed.has(t)), note: dish.note };
+      return { name: dish.name, tags: dish.tags.filter(t => allowed.has(t)), note: dish.note };
     });
     const opinions = extraction.opinions.map(opinion => {
       const person = people.find(p => str(p.name) === opinion.personName);

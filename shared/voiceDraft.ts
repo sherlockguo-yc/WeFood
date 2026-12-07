@@ -22,7 +22,6 @@ export const extractionSchema = z.object({
   }),
   dishes: z.array(z.object({
     name: text(120).min(1),
-    variant: text(100).default(''),
     tags,
     note: text(4000).default('')
   })).max(50).default([]),
@@ -39,7 +38,6 @@ export type Extraction = z.infer<typeof extractionSchema>;
 
 export const draftDishSchema = z.object({
   name: text(120).min(1),
-  variant: text(100).default(''),
   tags,
   note: text(4000).default('')
 });

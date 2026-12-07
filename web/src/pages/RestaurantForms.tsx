@@ -97,7 +97,7 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
           </div>
         </Notice>}
         {error && <Notice tone="error">{error}</Notice>}
-        {mergeBrand && <Notice tone="warn">加入品牌「{mergeBrand.name}」后，会和 {mergeBrand.restaurantCount} 家分店共享菜品和菜品评价；同名同规格菜品会合并，重复评价保留最近一次。</Notice>}
+        {mergeBrand && <Notice tone="warn">加入品牌「{mergeBrand.name}」后，会和 {mergeBrand.restaurantCount} 家分店共享菜品和菜品评价；同名菜品会合并，重复评价保留最近一次。</Notice>}
       </div>
 
       <section className="form-section">
@@ -143,9 +143,9 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
   );
 }
 
-/** 紧凑添加：常见情况只填菜名和规格，标签、备注、照片折叠在后面，避免把列表挤出屏幕。 */
+/** 紧凑添加：常见情况只填菜名，标签、备注、照片折叠在后面，避免把列表挤出屏幕。 */
 export function DishQuickAdd({ restaurantId, brandName, onDone, onCancel }: { restaurantId: string; brandName?: string; onDone: (dish: Dish) => void; onCancel: () => void }) {
-  const [name, setName] = useState(''), [variant, setVariant] = useState('');
+  const [name, setName] = useState('');
   const [more, setMore] = useState(false);
   const [tags, setTags] = useState<string[]>([]), [note, setNote] = useState(''), [photos, setPhotos] = useState<string[]>([]);
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
@@ -156,7 +156,7 @@ export function DishQuickAdd({ restaurantId, brandName, onDone, onCancel }: { re
     if (!name.trim()) return;
     setBusy(true); setError('');
     try {
-      onDone(await api<Dish>('/dishes', { method: 'POST', key, json: { name: name.trim(), variant: variant.trim(), restaurantId, note: note.trim(), tags, photos } }));
+      onDone(await api<Dish>('/dishes', { method: 'POST', key, json: { name: name.trim(), restaurantId, note: note.trim(), tags, photos } }));
     } catch (x) { setError(message(x)); }
     finally { setBusy(false); }
   }
@@ -165,7 +165,6 @@ export function DishQuickAdd({ restaurantId, brandName, onDone, onCancel }: { re
       {error && <Notice tone="error">{error}</Notice>}
       <div className="inline-add">
         <input aria-label="菜名" required maxLength={120} value={name} onChange={e => setName(e.target.value)} placeholder="菜名" />
-        <input aria-label="规格（可选）" maxLength={100} value={variant} onChange={e => setVariant(e.target.value)} placeholder="规格（可选）" />
       </div>
       <div className="row">
         <Button type="submit" disabled={busy || !name.trim()}>{busy ? '添加中…' : '添加这道菜'}</Button>
@@ -226,7 +225,6 @@ export function DishForm({ restaurantId, dish, groups, brandName, onDone, onConf
       <PhotoStrip ids={v.photos} onRemove={id => setV({ ...v, photos: v.photos.filter(p => p !== id) })} />
       <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
       <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
-      <Field label="规格/份量（可选）" hint="如：小份、大份、微辣；同菜名不同规格会当成两道菜"><input maxLength={100} value={v.variant} onChange={e => setV({ ...v, variant: e.target.value })} /></Field>
       <TagInput label="菜品标签" value={v.tags} onChange={tags => setV({ ...v, tags })} groups={dishGroups} />
       <Field label="备注"><textarea maxLength={4000} value={v.note} onChange={e => setV({ ...v, note: e.target.value })} /></Field>
       <div className="row form-actions dish-form-actions">
