@@ -497,8 +497,8 @@ export function TagInput({ value, onChange, groups, label, exclude = [] }: { val
           <span className="tag-cat">{g.category}</span>
           <div className="chips scroll-chips">
             {names.map(n => <Chip key={n} on={value.includes(n)} onClick={() => toggle(n)}>{n}</Chip>)}
-            {isCustom && <button type="button" className="chip chip-add" title="添加自定义标签" onClick={() => setCustomOpen(true)}>自定义</button>}
           </div>
+          {isCustom && <button type="button" className="chip chip-add" title="添加自定义标签" onClick={() => setCustomOpen(true)}>自定义</button>}
         </div>;
       })}
       {customOpen && <TextPromptDialog title="添加自定义标签" label="标签名" placeholder="输入标签名" maxLength={40}
