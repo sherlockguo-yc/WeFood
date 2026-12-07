@@ -146,10 +146,10 @@ img { max-width: 100%; }
 .form-notices { scroll-margin-top: 80px; }
 .form-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .form-section:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
-.form-section-heading { font-size: 17px; margin: 0 0 10px; }
+.form-section-heading { font-family: var(--font-body); font-size: 16px; font-weight: 600; margin: 0 0 10px; }
 .form-section-head { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
 .form-section-head:hover { color: var(--accent); }
-.form-section-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+.form-section-title { font-family: var(--font-body); font-size: 16px; font-weight: 600; }
 .form-section-aside { margin-left: 6px; font-family: var(--font-body); font-size: 12px; font-weight: 500; color: var(--muted); }
 .form-section-action { flex: none; font-size: 13px; color: var(--muted); }
 .form-section-body { padding-top: 8px; }
