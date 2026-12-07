@@ -123,7 +123,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await noHorizontalOverflow(page);
 
   // 店铺级评价
-  await page.getByRole('button', { name: '评价这家店' }).click();
+  await page.getByRole('button', { name: '评价店铺' }).click();
   const shopSheet = page.getByRole('dialog', { name: /评价：店铺整体评价/ });
   await shopSheet.getByRole('group', { name: '我的感受' }).getByRole('button', { name: '喜欢', exact: true }).click();
   await shopSheet.getByRole('button', { name: '保存评价' }).click();

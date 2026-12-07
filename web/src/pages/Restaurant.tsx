@@ -146,7 +146,7 @@ export function RestaurantPage({ id }: { id: string }) {
       {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
       {r.note && <p className="note">{r.note}</p>}
       {!r.archived && !r.wantToVisit && <div className="row shop-actions">
-        <Button variant="soft" onClick={() => setSheet({ kind: 'shop' })}>评价这家店</Button>
+        <Button variant="soft" onClick={() => setSheet({ kind: 'shop' })}>评价店铺</Button>
       </div>}
       {(r.menuQr || r.menuUrl || r.menuProgram) && <details className="order-menu">
         <summary><QrCode size={16} aria-hidden /><span>点餐码</span></summary>
