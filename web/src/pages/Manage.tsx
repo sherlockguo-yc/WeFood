@@ -62,8 +62,8 @@ function PeopleCard() {
                         <IconButton label={`${p.name}下移`} disabled={index === peopleList.length - 1} onClick={() => move(p.id, 1)}><ChevronDown size={18} aria-hidden /></IconButton>
                         <IconButton label={`重命名${p.name}`} onClick={() => { setEditing(p.id); setDraft(p.name); }}><Pencil size={16} aria-hidden /></IconButton>
                         {p.archived
-                          ? <IconButton label={`恢复${p.name}`} accent onClick={() => void run(() => api(`/people/${p.id}`, { method: 'PUT', json: { archived: false, version: p.version } }))}><Eye size={17} aria-hidden /></IconButton>
-                          : <IconButton label={`隐藏${p.name}`} onClick={() => void run(() => api(`/people/${p.id}`, { method: 'DELETE' }))}><EyeOff size={17} aria-hidden /></IconButton>}
+                          ? <IconButton label={`恢复${p.name}`} accent onClick={() => void run(() => api(`/people/${p.id}`, { method: 'PUT', json: { archived: false, version: p.version } }))}><EyeOff size={17} aria-hidden /></IconButton>
+                          : <IconButton label={`隐藏${p.name}`} onClick={() => void run(() => api(`/people/${p.id}`, { method: 'DELETE' }))}><Eye size={17} aria-hidden /></IconButton>}
                       </>}
                 </div>
               </li>
