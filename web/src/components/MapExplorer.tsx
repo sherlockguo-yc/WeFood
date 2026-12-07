@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { api, message, newKey, type Restaurant } from '../api.js';
+import { api, message, newKey, type Brand, type Restaurant } from '../api.js';
+import { suggestBrandName } from '../../../shared/brands.js';
 import { navigate } from '../router.js';
 import { Button, Link, Notice, useLoad } from './Ui.js';
 import { FoodMap, type MapConfig, type MapView } from './FoodMap.js';
@@ -10,11 +11,13 @@ export function MapExplorer({ points, focusId, onClearFocus, onSelect, onRefresh
   const places = usePlaces();
   const config = useLoad(() => api<MapConfig>('/maps/config'), []);
   const library = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
+  const brands = useLoad(() => api<Brand[]>('/brands'), []);
   const [saving, setSaving] = useState(false), [error, setError] = useState(''), [notice, setNotice] = useState('');
   const [view, setView] = useState<MapView | null>(null);
   const [saveKeys] = useState(() => new Map<string, string>());
   const { candidate } = places;
   const found = candidate?.location.providerId ? library.data?.find(r => r.location?.source === 'tencent' && r.location.providerId === candidate.location.providerId) : undefined;
+  const brandHint = candidate && !found ? suggestBrandName(candidate.name, brands.data ?? []) : null;
   const candidates = useMemo(() => candidate ? [{ id: 'candidate', ...candidate.location }]
     : places.rows.map((p, i) => ({ id: `poi:${i}`, ...p.location })), [candidate, places.rows]);
   const searchMode = !!(candidate || places.rows.length);
@@ -25,7 +28,7 @@ export function MapExplorer({ points, focusId, onClearFocus, onSelect, onRefresh
   const scope = useMemo<SearchScope>(() => view ? { center: { ...view.center, crs: 'GCJ-02' } } : {}, [view]);
   const viewportScope = useMemo<SearchScope | undefined>(() => view?.userMoved && view.bounds ? { viewport: view.bounds } : undefined, [view]);
 
-  async function save() {
+  async function save(brandName = '') {
     if (!candidate || !candidate.address.trim() || !candidate.name.trim()) return;
     setSaving(true); setError('');
     try {
@@ -33,7 +36,7 @@ export function MapExplorer({ points, focusId, onClearFocus, onSelect, onRefresh
       if (!restaurant) {
         const id = candidate.location.providerId || `${candidate.name}:${candidate.location.lat}:${candidate.location.lng}`;
         if (!saveKeys.has(id)) saveKeys.set(id, newKey());
-        restaurant = await api<Restaurant>('/restaurants', { method: 'POST', key: saveKeys.get(id), json: { name: candidate.name, address: candidate.address, location: candidate.location } });
+        restaurant = await api<Restaurant>('/restaurants', { method: 'POST', key: saveKeys.get(id), json: { name: candidate.name, address: candidate.address, location: candidate.location, ...(brandName ? { brandName } : {}) } });
       }
       if (restaurant.archived) { navigate(`/restaurants/${restaurant.id}`); return; }
       library.reload(); onRefresh(); setNotice('已加入记忆库');
@@ -55,6 +58,7 @@ export function MapExplorer({ points, focusId, onClearFocus, onSelect, onRefresh
     {error && <Notice tone="error">{error}</Notice>}
     {candidate && <section className="card map-result" aria-label="地图店铺卡片">
       <h2>{candidate.name}</h2><p className="small">{candidate.address || '地址缺失'}</p><p className="muted small">{candidate.category}</p>
+      {brandHint && <p className="muted small">可能是{brandHint.restaurantCount > 1 ? '连锁品牌' : '品牌'}「{brandHint.name}」，已有 {brandHint.restaurantCount} 家分店。<button type="button" className="link-btn" onClick={() => void save(brandHint.name)}>按这个品牌加入</button></p>}
       {found ? <>
         <p className="muted small">{found.archived ? '已归档' : '已收录'}</p>
         <div className="row"><Link to={`/restaurants/${found.id}`} className="btn btn-soft">查看已有食记</Link></div>

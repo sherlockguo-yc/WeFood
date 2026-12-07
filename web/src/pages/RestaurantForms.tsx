@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { brandNameKey } from '../../../shared/brands.js';
+import { brandNameKey, suggestBrandName } from '../../../shared/brands.js';
 import { ApiError, api, message, newKey, type Brand, type Dish, type TagGroup } from '../api.js';
 import type { FoodLocation } from '../api.js';
 import { Button, Chip, Field, Notice, PhotoInput, PhotoStrip, QrInput, Switch, TagInput, useLoad } from '../components/Ui.js';
@@ -41,6 +41,7 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
   const otherGroups = groups.filter(g => g.category !== '场景');
   const toggleTag = (tag: string) => set({ tags: v.tags.includes(tag) ? v.tags.filter(t => t !== tag) : [...v.tags, tag] });
   const matchedBrand = v.brandName.trim() ? brands.find(b => brandNameKey(b.name) === brandNameKey(v.brandName)) : undefined;
+  const brandSuggestion = !v.brandName.trim() && v.name.trim() ? suggestBrandName(v.name, brands) : null;
   const brandChanged = brandNameKey(v.brandName) !== brandNameKey(initial?.brandName ?? '');
   const mergeBrand = matchedBrand && brandChanged && matchedBrand.restaurantCount > 0 ? matchedBrand : undefined;
   const hasMenu = !!(initial?.menuQr || initial?.menuUrl?.trim() || initial?.menuProgram?.trim());
@@ -120,6 +121,10 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
         <Field label="品牌（可选）">
           <input list="brand-options" maxLength={120} value={v.brandName} onChange={e => set({ brandName: e.target.value })} />
         </Field>
+        {brandSuggestion && <p className="muted small brand-suggestion">
+          可能是{brandSuggestion.restaurantCount > 1 ? '连锁品牌' : '品牌'}「{brandSuggestion.name}」，已有 {brandSuggestion.restaurantCount} 家分店
+          <button type="button" className="link-btn" onClick={() => set({ brandName: brandSuggestion.name })}>使用这个品牌</button>
+        </p>}
         <datalist id="brand-options">{brands.map(b => <option key={b.id} value={b.name} />)}</datalist>
         {sceneNames.length > 0 && <div className="tag-group" role="group" aria-label="适合场景">
           <span className="tag-cat">适合场景</span>

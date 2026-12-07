@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { Archive, BadgeCheck, BookmarkPlus, MapPin, MoreHorizontal, Pencil, QrCode, Store, Trash2 } from 'lucide-react';
-import { api, message, type Dish, type Feeling, type Opinion, type Person, type Restaurant } from '../api.js';
+import { api, message, type Brand, type Dish, type Feeling, type Opinion, type Person, type Restaurant } from '../api.js';
 import { BottomSheet, Button, Chip, ConfirmDialog, DishPhotos, FeelingIcon, Lightbox, Link, LoadState, Notice, PageHead, ShopGallery, Toast, copyText, isNegative, isPositive, photoMedium, useLoad } from '../components/Ui.js';
 import { OpinionSheet, type OpinionTarget } from '../components/OpinionSheet.js';
 import { DishQuickAdd } from './RestaurantForms.js';
@@ -10,6 +10,7 @@ type Overview = { restaurant: Restaurant; dishes: Dish[]; opinions: Opinion[]; p
 
 export function RestaurantPage({ id }: { id: string }) {
   const ov = useLoad(() => api<Overview>(`/restaurants/${encodeURIComponent(id)}/overview`), [id]);
+  const brands = useLoad(() => api<Brand[]>('/brands'), []);
   const [sheet, setSheet] = useState<OpinionTarget | null>(null);
   const [menu, setMenu] = useState(false), [dishMenu, setDishMenu] = useState<Dish | null>(null);
   const [confirm, setConfirm] = useState<null | 'archive' | 'destroy' | { dish: Dish }>(null);
@@ -86,6 +87,7 @@ export function RestaurantPage({ id }: { id: string }) {
   if (!ov.data || !derived) return <><PageHead title="店铺" back="/shops" /><LoadState error={ov.error} onRetry={ov.reload} /></>;
   const { r, opinions, people, activePeople, visibleDishes, goodGroups, bad, shopOps, opinionLine, latestByPerson, dishOps, unratedOf } = derived;
   if (!version.current || version.current < r.version) version.current = r.version;
+  const brand = brands.data?.find(b => b.id === r.brandId || (!r.brandId && r.brandName && b.name === r.brandName));
 
   const patchRestaurant = (patch: Partial<Restaurant>) => ov.patch(d => ({ ...d, restaurant: { ...d.restaurant, ...patch } }));
   const applyOpinions = (saved: Opinion[]) => ov.patch(d => {
@@ -143,7 +145,7 @@ export function RestaurantPage({ id }: { id: string }) {
       {r.address && <p className="meta"><MapPin size={16} aria-hidden />{r.location
         ? <Link to={`/restaurants/${r.id}/map`} className="address-link" label={`在地图上查看：${r.address}`}>{r.address}</Link>
         : r.address}</p>}
-      {r.brandName && <p className="meta"><Store size={16} aria-hidden />品牌 · {r.brandName}</p>}
+      {r.brandName && <p className="meta"><Store size={16} aria-hidden />品牌 · {r.brandName}{brand && brand.restaurantCount > 1 && <span className="badge">连锁 · {brand.restaurantCount} 家</span>}</p>}
       {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
       {r.note && <p className="note">{r.note}</p>}
       {(r.menuQr || r.menuUrl || r.menuProgram) && <details className="order-menu">

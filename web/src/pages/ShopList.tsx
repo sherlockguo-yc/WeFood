@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { ChevronRight, Mic, Plus, Trash2 } from 'lucide-react';
-import { api, message, type Restaurant, type VoiceDraft } from '../api.js';
+import { api, message, type Brand, type Restaurant, type VoiceDraft } from '../api.js';
 import { Button, ConfirmDialog, CoverImage, Empty, Link, LoadState, Notice, photoThumb, useLoad } from '../components/Ui.js';
 import { navigate } from '../router.js';
 
 export function ShopList() {
   const shops = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
+  const brands = useLoad(() => api<Brand[]>('/brands'), []);
   const drafts = useLoad(() => api<VoiceDraft[]>('/voice/drafts'), []);
   const pending = drafts.data ?? [];
   const [showArchived, setShowArchived] = useState(false);
@@ -30,12 +31,13 @@ export function ShopList() {
 
   const shopCard = (shop: Restaurant, wish: boolean) => {
     const needsAddress = wish && !shop.address?.trim();
+    const brand = brands.data?.find(b => b.id === shop.brandId || (!shop.brandId && shop.brandName && b.name === shop.brandName));
     const content = <>
       <div className="result-row">
         <CoverImage src={shop.photos[0] ? photoThumb(shop.photos[0]) : undefined} alt={shop.name} className="result-cover" fallback="store" />
         <div className="result-main">
           <h2>{shop.name}</h2>
-          {shop.brandName && <p className="muted small">品牌 · {shop.brandName}</p>}
+          {shop.brandName && <p className="muted small">品牌 · {shop.brandName}{brand && brand.restaurantCount > 1 && <span className="badge">连锁 · {brand.restaurantCount} 家</span>}</p>}
           {shop.address ? <p className="muted small">{shop.address}</p> : needsAddress && <p className="muted small">还没填地址</p>}
           {shop.tags.length > 0 && <p className="tags-line">{shop.tags.join(' · ')}</p>}
           <p className="result-more">{wish ? '看看这家店' : '查看菜品与评价'} <ChevronRight size={14} aria-hidden /></p>
