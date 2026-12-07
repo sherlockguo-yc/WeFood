@@ -134,7 +134,7 @@ export function RestaurantPage({ id }: { id: string }) {
 
   return <>
     <PageHead title={r.name} back="/shops"
-      sub={<>{r.archived && <span className="badge">已归档</span>}{r.wantToVisit && <span className="badge badge-wish">待探店</span>}{r.tags.slice(0, 2).join(' · ')}{r.tags.length > 2 && <span className="muted small"> +{r.tags.length - 2}</span>}</>}
+      sub={(r.archived || r.wantToVisit || r.tags.length > 0) && <span className="page-sub-row">{r.archived && <span className="badge">已归档</span>}{r.wantToVisit && <span className="badge badge-wish">待探店</span>}{r.tags.length > 0 && <span className="page-sub-tags">{r.tags.join(' · ')}</span>}</span>}
       action={<button type="button" className="page-more" aria-label="更多操作" onClick={() => setMenu(true)}><MoreHorizontal size={18} aria-hidden /></button>} />
     {error && <Notice tone="error">{error}</Notice>}
 

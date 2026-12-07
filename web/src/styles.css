@@ -77,6 +77,9 @@ img { max-width: 100%; }
 .page-title { flex: 1; min-width: 0; }
 .page-title h1 { font-size: 28px; overflow-wrap: anywhere; }
 .page-title p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+.page-sub-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.page-sub-row .badge { flex: none; margin-left: 0; }
+.page-sub-tags { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .back { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -10px; color: var(--ink); border-radius: 50%; flex: none; background: none; border: 0; padding: 0; cursor: pointer; }
 @media (hover: hover) { .back:hover { background: var(--paper-deep); } }
 .page-edit { flex: none; min-height: 40px; padding: 0 10px; margin-top: 2px; }
