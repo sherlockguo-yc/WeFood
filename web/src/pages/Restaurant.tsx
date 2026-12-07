@@ -172,7 +172,12 @@ export function RestaurantPage({ id }: { id: string }) {
         <h2 className="card-title" id="shop-review-title">店铺评价</h2>
         {!r.archived && !r.wantToVisit && <Button variant="ghost" onClick={() => setSheet({ kind: 'shop' })}>{shopOps.length ? '修改' : '评价店铺'}</Button>}
       </div>
-      {shopOps.length ? <p className="small">{opinionLine(shopOps)}</p> : <p className="muted small">还没有店铺评价。</p>}
+      {shopOps.length ? <>
+        <p className="small">{opinionLine(shopOps)}</p>
+        {shopOps.some(o => o.note) && <ul className="opinion-notes">
+          {shopOps.filter(o => o.note).map(o => <li key={o.id}>{people.find(p => p.id === o.personId)?.name ?? '某人'}：{o.note}</li>)}
+        </ul>}
+      </> : <p className="muted small">还没有店铺评价。</p>}
     </section>}
 
     <section className="card dish-card" aria-labelledby="dish-title">

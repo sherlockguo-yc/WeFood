@@ -143,9 +143,11 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await page.getByRole('button', { name: '评价店铺' }).click();
   const shopSheet = page.getByRole('dialog', { name: /评价：店铺整体评价/ });
   await shopSheet.getByRole('group', { name: '我的感受' }).getByRole('button', { name: '喜欢', exact: true }).click();
+  await shopSheet.getByLabel('一句话（可选）').fill('环境不错，适合聚餐');
   await shopSheet.getByRole('button', { name: '保存评价' }).click();
   await expect(shopSheet).toHaveCount(0);
   await expect(shopReview).toContainText('我');
+  await expect(shopReview).toContainText('环境不错，适合聚餐');
 
   // 清除评价用自定义确认弹窗
   await fish.getByRole('button', { name: '评价' }).click();
