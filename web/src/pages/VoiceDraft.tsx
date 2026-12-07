@@ -184,7 +184,7 @@ export function VoiceDraftPage({ id }: { id: string }) {
               {activePeople.map(person => <Chip key={person.id} on={opinion.personId === person.id} onClick={() => updateOpinion(index, { personId: person.id, personName: person.name })}>{person.name}</Chip>)}
             </div>
           </Group>
-          {!opinion.personId && <p className="warn-line">请选择评价人（原话：{opinion.personName || '没识别出来'}）</p>}
+          {!activePeople.some(person => person.id === opinion.personId) && <p className="warn-line">请选择评价人（原话：{opinion.personName || '没识别出来'}）</p>}
           <Group label="评价对象">
             <div className="chips">
               <Chip on={opinion.dishIndex === null} onClick={() => updateOpinion(index, { dishIndex: null })}>店铺整体</Chip>
