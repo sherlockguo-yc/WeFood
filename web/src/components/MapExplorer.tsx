@@ -6,7 +6,7 @@ import { FoodMap, type MapConfig, type MapView } from './FoodMap.js';
 import { PlaceSearch, PlaceResults, usePlaces, type SearchScope } from './usePlaces.js';
 import type { MapPoint } from '../../../shared/geo.js';
 
-export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[]; onSelect: (id: string) => void; onRefresh: () => void }) {
+export function MapExplorer({ points, focusId, onClearFocus, onSelect, onRefresh }: { points: MapPoint[]; focusId?: string; onClearFocus?: () => void; onSelect: (id: string) => void; onRefresh: () => void }) {
   const places = usePlaces();
   const config = useLoad(() => api<MapConfig>('/maps/config'), []);
   const library = useLoad(() => api<Restaurant[]>('/restaurants?archived=include&limit=1000'), []);
@@ -18,6 +18,9 @@ export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[
   const candidates = useMemo(() => candidate ? [{ id: 'candidate', ...candidate.location }]
     : places.rows.map((p, i) => ({ id: `poi:${i}`, ...p.location })), [candidate, places.rows]);
   const searchMode = !!(candidate || places.rows.length);
+  const focus = focusId ? points.find(p => p.id === focusId) : undefined;
+  const mapPoints = searchMode ? candidates : focus ? [focus] : points;
+  const mapCenter = searchMode ? places.center : focus ?? places.center;
   /** 默认搜地图中心附近；用户手动拖动后才提供「搜索此区域」按当前视野精确检索。 */
   const scope = useMemo<SearchScope>(() => view ? { center: { ...view.center, crs: 'GCJ-02' } } : {}, [view]);
   const viewportScope = useMemo<SearchScope | undefined>(() => view?.userMoved && view.bounds ? { viewport: view.bounds } : undefined, [view]);
@@ -40,11 +43,12 @@ export function MapExplorer({ points, onSelect, onRefresh }: { points: MapPoint[
   return <>
     {config.error && <Notice tone="error" action={<Button variant="soft" onClick={config.reload}>重试</Button>}>{config.error}</Notice>}
     {config.data && <PlaceSearch places={places} enabled={config.data.searchEnabled} scope={scope} viewportScope={viewportScope} />}
-    <p className="muted small">{searchMode ? '蓝色：地图候选' : '橙色：我的店'}</p>
-    <FoodMap points={searchMode ? candidates : points} center={places.center} variant={searchMode ? 'candidate' : 'private'} autoLocate={!searchMode} onNear={places.setCenter} onViewChange={setView}
+    <p className="muted small">{searchMode ? '蓝色：地图候选' : focus ? '橙色：这家店' : '橙色：我的店'}</p>
+    <FoodMap points={mapPoints} center={mapCenter} variant={searchMode ? 'candidate' : 'private'} autoLocate={!searchMode && !focus} onNear={places.setCenter} onViewChange={setView}
       onPoi={p => { setNotice(''); setError(''); onSelect(''); void places.poi(p); }}
       onSelect={id => { if (searchMode) { const p = places.rows[Number(id.slice(4))]; if (p) places.choose(p); } else onSelect(id); }} />
     {searchMode && <Button variant="ghost" onClick={() => { places.clear(true); library.reload(); onRefresh(); }}>回到自己的店铺</Button>}
+    {!!focus && !searchMode && onClearFocus && <Button variant="ghost" onClick={onClearFocus}>显示全部店铺</Button>}
     {notice && <Notice tone="ok">{notice}</Notice>}
     {error && <Notice tone="error">{error}</Notice>}
     {candidate && <section className="card map-result" aria-label="地图店铺卡片">

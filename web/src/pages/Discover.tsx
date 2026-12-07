@@ -19,6 +19,15 @@ export function Discover() {
   const [panel, setPanel] = useState(false);
   const [view, setView] = useState<'list' | 'map'>(() => new URLSearchParams(location.search).get('view') === 'map' ? 'map' : 'list');
   const [mapSelection, setMapSelection] = useState(() => new URLSearchParams(location.search).get('restaurant') ?? '');
+  const [mapFocus, setMapFocus] = useState(() => new URLSearchParams(location.search).get('restaurant') ?? '');
+  const clearMapFocus = () => {
+    setMapFocus('');
+    setMapSelection('');
+    const params = new URLSearchParams(location.search);
+    params.delete('restaurant');
+    params.set('view', 'map');
+    navigate(`/?${params.toString()}`, true);
+  };
   const qs = new URLSearchParams();
   if (who.length) qs.set('people', who.join(','));
   if (tags.length) qs.set('tags', tags.join(','));
@@ -74,7 +83,7 @@ export function Discover() {
         : view === 'map' ? (
           <section aria-label="地图找店">
             <p className="muted small">{points.length} 家已标记 · {unlocated.length} 家待标记。</p>
-            <MapExplorer points={points} onSelect={setMapSelection} onRefresh={res.reload} />
+            <MapExplorer points={points} focusId={mapFocus || undefined} onClearFocus={clearMapFocus} onSelect={setMapSelection} onRefresh={res.reload} />
             {picked && <section className="card map-result" aria-label="选中的店铺">
               <h2>{picked.restaurant.name}{picked.restaurant.wantToVisit && <span className="badge badge-wish">待探店</span>}</h2><p className="small">{picked.restaurant.address}</p>
               {picked.restaurant.brandName && <p className="muted small">品牌 · {picked.restaurant.brandName}</p>}
