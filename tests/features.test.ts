@@ -146,7 +146,7 @@ describe('选店推荐', () => {
     const a = await owner(app);
     const me = (await a.agent.get('/api/people')).body.data[0];
     const gf = (await a.agent.post('/api/people').set(a.headers).send({ name: '女朋友' })).body.data;
-    const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '粥铺', address: '测试路 2 号', tags: ['清淡'], budget: 60 })).body.data;
+    const r = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '粥铺', address: '测试路 2 号', tags: ['清淡'] })).body.data;
     const fish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '鱼片粥', restaurantId: r.id })).body.data;
     const ear = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '凉拌木耳', restaurantId: r.id })).body.data;
     await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: fish.id, feeling: 'like', again: true });
@@ -157,7 +157,6 @@ describe('选店推荐', () => {
     expect(found.avoid[0]).toContain('女朋友不喜欢 凉拌木耳');
     expect(found.reasons[0]).toContain('都给过好评');
     expect((await a.agent.get('/api/discover?tags=辣')).body.data.results).toHaveLength(0);
-    expect((await a.agent.get('/api/discover?budget=50')).body.data.results).toHaveLength(0);
     const other = (await a.agent.post('/api/restaurants').set(a.headers).send({ name: '另一家店', address: '测试路 8 号' })).body.data;
     const otherDish = (await a.agent.post('/api/dishes').set(a.headers).send({ name: '别的菜', restaurantId: other.id })).body.data;
     expect((await a.agent.post('/api/opinions').set(a.headers).send({ restaurantId: r.id, personId: me.id, dishId: otherDish.id, feeling: 'like' })).status).toBe(400);

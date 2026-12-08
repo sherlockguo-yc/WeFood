@@ -6,7 +6,6 @@ import { Button, Chip, CoverImage, Empty, Link, LoadState, PageHead, photoThumb,
 import { navigate } from '../router.js';
 
 type Result = { restaurant: Restaurant; reasons: string[]; warnings: string[]; mustOrder: string[]; avoid: string[]; rated: boolean };
-const BUDGETS: [string, string][] = [['', '不限'], ['50', '50 以内'], ['100', '100 以内'], ['150', '150 以内'], ['200', '200 以内']];
 
 export function Discover() {
   const people = useLoad(() => api<Person[]>('/people'), []);
@@ -14,7 +13,6 @@ export function Discover() {
   const peopleList = people.data ?? [];
   const [who, setWho] = useState<string[]>([]);
   const [tags, setTags] = useState<string[]>([]);
-  const [budget, setBudget] = useState('');
   const [wish, setWish] = useState<'' | 'want' | 'visited'>('');
   const [panel, setPanel] = useState(false);
   const [view, setView] = useState<'list' | 'map'>(() => new URLSearchParams(location.search).get('view') === 'map' ? 'map' : 'list');
@@ -31,14 +29,13 @@ export function Discover() {
   const qs = new URLSearchParams();
   if (who.length) qs.set('people', who.join(','));
   if (tags.length) qs.set('tags', tags.join(','));
-  if (budget) qs.set('budget', budget);
   if (wish) qs.set('wish', wish);
   const q = qs.toString();
   const res = useLoad(() => api<{ results: Result[]; libraryEmpty: boolean }>(`/discover${q ? `?${q}` : ''}`), [q]);
   const toggle = (list: string[], set: (v: string[]) => void, v: string) => set(list.includes(v) ? list.filter(x => x !== v) : [...list, v]);
-  const extra = tags.length + (budget ? 1 : 0) + (wish ? 1 : 0);
+  const extra = tags.length + (wish ? 1 : 0);
   const hasFilter = !!(who.length || extra);
-  const clear = () => { setWho([]); setTags([]); setBudget(''); setWish(''); };
+  const clear = () => { setWho([]); setTags([]); setWish(''); };
   const points = useMemo(() => (res.data?.results ?? []).flatMap(r => r.restaurant.location ? [{ id: r.restaurant.id, ...r.restaurant.location }] : []), [res.data]);
   const unlocated = (res.data?.results ?? []).filter(r => !r.restaurant.location);
   const picked = res.data?.results.find(r => r.restaurant.id === mapSelection);
@@ -64,10 +61,6 @@ export function Discover() {
               <div className="chips scroll-chips">{g.names.map(n => <Chip key={n} on={tags.includes(n)} onClick={() => toggle(tags, setTags, n)}>{n}</Chip>)}</div>
             </div>
           ) : null)}
-          <div className="filter-row" role="group" aria-label="预算">
-            <span className="filter-label">预算</span>
-            <div className="chips">{BUDGETS.map(([value, label]) => <Chip key={label} on={budget === value} onClick={() => setBudget(value)}>{label}</Chip>)}</div>
-          </div>
           <div className="filter-row" role="group" aria-label="探店状态">
             <span className="filter-label">状态</span>
             <div className="chips">

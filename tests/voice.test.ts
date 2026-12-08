@@ -42,7 +42,7 @@ const completion = (content: string, status = 200) => new Response(JSON.stringif
 const isAsr = (body: Record<string, any>) => Array.isArray(body.messages?.at(-1)?.content);
 
 const sample = {
-  restaurant: { name: '海底捞', addressText: '海岸城三楼', budget: 120, tags: ['辣', '不存在的标签'], note: '排队半小时', wantToVisit: false, brandName: '' },
+  restaurant: { name: '海底捞', addressText: '海岸城三楼', tags: ['辣', '不存在的标签'], note: '排队半小时', wantToVisit: false, brandName: '' },
   dishes: [
     { name: '毛肚', tags: ['辣'], note: '68元' },
     { name: '虾滑', tags: [], note: '' }
@@ -57,7 +57,7 @@ const sample = {
   warnings: []
 };
 
-const blankRestaurant = { name: '草稿店', brandId: '', brandName: '', address: '', location: null, note: '', tags: [], budget: null, wantToVisit: false, archived: false, photos: [], menuUrl: '', menuProgram: '', menuQr: null };
+const blankRestaurant = { name: '草稿店', brandId: '', brandName: '', address: '', location: null, note: '', tags: [], wantToVisit: false, archived: false, photos: [], menuUrl: '', menuProgram: '', menuQr: null };
 
 describe('语音与文字草稿', () => {
   it('未配置密钥时明确提示，接口不静默失败', async () => {
@@ -107,7 +107,7 @@ describe('语音与文字草稿', () => {
     expect(ai.calls[0].response_format.type).toBe('json_schema');
     const draft = r.body.data;
     /** 不在标签体系里的标签被丢掉，菜价留在备注里。 */
-    expect(draft.restaurant).toMatchObject({ name: '海底捞', address: '海岸城三楼', budget: 120, tags: ['辣'], note: '排队半小时' });
+    expect(draft.restaurant).toMatchObject({ name: '海底捞', address: '海岸城三楼', tags: ['辣'], note: '排队半小时' });
     expect(draft.dishes).toHaveLength(2);
     expect(draft.dishes[0]).toMatchObject({ name: '毛肚', tags: ['辣'], note: '68元' });
     const people = (await agent.get('/api/people')).body.data as { id: string; name: string }[];
@@ -161,7 +161,7 @@ describe('语音与文字草稿', () => {
     const r = await agent.post(`/api/voice/drafts/${draft.id}/commit`).set(headers).send({ restaurant: draft.restaurant, dishes: draft.dishes, opinions });
     expect(r.status).toBe(200);
     const overview = (await agent.get(`/api/restaurants/${r.body.data.restaurantId}/overview`)).body.data;
-    expect(overview.restaurant).toMatchObject({ name: '海底捞', budget: 120, address: '海岸城三楼' });
+    expect(overview.restaurant).toMatchObject({ name: '海底捞', address: '海岸城三楼' });
     expect(overview.dishes.map((d: any) => d.name).sort()).toEqual(['毛肚', '虾滑']);
     expect(overview.opinions).toHaveLength(opinions.length);
     expect((await agent.get('/api/voice/drafts')).body.data).toHaveLength(0);

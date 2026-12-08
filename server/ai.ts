@@ -33,13 +33,12 @@ export const EXTRACTION_JSON_SCHEMA = {
       properties: {
         name: { type: 'string', description: '店铺名称；识别不出时填空字符串' },
         addressText: { type: 'string', description: '用户口述的地址或位置描述原话；没有填空字符串' },
-        budget: { type: ['integer', 'null'], description: '人均消费金额（元）；只有明确提到人均时填写，否则 null' },
         tags: { type: 'array', items: { type: 'string' }, description: '只能从候选标签中选择' },
         note: { type: 'string', description: '环境、排队、服务等其它描述；没有填空字符串' },
         wantToVisit: { type: 'boolean', description: '用户表示还没去过、以后想去时为 true' },
         brandName: { type: 'string', description: '连锁品牌名；只有明确提到连锁品牌时填写，否则填空字符串' }
       },
-      required: ['name', 'addressText', 'budget', 'tags', 'note', 'wantToVisit', 'brandName'],
+      required: ['name', 'addressText', 'tags', 'note', 'wantToVisit', 'brandName'],
       additionalProperties: false
     },
     dishes: {
@@ -85,7 +84,7 @@ export const systemPrompt = (c: ExtractionContext) => `你是 WeFood 的录入�
 4. personName 保留用户原话（如「我」「老婆」「老王」），不要改写。
 5. feeling 只能取 like（喜欢）、good（还行）、neutral（一般）、dislike（不合口味）或 null；again 表示还想再吃，不确定填 null。
 6. tags 只能从候选标签里选，不要创造新标签；其它描述写进 note。
-7. 原文出现「人均 X」（即使带「左右」「大概」）就把 X 填进 budget，不要写进 note；单道菜的价格写进该菜品的 note，格式如「68元」；原文没提价格就不要写任何价格。
+7. 店铺层面的人均、总价等金额不再记录，直接忽略；单道菜的价格写进该菜品的 note，格式如「68元」，原文没提价格就不要编造任何价格。
 8. wantToVisit 只在用户表示还没去过（如「还没去过」「先记下来」「下次去试试」）时为 true；已经吃过、只是说「下次还想去」时为 false，这个意愿放进 again。
 9. 用户对每道菜和店铺的每一条感受都要各占一条 opinions，不要合并，也不要漏掉。
 
@@ -177,7 +176,7 @@ export function createAi(options: Options) {
       const user = { role: 'user', content: [{ type: 'input_audio', input_audio: { data } }] };
       /**
        * 实测（2026-12-07，qwen3-asr-flash）：不接受 system 词表消息（400），所以不带词表；
-       * asr_options.enable_itn 可用，会把「一百二」转成「120」，对人均预算抽取很关键。
+       * asr_options.enable_itn 可用，会把「一百二」转成「120」，对菜价等数字更可靠。
        * 万一某个模型不接受 asr_options，再退回最小请求。
        */
       let res = await post({ model: asrModel, messages: [user], stream: false, asr_options: { language: 'zh', enable_itn: true } });

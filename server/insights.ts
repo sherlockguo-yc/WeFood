@@ -51,9 +51,6 @@ export function insightsRouter(db: FoodDB) {
   router.get('/discover', (req, res) => {
     const owner = req.identity!.ownerId;
     const tags = list(req.query.tags), selected = list(req.query.people);
-    const budgetText = str(req.query.budget).trim();
-    const budget = budgetText ? Number(budgetText) : null;
-    if (budget !== null && (!Number.isFinite(budget) || budget < 0)) fail(400, 'VALIDATION', '预算需要是非负数字');
     const wish = str(req.query.wish).trim();
     if (wish && wish !== 'want' && wish !== 'visited') fail(400, 'VALIDATION', '待探店筛选参数无效');
     const people = s.allPeople(owner);
@@ -79,10 +76,6 @@ export function insightsRouter(db: FoodDB) {
       if (!matches) continue;
       if (wish === 'want' && !r.wantToVisit) continue;
       if (wish === 'visited' && r.wantToVisit) continue;
-      if (budget !== null) {
-        if (typeof r.budget !== 'number' || r.budget > budget) continue;
-        reasons.push(`人均约 ${r.budget} 元`);
-      }
 
       const judges = selected.length ? selected : [...new Set(ro.map(o => o.personId as string))];
       const relevant = ro.filter(o => judges.includes(o.personId));

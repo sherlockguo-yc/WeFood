@@ -39,6 +39,23 @@ function migrate(db: FoodDB, dataDir: string) {
   run('008-brand-sharing', () => migrateBrandSharing(db, dataDir));
   run('009-voice-drafts', () => migrateVoiceDrafts(db));
   run('010-user-settings', () => migrateUserSettings(db));
+  run('011-drop-restaurant-budget', () => migrateDropRestaurantBudget(db, dataDir));
+}
+
+/** 人均不再记录：把历史数据里的 budget 键删掉，其余字段原样保留。删除前把金额备份到 data/。 */
+function migrateDropRestaurantBudget(db: FoodDB, dataDir: string) {
+  const rows = db.prepare('SELECT id, data FROM restaurants').all() as { id: string; data: string }[];
+  const dropped: { id: string; name: string; budget: number | null }[] = [];
+  for (const row of rows) {
+    const data = JSON.parse(row.data) as { budget?: number | null; name?: string };
+    if (!('budget' in data)) continue;
+    dropped.push({ id: row.id, name: data.name ?? '', budget: data.budget ?? null });
+    delete data.budget;
+    db.prepare('UPDATE restaurants SET data=? WHERE id=?').run(JSON.stringify(data), row.id);
+  }
+  if (!dropped.length) return;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  writeFileSync(join(dataDir, `budget-backup-${stamp}.json`), JSON.stringify(dropped, null, 2), { mode: 0o600 });
 }
 
 /** 账号级偏好（目前是默认位置），换设备登录后仍然可用。 */

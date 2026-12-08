@@ -25,7 +25,6 @@ export const schemas = {
     location: locationSchema.nullable().default(null),
     note: text(4000).default(''),
     tags: tagList,
-    budget: z.number().int().nonnegative().max(1000000).nullable().default(null),
     archived: z.boolean().default(false),
     wantToVisit: z.boolean().default(false),
     photos: ids,

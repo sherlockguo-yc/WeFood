@@ -14,7 +14,6 @@ export const extractionSchema = z.object({
   restaurant: z.object({
     name: text(120).default(''),
     addressText: text(300).default(''),
-    budget: z.number().int().nonnegative().max(1000000).nullable().default(null),
     tags,
     note: text(4000).default(''),
     wantToVisit: z.boolean().default(false),

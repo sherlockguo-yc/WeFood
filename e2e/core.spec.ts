@@ -52,7 +52,6 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const shopForm = page.locator('form.card.restaurant-form');
   await shopForm.getByLabel('店名').fill('测试小馆');
   await shopForm.getByLabel('店铺地址').fill('测试路 100 号');
-  await expect(shopForm.getByLabel('人均（元）')).toBeVisible();
   await shopForm.getByRole('button', { name: '地图选店' }).click();
   const placePage = page.locator('.place-page');
   await expect(placePage).toBeVisible();
@@ -224,7 +223,6 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   const wishForm = page.locator('form.card.restaurant-form');
   await wishForm.getByLabel('店名').fill('下次去');
   await wishForm.getByRole('button', { name: '还没去过' }).click();
-  await expect(wishForm.getByLabel('人均（元）')).toHaveCount(0);
   await expect(wishForm.getByText('待探店建议填写地址，方便下次去找。')).toBeVisible();
   await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('heading', { name: '下次去', level: 1 })).toBeVisible();
@@ -289,13 +287,12 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
 
   await nav(page, '吃什么').click();
   await expect(page.locator('img.result-cover').first()).toBeVisible();
-  // 筛选折叠成一行，展开后才有预算和状态
-  await expect(page.getByRole('group', { name: '预算' })).toHaveCount(0);
+  // 筛选折叠成一行，展开后才有状态
+  await expect(page.getByRole('group', { name: '探店状态' })).toHaveCount(0);
   await page.getByRole('button', { name: '筛选' }).click();
-  await page.getByRole('group', { name: '预算' }).getByRole('button', { name: '100 以内' }).click();
   await page.getByRole('group', { name: '探店状态' }).getByRole('button', { name: '去过的' }).click();
   await page.getByRole('button', { name: '收起筛选' }).click();
-  await expect(page.getByRole('button', { name: /筛选（2）/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /筛选（1）/ })).toBeVisible();
 
   await nav(page, '我的').click();
   await page.getByRole('link', { name: '分享管理' }).click();

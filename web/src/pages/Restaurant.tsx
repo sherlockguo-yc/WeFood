@@ -146,7 +146,6 @@ export function RestaurantPage({ id }: { id: string }) {
         ? <Link to={`/restaurants/${r.id}/map`} className="address-link" label={`在地图上查看：${r.address}`}>{r.address}</Link>
         : r.address}</p>}
       {r.brandName && <p className="meta"><Store size={16} aria-hidden />品牌 · {r.brandName}{brand && brand.restaurantCount > 1 && <span className="badge">连锁 · {brand.restaurantCount} 家</span>}</p>}
-      {r.budget !== null && <p className="meta">人均约 {r.budget} 元</p>}
       {r.note && <p className="note">{r.note}</p>}
       {(r.menuQr || r.menuUrl || r.menuProgram) && <details className="order-menu">
         <summary><QrCode size={16} aria-hidden /><span>点餐码</span></summary>

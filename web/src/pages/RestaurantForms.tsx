@@ -5,7 +5,7 @@ import type { FoodLocation } from '../api.js';
 import { Button, Chip, Field, Group, Notice, PhotoInput, PhotoStrip, QrInput, TagInput, useLoad } from '../components/Ui.js';
 import { PlacePicker } from '../components/PlacePicker.js';
 
-export type RestaurantInput = { name: string; brandName: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; wantToVisit: boolean; photos: string[]; menuQr?: string | null; menuUrl?: string; menuProgram?: string };
+export type RestaurantInput = { name: string; brandName: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; wantToVisit: boolean; photos: string[]; menuQr?: string | null; menuUrl?: string; menuProgram?: string };
 
 export class FormConflictError<T = unknown> extends Error {
   constructor(message: string, public latest: T) { super(message); this.name = 'FormConflictError'; }
@@ -13,7 +13,7 @@ export class FormConflictError<T = unknown> extends Error {
 
 type DishInput = { name: string; variant: string; note: string; tags: string[]; photos: string[] };
 
-const blankRestaurant = (): RestaurantInput => ({ name: '', brandName: '', address: '', note: '', tags: [], budget: null, wantToVisit: false, photos: [], menuQr: null, menuUrl: '', menuProgram: '' });
+const blankRestaurant = (): RestaurantInput => ({ name: '', brandName: '', address: '', note: '', tags: [], wantToVisit: false, photos: [], menuQr: null, menuUrl: '', menuProgram: '' });
 const snapshot = (value: RestaurantInput) => JSON.stringify(value);
 
 function FormSection({ title, aside, defaultOpen = true, children }: { title: string; aside?: string; defaultOpen?: boolean; children: ReactNode }) {
@@ -116,10 +116,9 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
           <Group label="状态">
             <div className="chips">
               <Chip on={!v.wantToVisit} onClick={() => set({ wantToVisit: false })}>去过</Chip>
-              <Chip on={v.wantToVisit} onClick={() => set({ wantToVisit: true, budget: null })}>还没去过</Chip>
+              <Chip on={v.wantToVisit} onClick={() => set({ wantToVisit: true })}>还没去过</Chip>
             </div>
           </Group>
-          {!v.wantToVisit && <Field label="人均（元）"><input className="restaurant-budget" inputMode="numeric" maxLength={7} value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>}
         </div>
       </section>
 

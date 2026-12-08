@@ -96,7 +96,7 @@ export function voiceRouter(options: { db: FoodDB; ai: AiService; suggest?: (key
       transcript,
       restaurant: {
         name: r.name, brandId: '', brandName: r.brandName && r.brandName !== r.name ? r.brandName : '', address: r.addressText, location: null,
-        note: r.note, tags: r.tags.filter(t => allowed.has(t)), budget: r.budget, wantToVisit: r.wantToVisit,
+        note: r.note, tags: r.tags.filter(t => allowed.has(t)), wantToVisit: r.wantToVisit,
         archived: false, photos: [], menuUrl: '', menuProgram: '', menuQr: null
       },
       placeCandidates: [],

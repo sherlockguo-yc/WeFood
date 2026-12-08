@@ -39,7 +39,7 @@ export function RestaurantEditPage({ id, mode }: { id?: string; mode: 'create' |
   if (r && (!version.current || version.current < r.version)) version.current = r.version;
   const initial: RestaurantInput | undefined = r ? {
     name: r.name, brandName: r.brandName ?? '', address: r.address, location: r.location ?? null, note: r.note, tags: r.tags,
-    budget: r.budget, wantToVisit: r.wantToVisit ?? false, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? ''
+    wantToVisit: r.wantToVisit ?? false, photos: r.photos, menuQr: r.menuQr ?? null, menuUrl: r.menuUrl ?? '', menuProgram: r.menuProgram ?? ''
   } : undefined;
 
   const leave = () => {
@@ -68,7 +68,7 @@ export function RestaurantEditPage({ id, mode }: { id?: string; mode: 'create' |
           version.current = latest.version;
           throw new FormConflictError<RestaurantInput>(`其他设备刚修改过这家店（最新店名：${latest.name}）。可以加载最新内容，或保留你的修改继续保存。`, {
             name: latest.name, brandName: latest.brandName ?? '', address: latest.address, location: latest.location ?? null, note: latest.note,
-            tags: latest.tags, budget: latest.budget, wantToVisit: latest.wantToVisit ?? false, photos: latest.photos, menuQr: latest.menuQr ?? null, menuUrl: latest.menuUrl ?? '', menuProgram: latest.menuProgram ?? ''
+            tags: latest.tags, wantToVisit: latest.wantToVisit ?? false, photos: latest.photos, menuQr: latest.menuQr ?? null, menuUrl: latest.menuUrl ?? '', menuProgram: latest.menuProgram ?? ''
           });
         }
       }
