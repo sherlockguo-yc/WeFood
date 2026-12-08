@@ -45,7 +45,7 @@ export function Discover() {
 
   return (
     <>
-      <PageHead title="今天吃什么" action={<Button variant="soft" onClick={() => navigate('/shops/new')}>记一家店</Button>} />
+      <PageHead title="今天吃什么" />
       <section className="card filters" aria-label="筛选条件">
         {/* 「和谁」最常用，留在外面；其余条件收进面板，避免筛选区占掉首屏三分之一。 */}
         <div className="filter-bar">
