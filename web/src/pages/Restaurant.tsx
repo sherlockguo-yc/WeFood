@@ -184,7 +184,7 @@ export function RestaurantPage({ id }: { id: string }) {
 
     <section className="card dish-card" aria-labelledby="dish-title">
       <div className="card-head"><h2 className="card-title" id="dish-title">菜品评价</h2><Button variant="soft" onClick={() => setAdding(x => !x)} aria-expanded={adding}>{adding ? '收起' : '添加菜品'}</Button></div>
-      {adding && <DishQuickAdd restaurantId={r.id} brandName={r.brandName} onCancel={() => setAdding(false)}
+      {adding && <DishQuickAdd restaurantId={r.id} onCancel={() => setAdding(false)}
         onDone={dish => { ov.patch(d => ({ ...d, dishes: d.dishes.some(x => x.id === dish.id) ? d.dishes : [...d.dishes, dish] })); setAdding(false); setToast({ text: `已添加「${dish.name}」` }); }} />}
       {(goodGroups.length > 0 || bad.length > 0) && <div className="summary-block">
         {goodGroups.length > 0 && <div className="summary-row"><strong>值得点</strong><span className="muted">{goodGroups.map(g => g.dishes.join('、')).join('、')}</span></div>}

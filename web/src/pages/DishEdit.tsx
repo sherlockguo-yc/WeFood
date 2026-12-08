@@ -15,7 +15,7 @@ export function DishEditPage({ restaurantId, dishId }: { restaurantId: string; d
   if (!dish) return <><PageHead title="编辑菜品" back={back} /><Notice tone="error">这道菜不存在或已被删除。</Notice></>;
   return <>
     <PageHead title="编辑菜品" sub={dish.name} back={back} />
-    <DishForm restaurantId={restaurantId} dish={dish} groups={groups.data ?? []} brandName={ov.data.restaurant.brandName}
+    <DishForm restaurantId={restaurantId} dish={dish} groups={groups.data ?? []}
       onCancel={() => navigate(back)}
       onConflict={() => ov.reload()}
       onDone={saved => { setFlash(`已保存「${saved.name}」`); navigate(back); }} />

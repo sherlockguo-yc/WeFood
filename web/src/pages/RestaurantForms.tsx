@@ -148,7 +148,7 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
 }
 
 /** 紧凑添加：常见情况只填菜名，标签、备注、照片折叠在后面，避免把列表挤出屏幕。 */
-export function DishQuickAdd({ restaurantId, brandName, onDone, onCancel }: { restaurantId: string; brandName?: string; onDone: (dish: Dish) => void; onCancel: () => void }) {
+export function DishQuickAdd({ restaurantId, onDone, onCancel }: { restaurantId: string; onDone: (dish: Dish) => void; onCancel: () => void }) {
   const [name, setName] = useState('');
   const [more, setMore] = useState(false);
   const [tags, setTags] = useState<string[]>([]), [note, setNote] = useState(''), [photos, setPhotos] = useState<string[]>([]);
@@ -175,7 +175,6 @@ export function DishQuickAdd({ restaurantId, brandName, onDone, onCancel }: { re
         <Button variant="ghost" onClick={() => setMore(x => !x)} aria-expanded={more}>{more ? '收起更多' : '标签、备注、照片'}</Button>
         <Button variant="ghost" onClick={onCancel}>取消</Button>
       </div>
-      {brandName && <p className="field-hint">「{brandName}」同品牌共享菜品：新增会同步到所有分店。</p>}
       {more && <>
         <TagInput label="菜品标签" value={tags} onChange={setTags} groups={(groups.data ?? []).filter(g => g.category === '口味')} />
         <Field label="备注"><textarea maxLength={4000} value={note} onChange={e => setNote(e.target.value)} /></Field>
@@ -186,7 +185,7 @@ export function DishQuickAdd({ restaurantId, brandName, onDone, onCancel }: { re
   );
 }
 
-export function DishForm({ restaurantId, dish, groups, brandName, onDone, onConflict, onCancel }: { restaurantId: string; dish?: Dish; groups: TagGroup[]; brandName?: string; onDone: (dish: Dish) => void; onConflict?: () => void; onCancel: () => void }) {
+export function DishForm({ restaurantId, dish, groups, onDone, onConflict, onCancel }: { restaurantId: string; dish?: Dish; groups: TagGroup[]; onDone: (dish: Dish) => void; onConflict?: () => void; onCancel: () => void }) {
   const [v, setV] = useState<DishInput>({ name: dish?.name ?? '', variant: dish?.variant ?? '', note: dish?.note ?? '', tags: dish?.tags ?? [], photos: dish?.photos ?? [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -225,7 +224,6 @@ export function DishForm({ restaurantId, dish, groups, brandName, onDone, onConf
         </div>
       </Notice>}
       {error && <Notice tone="error">{error}</Notice>}
-      {brandName && <p className="field-hint">「{brandName}」同品牌共享菜品：新增或修改会同步到所有分店。</p>}
       <PhotoStrip ids={v.photos} onRemove={id => setV({ ...v, photos: v.photos.filter(p => p !== id) })} />
       <PhotoInput onAdd={ids => setV(x => ({ ...x, photos: [...x.photos, ...ids] }))} />
       <Field label="菜名"><input required maxLength={120} value={v.name} onChange={e => setV({ ...v, name: e.target.value })} /></Field>
