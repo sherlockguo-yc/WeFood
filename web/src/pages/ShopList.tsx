@@ -61,7 +61,7 @@ export function ShopList() {
       </div>
       <div className="shop-actions">
         <Button variant="soft" onClick={() => navigate('/shops/new')}><Plus size={16} aria-hidden />添加店铺</Button>
-        <Button variant="soft" onClick={() => navigate('/voice')}><Mic size={16} aria-hidden />语音记一笔</Button>
+        <Button variant="soft" onClick={() => navigate('/voice')}><Mic size={16} aria-hidden />语音添加</Button>
       </div>
       {pending.length > 0 && <p className="shop-drafts">
         还有 {pending.length} 条未完成的语音草稿

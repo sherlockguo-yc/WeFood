@@ -33,7 +33,7 @@ export function DraftListPage() {
           </div>
         </div>
       </li>)}</ol>
-        : <Empty title="没有未完成的草稿"><Link to="/voice" className="btn btn-primary">语音记一笔</Link></Empty>}
+        : <Empty title="没有未完成的草稿"><Link to="/voice" className="btn btn-primary">语音添加</Link></Empty>}
     {discarding && <ConfirmDialog title="丢弃这份草稿？" confirmLabel="丢弃" cancelLabel="保留" danger onConfirm={() => void discard(discarding)} onCancel={() => setDiscarding(null)}>
       丢弃后无法恢复。
     </ConfirmDialog>}

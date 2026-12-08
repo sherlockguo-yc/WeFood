@@ -40,7 +40,7 @@ export function VoiceNewPage() {
   }
 
   return <>
-    <PageHead title="语音记一笔" back="/shops" />
+    <PageHead title="语音添加" back="/shops" />
     {SHOW_AI_NOTICE && <Notice tone="info">{AI_NOTICE_TEXT}</Notice>}
     {error && <Notice tone="error" action={<Button variant="soft" onClick={() => void generate()}>重试</Button>}>{error}</Notice>}
     <section className="card">
