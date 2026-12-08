@@ -545,10 +545,10 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .action-item:disabled { opacity: .5; cursor: not-allowed; }
 @media (hover: hover) { .action-item:not(:disabled):hover { background: var(--accent-soft); } .sheet-close:hover { color: var(--accent); } }
 
-/* 底部轻提示 */
-.toast { position: fixed; left: 50%; bottom: calc(var(--tabbar) + 16px); z-index: var(--z-toast); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(520px, calc(100% - 32px)); padding: 10px 14px; border-radius: var(--radius-sm); background: var(--ink); color: var(--card); box-shadow: var(--shadow-modal); font-size: 14px; }
+/* 底部轻提示：要抬高到包含安全区的 tabbar 之上，否则 iPhone 上会压住中间 tab 的图标区域；本身不接收点击，只有「撤销」可点。 */
+.toast { position: fixed; left: 50%; bottom: calc(var(--tabbar) + env(safe-area-inset-bottom) + 16px); z-index: var(--z-toast); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: min(520px, calc(100% - 32px)); padding: 10px 14px; border-radius: var(--radius-sm); background: var(--ink); color: var(--card); box-shadow: var(--shadow-modal); font-size: 14px; pointer-events: none; }
 .toast-text { overflow-wrap: anywhere; }
-.toast-action { flex: none; border: 0; background: none; color: var(--accent-soft); font: inherit; font-weight: 600; cursor: pointer; padding: 4px 6px; border-radius: var(--radius-sm); }
+.toast-action { flex: none; pointer-events: auto; border: 0; background: none; color: var(--accent-soft); font: inherit; font-weight: 600; cursor: pointer; padding: 4px 6px; border-radius: var(--radius-sm); }
 
 /* 照片放大 */
 .lightbox { position: fixed; inset: 0; z-index: var(--z-toast); display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: .75rem; padding: max(1rem, env(safe-area-inset-top)) 1rem calc(1rem + env(safe-area-inset-bottom)); background: var(--overlay-strong); }
