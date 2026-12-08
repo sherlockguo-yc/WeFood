@@ -240,6 +240,5 @@ export function FoodMap({ points = [], center, onSelect, onPick, onNear, onPoi, 
         {hint && <p className="muted small">{hint}<button type="button" className="link-btn" onClick={() => void near()}>重新定位</button></p>}
         {locating && !hint && <p className="muted small">正在定位…</p>}
       </>}
-    <p className="muted small">地图来自腾讯；搜索范围和授权定位会发送给地图服务，点评、人物和照片不会发送。</p>
   </div>;
 }

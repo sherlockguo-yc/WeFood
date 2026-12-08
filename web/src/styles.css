@@ -376,7 +376,6 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .merge .field { margin: 12px 0; }
 @media (hover: hover) { .merge summary:hover { color: var(--accent); } }
 
-.people-hint, .tags-hint { margin: 0 0 2px; }
 .people-list { margin-top: 4px; }
 .people-empty { margin: 4px 0 0; }
 .plain-list li.person-row { display: flex; flex-direction: row; align-items: center; gap: 8px; min-height: 60px; padding: 6px 0; border-top: 1px solid var(--line); }

@@ -38,7 +38,6 @@ function PeopleCard() {
         <h2 className="card-title" id="people-title">人物</h2>
         {people.data && <span className="muted small">{peopleList.length} 人</span>}
       </div>
-      <p className="muted small people-hint">顺序决定评价里名字的排列；隐藏后不再出现在评价选项里，历史评价保留。彻底删除会连同 TA 的历史评价一起删掉。</p>
       {error && <Notice tone="error">{error}</Notice>}
       {!people.data ? <LoadState error={people.error} onRetry={people.reload} /> : peopleList.length === 0
         ? <p className="muted small people-empty">还没有人物，先在下面添加一位。</p>
@@ -135,7 +134,6 @@ function TagsCard() {
         <h2 className="card-title" id="tags-title">标签</h2>
         {custom.length > 0 && <span className="muted small">{custom.length} 个自定义</span>}
       </div>
-      <p className="muted small tags-hint">自定义标签会加到店铺和菜品的标签选项里。</p>
       {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
       <div className="tag-manage">
         {custom.map(tag => <span className="tag-chip" key={tag}>{tag}<button type="button" aria-label={`删除标签 ${tag}`} onClick={() => setRemoving(tag)}><X size={14} aria-hidden /></button></span>)}
