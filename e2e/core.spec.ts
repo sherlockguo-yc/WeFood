@@ -161,7 +161,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await page.getByRole('dialog', { name: '菜品操作' }).getByRole('button', { name: '编辑菜品' }).click();
   await expect(page).toHaveURL(/\/dishes\/[^/]+\/edit$/);
   const dishEdit = page.locator('form.card.restaurant-form');
-  await dishEdit.getByRole('button', { name: '自定义' }).click();
+  await dishEdit.getByRole('button', { name: '新增标签' }).click();
   const dishTagDialog = page.getByRole('dialog', { name: '添加自定义标签' });
   await dishTagDialog.getByLabel('标签名').fill('微辣');
   await dishTagDialog.getByRole('button', { name: '确认' }).click();
@@ -202,13 +202,13 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await chainForm.getByLabel('店名').fill('品牌二店');
   await chainForm.getByRole('button', { name: /品牌与分类标签/ }).click();
   await chainForm.getByLabel('品牌（可选）').fill('同一品牌');
-  await chainForm.getByRole('button', { name: '自定义' }).click();
+  await chainForm.getByRole('button', { name: '新增标签' }).click();
   const customTagDialog = page.getByRole('dialog', { name: '添加自定义标签' });
   await customTagDialog.getByLabel('标签名').fill('下雨想吃');
   await customTagDialog.getByRole('button', { name: '确认' }).click();
   await expect(customTagDialog).toHaveCount(0);
   await expect(chainForm.getByRole('button', { name: '下雨想吃' })).toBeVisible();
-  await chainForm.getByRole('button', { name: '自定义' }).click();
+  await chainForm.getByRole('button', { name: '新增标签' }).click();
   await customTagDialog.getByLabel('标签名').fill('不要这个');
   await customTagDialog.getByRole('button', { name: '取消' }).click();
   await expect(chainForm.getByRole('button', { name: '不要这个' })).toHaveCount(0);
