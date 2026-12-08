@@ -45,7 +45,12 @@ export function Discover() {
 
   return (
     <>
-      <PageHead title="今天吃什么" />
+      <PageHead title="今天吃什么" action={
+        <div className="chips view-switch" role="group" aria-label="查看方式">
+          <Chip on={view === 'list'} onClick={() => setView('list')}>列表</Chip>
+          <Chip on={view === 'map'} onClick={() => setView('map')}>地图</Chip>
+        </div>
+      } />
       <section className="card filters" aria-label="筛选条件">
         {/* 「和谁」最常用，留在外面；其余条件收进面板，避免筛选区占掉首屏三分之一。 */}
         <div className="filter-bar">
@@ -74,10 +79,6 @@ export function Discover() {
           {hasFilter && <Button variant="ghost" onClick={clear}>清空条件</Button>}
         </div>}
       </section>
-      <div className="chips view-switch" role="group" aria-label="查看方式">
-        <Chip on={view === 'list'} onClick={() => setView('list')}>列表</Chip>
-        <Chip on={view === 'map'} onClick={() => setView('map')}>地图</Chip>
-      </div>
 
       {!res.data ? <LoadState error={res.error} onRetry={res.reload} />
         : view === 'map' ? (
