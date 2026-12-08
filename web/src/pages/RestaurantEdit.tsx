@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, api, type Brand, type Restaurant, type TagGroup } from '../api.js';
-import { ConfirmDialog, LoadState, Notice, PageHead, useLoad } from '../components/Ui.js';
-import { FormConflictError, RestaurantForm, type RestaurantInput } from './RestaurantForms.js';
+import { Button, ConfirmDialog, LoadState, Notice, PageHead, useLoad } from '../components/Ui.js';
+import { FormConflictError, RestaurantForm, type FormStatus, type RestaurantInput } from './RestaurantForms.js';
 import { navigate, setFlash, setNavigationGuard } from '../router.js';
+
+/** 保存按钮在页面标题里，用 form 属性提交这个表单。 */
+const FORM_ID = 'restaurant-form';
 
 /** 新增与编辑共用同一个整页表单：字段多、带照片和二维码上传，不再原地展开把列表挤走。 */
 export function RestaurantEditPage({ id, mode }: { id?: string; mode: 'create' | 'edit' }) {
@@ -10,9 +13,11 @@ export function RestaurantEditPage({ id, mode }: { id?: string; mode: 'create' |
   const groups = useLoad(() => api<TagGroup[]>('/tag-options'), []);
   const brands = useLoad(() => api<Brand[]>('/brands'), []);
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  const [status, setStatus] = useState<FormStatus>({ busy: false, dirty: false, canSubmit: false });
   const dirty = useRef(false), bypass = useRef(false), path = useRef(''), version = useRef(0);
   const back = mode === 'create' ? '/shops' : `/restaurants/${encodeURIComponent(id ?? '')}`;
   const handleDirty = useCallback((value: boolean) => { dirty.current = value; }, []);
+  const handleStatus = useCallback((next: FormStatus) => setStatus(next), []);
 
   useEffect(() => {
     path.current = location.pathname + location.search;
@@ -71,13 +76,20 @@ export function RestaurantEditPage({ id, mode }: { id?: string; mode: 'create' |
     }
   }
 
+  const sub = r || status.dirty
+    ? <>{r?.name}{r?.archived && <span className="badge">已归档</span>}{r?.wantToVisit && <span className="badge badge-wish">待探店</span>}
+      {status.dirty && <span className="page-dirty">有未保存修改</span>}</>
+    : undefined;
+
   return <>
-    <PageHead title={mode === 'create' ? '添加店铺' : '编辑店铺'} onBack={cancel}
-      sub={r ? <>{r.name}{r.archived && <span className="badge">已归档</span>}{r.wantToVisit && <span className="badge badge-wish">待探店</span>}</> : undefined} />
+    <PageHead sticky title={mode === 'create' ? '添加店铺' : '编辑店铺'} onBack={cancel} sub={sub}
+      action={<Button type="submit" form={FORM_ID} className="page-edit" disabled={!status.canSubmit}>
+        {status.busy ? '保存中…' : '保存'}
+      </Button>} />
     {leaveTo !== null && <ConfirmDialog title="放弃修改？" confirmLabel="放弃修改" cancelLabel="继续编辑" onConfirm={leave} onCancel={() => setLeaveTo(null)}>
       这家店的修改还没保存，离开后会丢失。
     </ConfirmDialog>}
     {r?.wantToVisit && !r.address && <Notice tone="info">还没填地址；填好后保存，待探店状态会保留。</Notice>}
-    <RestaurantForm mode={mode} initial={initial} groups={groups.data ?? []} brands={brands.data ?? []} submitLabel={mode === 'create' ? '添加店铺' : '保存'} onSubmit={submit} onCancel={cancel} onDirtyChange={handleDirty} />
+    <RestaurantForm mode={mode} formId={FORM_ID} showActions={false} initial={initial} groups={groups.data ?? []} brands={brands.data ?? []} onSubmit={submit} onCancel={cancel} onDirtyChange={handleDirty} onStatusChange={handleStatus} />
   </>;
 }

@@ -68,7 +68,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
     { name: 'shop-2.png', mimeType: 'image/png', buffer: photo }
   ]);
   await expect(shopForm.locator('.photo img')).toHaveCount(2);
-  await shopForm.getByRole('button', { name: '添加店铺' }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('heading', { name: '测试小馆', level: 1 })).toBeVisible();
   await expect(page.getByText('已添加店铺')).toBeVisible();
   await expect(page.getByText('点餐码', { exact: true })).toBeVisible();
@@ -184,7 +184,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await page.goBack();
   await expect(page.getByRole('dialog', { name: '放弃修改？' })).toBeVisible();
   await page.getByRole('button', { name: '继续编辑' }).click();
-  await editShop.getByRole('button', { name: '保存', exact: true }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByText('品牌 · 同一品牌')).toBeVisible();
 
   // 归档走动作面板 + 确认弹窗，提示里可撤销
@@ -212,7 +212,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await customTagDialog.getByLabel('标签名').fill('不要这个');
   await customTagDialog.getByRole('button', { name: '取消' }).click();
   await expect(chainForm.getByRole('button', { name: '不要这个' })).toHaveCount(0);
-  await chainForm.getByRole('button', { name: '添加店铺' }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('heading', { name: '品牌二店', level: 1 })).toBeVisible();
   await expect(page.getByText('品牌 · 同一品牌')).toBeVisible();
   await expect(page.locator('.dish-row', { hasText: '清蒸鱼' })).toBeVisible();
@@ -226,7 +226,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await wishForm.getByRole('switch', { name: /还没去过/ }).click();
   await expect(wishForm.getByLabel('人均（元）')).toHaveCount(0);
   await expect(wishForm.getByText('待探店建议填写地址，方便下次去找。')).toBeVisible();
-  await wishForm.getByRole('button', { name: '添加店铺' }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('heading', { name: '下次去', level: 1 })).toBeVisible();
   await expect(page.getByText('待探店')).toBeVisible();
   await nav(page, '吃什么').click();
@@ -240,7 +240,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(wishEdit).toBeVisible();
   await expect(page.getByText('还没填地址；填好后保存，待探店状态会保留。')).toBeVisible();
   await wishEdit.getByLabel('店铺地址').fill('下次路 9 号');
-  await wishEdit.getByRole('button', { name: '保存', exact: true }).click();
+  await page.getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByText('下次路 9 号')).toBeVisible();
   await page.getByRole('button', { name: '更多操作' }).click();
   await page.getByRole('button', { name: '标记已吃过' }).click();

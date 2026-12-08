@@ -28,7 +28,9 @@ function FormSection({ title, aside, defaultOpen = true, children }: { title: st
   </section>;
 }
 
-export function RestaurantForm({ initial, groups, brands, submitLabel = '保存', onSubmit, onCancel, mode = 'create', onDirtyChange, onChange, extra }: { initial?: RestaurantInput; groups: TagGroup[]; brands: Brand[]; submitLabel?: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void; mode?: 'create' | 'edit'; onDirtyChange?: (dirty: boolean) => void; onChange?: (v: RestaurantInput) => void; extra?: ReactNode }) {
+export type FormStatus = { busy: boolean; dirty: boolean; canSubmit: boolean };
+
+export function RestaurantForm({ initial, groups, brands, submitLabel = '保存', onSubmit, onCancel, mode = 'create', onDirtyChange, onStatusChange, onChange, extra, formId, showActions = true }: { initial?: RestaurantInput; groups: TagGroup[]; brands: Brand[]; submitLabel?: string; onSubmit: (v: RestaurantInput) => Promise<void>; onCancel?: () => void; mode?: 'create' | 'edit'; onDirtyChange?: (dirty: boolean) => void; onStatusChange?: (status: FormStatus) => void; onChange?: (v: RestaurantInput) => void; extra?: ReactNode; formId?: string; showActions?: boolean }) {
   const [v, setV] = useState<RestaurantInput>(() => initial ?? blankRestaurant());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -50,6 +52,9 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
     setDirty(next);
     onDirtyChange?.(next);
   }, [v, onDirtyChange]);
+
+  /** 操作按钮由页面渲染时（showActions={false}），把可用状态同步给页面。 */
+  useEffect(() => { onStatusChange?.({ busy, dirty, canSubmit: !disabled }); }, [busy, dirty, disabled, onStatusChange]);
 
   /** 草稿页需要跟着表单值一起保存菜品和评价；用 ref 存回调，避免父组件每次渲染都重新触发。 */
   const changeRef = useRef(onChange); changeRef.current = onChange;
@@ -78,13 +83,13 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
   }
 
   return (
-    <form className={`card restaurant-form${mode === 'edit' ? ' is-edit' : ''}`} onSubmit={submit} aria-busy={busy}>
-      {/* 保存只保留吸顶这一处，滚动到任何位置都能保存。 */}
-      <div className="form-sticky-bar">
+    <form id={formId} className="card restaurant-form" onSubmit={submit} aria-busy={busy}>
+      {/* 页面把自己的保存按钮放进吸顶标题时，这里不再渲染操作栏。 */}
+      {showActions && <div className="form-sticky-bar">
         {onCancel ? <Button variant="ghost" onClick={onCancel}>取消</Button> : <span />}
         <span className="form-dirty" role="status" aria-live="polite">{busy ? '保存中…' : dirty ? '有未保存修改' : mode === 'edit' ? '没有修改' : '填好店名就能保存'}</span>
         <Button type="submit" disabled={disabled}>{busy ? '保存中…' : submitLabel}</Button>
-      </div>
+      </div>}
       <div className="form-notices" ref={notices}>
         {conflict && <Notice tone="error">
           {conflict.message}

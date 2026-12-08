@@ -82,7 +82,12 @@ img { max-width: 100%; }
 .page-sub-tags { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .back { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -10px; color: var(--ink); border-radius: 50%; flex: none; background: none; border: 0; padding: 0; cursor: pointer; }
 @media (hover: hover) { .back:hover { background: var(--paper-deep); } }
-.page-edit { flex: none; min-height: 40px; padding: 0 10px; margin-top: 2px; }
+.page-edit { flex: none; min-height: 40px; padding: 0 14px; margin-top: 2px; }
+/* 标题行吸顶：页面主操作（保存）跟标题同层，滚动时始终可点 */
+.page-head.is-sticky { position: sticky; top: 0; z-index: var(--z-sticky); margin: 0 -16px; padding: 8px 16px 10px; }
+.page-head.is-stuck { background: var(--paper); border-bottom: 1px solid var(--line); }
+.page-dirty { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-size: 12px; color: var(--accent); vertical-align: middle; }
+.page-dirty::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
 .card.inset, .inset { background: #FFF8EF; margin: 10px 0; }
@@ -145,11 +150,10 @@ img { max-width: 100%; }
 .restaurant-form .photos { margin: 6px 0; }
 .restaurant-form .photo-input { margin-top: 4px; }
 .restaurant-form .place-picker { margin: 0 0 10px; }
-.restaurant-form.is-edit { padding-top: 0; }
 .form-sticky-bar { position: sticky; top: 0; z-index: var(--z-sticky); display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; margin: 0 -14px 12px; padding: 8px 14px; background: var(--card); border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
 .form-sticky-bar .btn { min-height: 40px; }
 .form-dirty { min-width: 0; text-align: center; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.form-notices { scroll-margin-top: 80px; }
+.form-notices { scroll-margin-top: 100px; }
 .form-section { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .form-section:first-of-type { margin-top: 0; padding-top: 0; border-top: 0; }
 .form-section-heading { font-family: var(--font-body); font-size: 16px; font-weight: 600; margin: 0 0 10px; }

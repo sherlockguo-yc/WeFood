@@ -63,9 +63,18 @@ export function Notice({ tone = 'info', children, action }: { tone?: 'info' | 'e
   return <div className={`notice notice-${tone}`} role={tone === 'error' ? 'alert' : 'status'}><div>{children}</div>{action}</div>;
 }
 
-export function PageHead({ title, sub, back, onBack, action }: { title: string; sub?: ReactNode; back?: string; onBack?: () => void; action?: ReactNode }) {
+export function PageHead({ title, sub, back, onBack, action, sticky = false }: { title: string; sub?: ReactNode; back?: string; onBack?: () => void; action?: ReactNode; sticky?: boolean }) {
+  const head = useRef<HTMLElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    if (!sticky) return;
+    const onScroll = () => setStuck((head.current?.getBoundingClientRect().top ?? 1) <= 0);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [sticky]);
   return (
-    <header className="page-head">
+    <header ref={head} className={`page-head${sticky ? ' is-sticky' : ''}${stuck ? ' is-stuck' : ''}`}>
       {onBack
         ? <button type="button" className="back" aria-label="返回" onClick={onBack}><ChevronLeft size={24} aria-hidden /></button>
         : back && <Link to={back} className="back" label="返回"><ChevronLeft size={24} aria-hidden /></Link>}
