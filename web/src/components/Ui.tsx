@@ -46,11 +46,12 @@ export function Switch({ checked, onChange, label, hint }: { checked: boolean; o
   </label>;
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactElement<{ id?: string; 'aria-describedby'?: string }> }) {
+export function Field({ label, hint, action, children }: { label: string; hint?: string; action?: ReactNode; children: ReactElement<{ id?: string; 'aria-describedby'?: string }> }) {
   const id = useId();
   const controlId = children.props.id ?? id;
+  const control = cloneElement(children, { id: controlId, 'aria-describedby': hint ? `${id}-hint` : children.props['aria-describedby'] });
   return <div className="field"><label className="field-label" htmlFor={controlId}>{label}</label>
-    {cloneElement(children, { id: controlId, 'aria-describedby': hint ? `${id}-hint` : children.props['aria-describedby'] })}
+    {action ? <div className="field-inline">{control}{action}</div> : control}
     {hint && <span id={`${id}-hint`} className="field-hint">{hint}</span>}</div>;
 }
 

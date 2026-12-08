@@ -160,14 +160,23 @@ img { max-width: 100%; }
 .form-section-action { flex: none; font-size: 13px; color: var(--muted); }
 .form-section-body { padding-top: 8px; }
 .form-section-body[hidden] { display: none; }
-.place-address-row { display: flex; align-items: flex-end; gap: 8px; }
-.place-address-row .field { flex: 1; min-width: 0; margin-bottom: 0; }
-.place-address-row .btn { flex: none; }
 input, select, textarea {
   font: inherit; font-size: 16px; color: var(--ink); background: #FFF;
   border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; min-height: 44px; width: 100%;
 }
 textarea { min-height: 88px; resize: vertical; }
+/* 带内嵌操作的输入框：边框由容器承载，输入框与操作按钮共用一行（如地址 + 地图选店） */
+.field-inline { display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: var(--radius-sm); background: #FFF; }
+.field-inline:has(> input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.field-inline > input { flex: 1; width: auto; min-width: 0; border: 0; border-radius: 0; background: transparent; }
+.field-inline > input:focus-visible { outline: none; }
+.field-inline-action {
+  flex: none; display: inline-flex; align-items: center; gap: 4px; margin: 5px 5px 5px 0; padding: 0 10px;
+  border: 0; border-radius: calc(var(--radius-sm) - 2px); background: var(--accent-soft); color: var(--accent);
+  font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.field-inline-action svg { flex: none; }
+@media (hover: hover) { .field-inline-action:hover { filter: brightness(.96); } }
 .check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 15px; margin-bottom: 10px; }
 .check input { width: 20px; min-height: 20px; height: 20px; accent-color: var(--accent); }
 .switch-field { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin-bottom: 10px; cursor: pointer; }
@@ -464,6 +473,22 @@ details summary { cursor: pointer; min-height: 44px; display: flex; align-items:
 .share-dishes li:first-child { border-top: 0; }
 .preview { border: 2px dashed var(--line); border-radius: var(--radius); padding: 12px; margin-bottom: 16px; }
 .place-picker { margin: 12px 0; }
+.place-picker .field { margin-bottom: 0; }
+.place-status { display: flex; align-items: center; gap: 2px; margin-top: 6px; }
+.place-status-view {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 8px 0 10px;
+  border: 0; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
+  font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.place-status-view svg { flex: none; }
+.place-status-remove {
+  min-height: 32px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted); font: inherit; font-size: 12px; cursor: pointer;
+}
+@media (hover: hover) {
+  .place-status-view:hover { filter: brightness(.96); }
+  .place-status-remove:hover { background: var(--dislike-soft); color: var(--dislike); }
+}
 .place-panel { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-top: 12px; }
 .place-panel h3 { font-size: 17px; }
 .place-page { position: fixed; inset: 0; z-index: var(--z-page); display: flex; flex-direction: column; background: var(--paper); }
