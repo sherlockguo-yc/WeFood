@@ -159,7 +159,7 @@ function TagsCard() {
 
 export function Manage() {
   return <>
-    <PageHead title="人物与标签" back="/me" sub="评价里的名字，和店铺、菜品的标签" />
+    <PageHead title="人物与标签" back="/me" />
     <PeopleCard />
     <TagsCard />
   </>;
