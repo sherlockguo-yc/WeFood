@@ -11,7 +11,7 @@ export class FormConflictError<T = unknown> extends Error {
   constructor(message: string, public latest: T) { super(message); this.name = 'FormConflictError'; }
 }
 
-type DishInput = { name: string; variant: string; note: string; tags: string[]; photos: string[] };
+type DishInput = { name: string; note: string; tags: string[]; photos: string[] };
 
 const blankRestaurant = (): RestaurantInput => ({ name: '', brandName: '', address: '', note: '', tags: [], wantToVisit: false, photos: [], menuQr: null, menuUrl: '', menuProgram: '' });
 const snapshot = (value: RestaurantInput) => JSON.stringify(value);
@@ -191,7 +191,7 @@ export function DishQuickAdd({ restaurantId, onDone, onCancel }: { restaurantId:
 }
 
 export function DishForm({ restaurantId, dish, groups, onDone, onConflict, onCancel }: { restaurantId: string; dish?: Dish; groups: TagGroup[]; onDone: (dish: Dish) => void; onConflict?: () => void; onCancel: () => void }) {
-  const [v, setV] = useState<DishInput>({ name: dish?.name ?? '', variant: dish?.variant ?? '', note: dish?.note ?? '', tags: dish?.tags ?? [], photos: dish?.photos ?? [] });
+  const [v, setV] = useState<DishInput>({ name: dish?.name ?? '', note: dish?.note ?? '', tags: dish?.tags ?? [], photos: dish?.photos ?? [] });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState<{ latest: DishInput; message: string } | null>(null);
@@ -211,7 +211,7 @@ export function DishForm({ restaurantId, dish, groups, onDone, onConflict, onCan
           version.current = latest.version;
           onConflict?.();
           setConflict({
-            latest: { name: latest.name, variant: latest.variant ?? '', note: latest.note, tags: latest.tags, photos: latest.photos },
+            latest: { name: latest.name, note: latest.note, tags: latest.tags, photos: latest.photos },
             message: `其他设备刚修改过这道菜（最新名称：${latest.name}）。可以加载最新内容，或保留你的修改继续保存。`
           });
         } else setError('其他设备刚修改过这道菜，但读取最新内容失败，请取消后刷新页面。');

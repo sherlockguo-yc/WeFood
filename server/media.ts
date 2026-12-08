@@ -37,7 +37,6 @@ export function referencedPhotos(db: FoodDB, owner?: string) {
       const data = JSON.parse(r.data);
       for (const id of (data.photos ?? []) as string[]) ids.add(id);
       if (data.menuQr) ids.add(data.menuQr);
-      for (const origin of [data.origin, ...(data.origin?.evidence ?? [])]) if (origin?.photoId) ids.add(origin.photoId);
     }
   }
   const shares = (owner

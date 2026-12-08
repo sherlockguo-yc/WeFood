@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { z } from 'zod';
 import { brandNameKey, normalizeBrandName } from '../shared/brands.js';
 import { schemas, type Resource } from '../shared/contracts.js';
-import { normalizeDishName } from '../shared/dishReferences.js';
+import { normalizeDishName } from '../shared/dishName.js';
 import { brandKeyOf, deleteBrandIfUnused, dishBrandId, ensureBrand, listBrands } from './brands.js';
 import type { FoodDB } from './database.js';
 import { fail } from './errors.js';
@@ -64,7 +64,6 @@ export function checkResource(s: Store, t: Resource, owner: string, d: any) {
   if (t === 'restaurants' && d.menuQr) s.photo(owner, d.menuQr);
   if (t === 'dishes') {
     if (!str(d.brandId)) fail(400, 'DISH_BRAND', '菜品品牌缺失');
-    for (const origin of [d.origin, ...(d.origin?.evidence ?? [])]) if (origin?.photoId) s.photo(owner, origin.photoId);
   }
   if (t === 'opinions') {
     const restaurant = s.need('restaurants', owner, d.restaurantId);
@@ -98,7 +97,7 @@ export function createResource(s: Store, t: Resource, owner: string, d: any, cli
     if (existing) return existing;
   }
   if (t === 'dishes') {
-    const existing = s.all('dishes', owner).find(x => !x.archived && dishBrandId(x) === d.brandId && normalizeDishName(x.name) === normalizeDishName(d.name) && normalizeDishName(x.variant ?? '') === normalizeDishName(d.variant ?? ''));
+    const existing = s.all('dishes', owner).find(x => !x.archived && dishBrandId(x) === d.brandId && normalizeDishName(x.name) === normalizeDishName(d.name));
     if (existing) return existing;
   }
   if (t === 'tags' && s.all('tags', owner).some(x => x.name === d.name)) fail(409, 'DUPLICATE', '这个标签已经存在');
@@ -140,9 +139,7 @@ export function libraryRouter(db: FoodDB, dataDir: string) {
   const router = Router();
   const me = (req: Request) => req.identity!.ownerId;
 
-  const sameDish = (a: Rec, b: Rec) =>
-    normalizeDishName(a.name) === normalizeDishName(b.name) &&
-    normalizeDishName(a.variant ?? '') === normalizeDishName(b.variant ?? '');
+  const sameDish = (a: Rec, b: Rec) => normalizeDishName(a.name) === normalizeDishName(b.name);
   const brandOf = (restaurant: Rec) => brandKeyOf(restaurant);
   const brandOfDish = (dish: Rec) => dishBrandId(dish);
 
@@ -171,8 +168,7 @@ export function libraryRouter(db: FoodDB, dataDir: string) {
         ...plain(targetDish),
         photos: [...new Set([...(targetDish.photos ?? []), ...(current.photos ?? [])])],
         tags: [...new Set([...(targetDish.tags ?? []), ...(current.tags ?? [])])],
-        note: str(targetDish.note) || str(current.note),
-        origin: targetDish.origin ?? current.origin ?? null
+        note: str(targetDish.note) || str(current.note)
       });
       for (const opinion of affectedOpinions.filter(o => o.dishId === current.id)) {
         const fresh = s.need('opinions', owner, opinion.id);
@@ -319,7 +315,7 @@ export function libraryRouter(db: FoodDB, dataDir: string) {
       } else rows = rows.filter(r => r.restaurantId === restaurantId);
     }
     if (tag) rows = rows.filter(r => (r.tags ?? []).includes(tag));
-    if (q) rows = rows.filter(r => [r.name, r.brandName, r.note, r.address, r.variant, ...(r.tags ?? [])].some(v => typeof v === 'string' && v.toLowerCase().includes(q)));
+    if (q) rows = rows.filter(r => [r.name, r.brandName, r.note, r.address, ...(r.tags ?? [])].some(v => typeof v === 'string' && v.toLowerCase().includes(q)));
     const limit = Math.min(Math.max(Number(req.query.limit) || 500, 1), 1000), offset = Math.max(Number(req.query.offset) || 0, 0);
     res.json({ data: rows.slice(offset, offset + limit) });
   });

@@ -8,7 +8,7 @@ import { createStore, createResource, findOpinionTarget, findRestaurantByPoi, st
 import { tagOptionGroups } from './insights.js';
 import type { AiService } from './ai.js';
 import { rankPlaces, type Place } from '../shared/geo.js';
-import { normalizeDishName } from '../shared/dishReferences.js';
+import { normalizeDishName } from '../shared/dishName.js';
 import { schemas } from '../shared/contracts.js';
 import {
   commitSchema, draftSchema,
@@ -194,7 +194,7 @@ export function voiceRouter(options: { db: FoodDB; ai: AiService; suggest?: (key
         }
         const restaurant = createResource(s, 'restaurants', owner, schemas.restaurants.parse({ ...input.restaurant, archived: false }));
         const dishIds = input.dishes.map(dish => createResource(s, 'dishes', owner, schemas.dishes.parse({
-          ...dish, restaurantId: restaurant.id, photos: [], origin: null, archived: false
+          ...dish, restaurantId: restaurant.id, photos: [], archived: false
         })).id as string);
         const conflicts: OpinionConflict[] = [], skipped: { personName: string; dishName: string }[] = [];
         let created = 0;

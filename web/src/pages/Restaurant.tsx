@@ -204,7 +204,7 @@ export function RestaurantPage({ id }: { id: string }) {
               <div className="dish-row" key={d.id}>
                 <div className="dish-top">
                   <div className="dish-name">
-                    <h3>{d.name}{d.variant && <span className="muted small">（{d.variant}）</span>}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}{!d.archived && unrated.length > 0 && <span className="badge unrated-badge" title={unrated.map(p => p.name).join('、')}>未评 {unrated.length}</span>}</h3>
+                    <h3>{d.name}{d.archived && <span className="badge">已归档</span>}{bothLike && <span className="badge">两人都喜欢</span>}{!d.archived && unrated.length > 0 && <span className="badge unrated-badge" title={unrated.map(p => p.name).join('、')}>未评 {unrated.length}</span>}</h3>
                   </div>
                   <div className="dish-actions">
                     {!d.archived && <button type="button" className="dish-rate" onClick={() => setSheet({ kind: 'dish', dish: d })}>评价</button>}
@@ -214,10 +214,6 @@ export function RestaurantPage({ id }: { id: string }) {
                 <DishPhotos ids={d.photos} name={d.name} onOpen={index => openPhotos(d.photos, d.name, index)} />
                 <div className="dish-content">
                   {d.tags.length > 0 && <p className="tags-line">{d.tags.join(' · ')}</p>}
-                  {d.origin && <details className="small">
-                    <summary>菜名来源 · {(d.origin.evidence ?? [d.origin]).length} 个来源</summary>
-                    {(d.origin.evidence ?? [d.origin]).map(origin => <p key={origin.url ?? origin.photoId}><a href={origin.url ?? `/api/photos/${origin.photoId}`} target="_blank" rel="noopener noreferrer">{origin.publisher}</a> · {origin.scope === 'branch' ? origin.restaurantName ?? '分店参考' : '品牌参考'} · {origin.publishedAt ?? '发布日期未知'} · 核查于 {origin.checkedAt}{origin.rawName && ` · 原名：${origin.rawName}`}</p>)}
-                  </details>}
                   {ops.length > 0 && <p className="small">{opinionLine(ops)}</p>}
                   {ops.some(o => o.note) && <ul className="dish-notes">{ops.filter(o => o.note).map(o => <li key={o.id}>{people.find(p => p.id === o.personId)?.name ?? '某人'}：{o.note}</li>)}</ul>}
                 </div>

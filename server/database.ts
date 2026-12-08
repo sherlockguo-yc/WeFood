@@ -40,6 +40,8 @@ function migrate(db: FoodDB, dataDir: string) {
   run('009-voice-drafts', () => migrateVoiceDrafts(db));
   run('010-user-settings', () => migrateUserSettings(db));
   run('011-drop-restaurant-budget', () => migrateDropRestaurantBudget(db, dataDir));
+  run('012-drop-dish-variant-origin', () => migrateDropDishLegacyFields(db, dataDir));
+  run('013-drop-map-usage', () => migrateDropMapUsage(db));
 }
 
 /** 人均不再记录：把历史数据里的 budget 键删掉，其余字段原样保留。删除前把金额备份到 data/。 */
@@ -56,6 +58,28 @@ function migrateDropRestaurantBudget(db: FoodDB, dataDir: string) {
   if (!dropped.length) return;
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   writeFileSync(join(dataDir, `budget-backup-${stamp}.json`), JSON.stringify(dropped, null, 2), { mode: 0o600 });
+}
+
+/** 菜品的规格（variant）和菜名来源（origin）已废弃：清掉历史数据里的这两个键，删除前备份。 */
+function migrateDropDishLegacyFields(db: FoodDB, dataDir: string) {
+  const rows = db.prepare('SELECT id, data FROM dishes').all() as { id: string; data: string }[];
+  const dropped: { id: string; name: string; variant?: unknown; origin?: unknown }[] = [];
+  for (const row of rows) {
+    const data = JSON.parse(row.data) as Record<string, unknown>;
+    if (!('variant' in data) && !('origin' in data)) continue;
+    dropped.push({ id: row.id, name: String(data.name ?? ''), ...('variant' in data ? { variant: data.variant } : {}), ...('origin' in data ? { origin: data.origin } : {}) });
+    delete data.variant;
+    delete data.origin;
+    db.prepare('UPDATE dishes SET data=? WHERE id=?').run(JSON.stringify(data), row.id);
+  }
+  if (!dropped.length) return;
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  writeFileSync(join(dataDir, `dish-fields-backup-${stamp}.json`), JSON.stringify(dropped, null, 2), { mode: 0o600 });
+}
+
+/** 早期版本建的 map_usage 表已没有代码读写，直接删掉。 */
+function migrateDropMapUsage(db: FoodDB) {
+  db.exec('DROP TABLE IF EXISTS map_usage');
 }
 
 /** 账号级偏好（目前是默认位置），换设备登录后仍然可用。 */

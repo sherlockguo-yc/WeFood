@@ -25,7 +25,7 @@ export function SnapshotView({ data, photoSrc }: { data: PublicSnapshot; photoSr
                 <li key={j}>
                   <div className="share-dish-title">
                     {d.photos[0] && <CoverImage src={withPhotoSize(photoSrc(d.photos[0]), 'thumb')} alt={d.name} className="dish-thumb" />}
-                    <strong>{d.name}</strong>{d.variant && <span className="muted small">（{d.variant}）</span>}
+                    <strong>{d.name}</strong>
                     {d.tags.length > 0 && <span className="tags-line"> {d.tags.join(' · ')}</span>}
                   </div>
                   {d.opinions.map((o, k) => <p className="small" key={k}>{opinionLine(o)}</p>)}

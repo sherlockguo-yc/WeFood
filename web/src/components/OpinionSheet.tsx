@@ -13,7 +13,7 @@ export function OpinionSheet({ open, target, restaurantId, people, opinions, bra
 }) {
   const active = people.filter(p => !p.archived);
   const targetId = target?.kind === 'dish' ? target.dish.id : '';
-  const title = target?.kind === 'dish' ? `${target.dish.name}${target.dish.variant ? `（${target.dish.variant}）` : ''}` : '店铺整体评价';
+  const title = target?.kind === 'dish' ? target.dish.name : '店铺整体评价';
   const find = (pid: string) => opinions.find(o => o.personId === pid && (targetId ? o.dishId === targetId : !o.dishId && o.restaurantId === restaurantId));
   const [personId, setPersonId] = useState('');
   const [also, setAlso] = useState<string[]>([]);

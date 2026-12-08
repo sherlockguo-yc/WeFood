@@ -1,5 +1,4 @@
 import type { FoodLocation } from '../../shared/geo.js';
-import type { DishOrigin } from '../../shared/dishReferences.js';
 export type { FoodLocation } from '../../shared/geo.js';
 export type {
   VoiceDraft, VoiceDraftData, DraftDish, DraftOpinion, PlaceCandidate, OpinionConflict, PoiConflict
@@ -9,7 +8,7 @@ export type Base = { id: string; version: number; createdAt: string; updatedAt: 
 export type UserInfo = { id: string; username: string; role: string };
 export type Person = Base & { name: string; archived?: boolean };
 export type Restaurant = Base & { name: string; brandId?: string; brandName?: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; archived?: boolean; wantToVisit?: boolean; photos: string[]; menuUrl?: string; menuProgram?: string; menuQr?: string | null };
-export type Dish = Base & { name: string; restaurantId: string; brandId?: string; variant: string; origin?: DishOrigin | null; note: string; tags: string[]; archived?: boolean; photos: string[] };
+export type Dish = Base & { name: string; restaurantId: string; brandId?: string; note: string; tags: string[]; archived?: boolean; photos: string[] };
 export type Brand = { id: string; name: string; restaurantCount: number; dishCount: number };
 export type Opinion = Base & { personId: string; dishId?: string; restaurantId: string; feeling: Feeling | null; again: boolean | null; note: string };
 export type TagGroup = { category: string; names: string[] };
@@ -18,7 +17,7 @@ export type PublicOpinion = { person: string; feeling: Feeling | null; again: bo
 export type PublicSnapshot = {
   title: string;
   expiresAt?: string | null;
-  restaurants: { name: string; address: string; tags: string[]; photos: string[]; opinions: PublicOpinion[]; dishes: { name: string; variant: string; tags: string[]; photos: string[]; opinions: PublicOpinion[] }[] }[];
+  restaurants: { name: string; address: string; tags: string[]; photos: string[]; opinions: PublicOpinion[]; dishes: { name: string; tags: string[]; photos: string[]; opinions: PublicOpinion[] }[] }[];
 };
 
 export class ApiError extends Error {
