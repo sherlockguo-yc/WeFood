@@ -232,6 +232,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await nav(page, '吃什么').click();
   await expect(page.locator('.result', { hasText: '下次去' }).getByText('待探店')).toBeVisible();
   await nav(page, '店铺').click();
+  await page.getByRole('tab', { name: /待探店/ }).click();
   const wishlist = page.getByRole('region', { name: '待探店' });
   await expect(wishlist).toContainText('下次去');
   await expect(wishlist.getByText('还没填地址')).toBeVisible();
@@ -248,7 +249,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(page.getByRole('button', { name: '改为待探店' })).toBeVisible();
   await page.keyboard.press('Escape');
   await nav(page, '店铺').click();
-  await expect(page.getByRole('region', { name: '待探店' })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: /待探店/ })).toContainText('0');
   await expect(page.getByRole('heading', { name: '下次去', level: 2 })).toBeVisible();
 
   await nav(page, '我的').click();

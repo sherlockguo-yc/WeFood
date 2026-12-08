@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Mic, Plus, Trash2 } from 'lucide-react';
 import { api, message, type Brand, type Restaurant, type VoiceDraft } from '../api.js';
 import { Button, ConfirmDialog, CoverImage, Empty, Link, LoadState, Notice, photoThumb, useLoad } from '../components/Ui.js';
@@ -19,6 +19,20 @@ export function ShopList() {
   const active = all.filter(shop => !shop.archived && matches(shop));
   const wishlist = active.filter(shop => shop.wantToVisit);
   const visited = active.filter(shop => !shop.wantToVisit);
+  const [tab, setTab] = useState<'wish' | 'visited'>('visited');
+  /** 首次拿到数据时，只有待探店有内容就先停在待探店，免得一进来对着空列表。 */
+  const settled = useRef(false);
+  useEffect(() => {
+    if (settled.current || !shops.data) return;
+    settled.current = true;
+    const hasVisited = shops.data.some(shop => !shop.archived && !shop.wantToVisit);
+    const hasWish = shops.data.some(shop => !shop.archived && shop.wantToVisit);
+    if (!hasVisited && hasWish) setTab('wish');
+  }, [shops.data]);
+  const tabLabel = tab === 'wish' ? '待探店' : '去过的店';
+  const otherLabel = tab === 'wish' ? '去过的店' : '待探店';
+  const shown = tab === 'wish' ? wishlist : visited;
+  const otherCount = tab === 'wish' ? visited.length : wishlist.length;
   const archived = all.filter(shop => shop.archived && matches(shop));
   const archivedTotal = all.filter(shop => shop.archived).length;
 
@@ -69,18 +83,32 @@ export function ShopList() {
       </p>}
       {error && <Notice tone="error">{error}</Notice>}
       {!shops.data ? <LoadState error={shops.error} onRetry={shops.reload} />
-        : active.length ? <>
-          {wishlist.length > 0 && <section aria-label="待探店">
-            <div className="section-title"><h2>待探店</h2><span className="muted small">{wishlist.length} 家</span></div>
-            <ol className="list">{wishlist.map(shop => shopCard(shop, true))}</ol>
-          </section>}
-          {visited.length > 0 && <section aria-label="去过的店">
-            {wishlist.length > 0 && <div className="section-title"><h2>去过的店</h2><span className="muted small">{visited.length} 家</span></div>}
-            <ol className="list">{visited.map(shop => shopCard(shop, false))}</ol>
-          </section>}
+        : all.some(shop => !shop.archived) ? <>
+          <div className="list-tabs" role="tablist" aria-label="店铺分类">
+            <button type="button" role="tab" className="list-tab" aria-selected={tab === 'wish'} onClick={() => setTab('wish')}>
+              待探店<span className="list-tab-count">{wishlist.length}</span>
+            </button>
+            <button type="button" role="tab" className="list-tab" aria-selected={tab === 'visited'} onClick={() => setTab('visited')}>
+              去过的店<span className="list-tab-count">{visited.length}</span>
+            </button>
+          </div>
+          <section aria-label={tabLabel}>
+            {shown.length > 0
+              ? <ol className="list">{shown.map(shop => shopCard(shop, tab === 'wish'))}</ol>
+              : <Empty title={term ? '没有找到店铺' : `${tabLabel}还是空的`}>
+                {term
+                  ? otherCount > 0 && <>
+                    <p className="muted small">{otherLabel}里有 {otherCount} 家</p>
+                    <Button variant="soft" onClick={() => setTab(tab === 'wish' ? 'visited' : 'wish')}>去看看</Button>
+                  </>
+                  : tab === 'wish'
+                    ? <p className="muted small">添加店铺时选「还没去过」，就会收进这里。</p>
+                    : <Button variant="soft" onClick={() => navigate('/shops/new')}>添加店铺</Button>}
+              </Empty>}
+          </section>
         </> : <Empty title={term ? '没有找到店铺' : archivedTotal ? '没有未归档的店铺' : '还没有店铺'}>
           <Button variant="soft" onClick={() => navigate('/shops/new')}>添加店铺</Button>
-          {!term && !archivedTotal && <p className="muted small">想去的店可以在添加时勾选「还没去过」。</p>}
+          {!term && !archivedTotal && <p className="muted small">想去的店可以在添加时选「还没去过」。</p>}
         </Empty>}
       {archived.length > 0 && <div className="archive-toggle">
         <Button variant="ghost" onClick={() => setShowArchived(x => !x)}>{showArchived ? '隐藏已归档' : `显示已归档（${archived.length}）`}</Button>
