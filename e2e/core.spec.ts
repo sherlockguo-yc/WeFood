@@ -223,7 +223,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await page.locator('.shop-toolbar').getByRole('button', { name: '添加店铺' }).click();
   const wishForm = page.locator('form.card.restaurant-form');
   await wishForm.getByLabel('店名').fill('下次去');
-  await wishForm.getByRole('switch', { name: /还没去过/ }).click();
+  await wishForm.getByRole('button', { name: '还没去过' }).click();
   await expect(wishForm.getByLabel('人均（元）')).toHaveCount(0);
   await expect(wishForm.getByText('待探店建议填写地址，方便下次去找。')).toBeVisible();
   await page.getByRole('button', { name: '保存', exact: true }).click();

@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } fr
 import { suggestBrandName } from '../../../shared/brands.js';
 import { ApiError, api, message, newKey, type Brand, type Dish, type TagGroup } from '../api.js';
 import type { FoodLocation } from '../api.js';
-import { Button, Chip, Field, Notice, PhotoInput, PhotoStrip, QrInput, Switch, TagInput, useLoad } from '../components/Ui.js';
+import { Button, Chip, Field, Group, Notice, PhotoInput, PhotoStrip, QrInput, TagInput, useLoad } from '../components/Ui.js';
 import { PlacePicker } from '../components/PlacePicker.js';
 
 export type RestaurantInput = { name: string; brandName: string; address: string; location?: FoodLocation | null; note: string; tags: string[]; budget: number | null; wantToVisit: boolean; photos: string[]; menuQr?: string | null; menuUrl?: string; menuProgram?: string };
@@ -113,8 +113,13 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
         <div className="form-section-body">
           <Field label="店名"><input required maxLength={120} value={v.name} onChange={e => set({ name: e.target.value })} /></Field>
           <PlacePicker address={v.address} location={v.location} keyword={v.name} hint={v.wantToVisit ? '待探店建议填写地址，方便下次去找。' : undefined} onChange={p => set({ address: p.address, location: p.location, ...(p.name ? { name: p.name } : {}) })} />
+          <Group label="状态">
+            <div className="chips">
+              <Chip on={!v.wantToVisit} onClick={() => set({ wantToVisit: false })}>去过</Chip>
+              <Chip on={v.wantToVisit} onClick={() => set({ wantToVisit: true, budget: null })}>还没去过</Chip>
+            </div>
+          </Group>
           {!v.wantToVisit && <Field label="人均（元）"><input className="restaurant-budget" inputMode="numeric" maxLength={7} value={v.budget ?? ''} onChange={e => { const t = e.target.value.replace(/[^\d]/g, ''); set({ budget: t ? Number(t) : null }); }} /></Field>}
-          <Switch checked={v.wantToVisit} onChange={wantToVisit => set({ wantToVisit, ...(wantToVisit ? { budget: null } : {}) })} label="还没去过" hint="加入待探店" />
         </div>
       </section>
 
