@@ -137,7 +137,6 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
         <QrInput value={v.menuQr ?? null} onChange={menuQr => set({ menuQr })} />
         <Field label="网页菜单链接（可选）"><input type="url" inputMode="url" maxLength={2000} value={v.menuUrl ?? ''} onChange={e => set({ menuUrl: e.target.value })} placeholder="https://" /></Field>
         <Field label="微信小程序链接（可选）"><input maxLength={500} value={v.menuProgram ?? ''} onChange={e => set({ menuProgram: e.target.value })} placeholder="#小程序://..." /></Field>
-        <p className="field-hint">二维码只作为点餐资料，不会成为店铺封面。</p>
       </FormSection>
 
       <FormSection title="备注" aside="可选" defaultOpen={mode === 'create' || !!initial?.note.trim()}>
