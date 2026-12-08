@@ -88,7 +88,7 @@ function HomeLocationCard() {
       const saved = await saveHome({ address: picked.address, location: picked.location });
       setHomeState(saved);
       setOpen(false);
-      setNotice({ tone: 'ok', text: '已保存默认位置，登录这个账号的设备都会使用它' });
+      setNotice({ tone: 'ok', text: '已保存默认位置' });
     } catch (e) { setNotice({ tone: 'error', text: message(e) }); }
     finally { setBusy(false); }
   }
