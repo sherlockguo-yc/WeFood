@@ -58,12 +58,15 @@ export function ShopList() {
     <>
       <div className="shop-toolbar">
         <input aria-label="搜索店铺" value={query} onChange={e => setQuery(e.target.value)} placeholder="搜索店铺、地址或标签" />
+      </div>
+      <div className="shop-actions">
         <Button variant="soft" onClick={() => navigate('/shops/new')}><Plus size={16} aria-hidden />添加店铺</Button>
-      </div>
-      <div className="row shop-voice-row">
         <Button variant="soft" onClick={() => navigate('/voice')}><Mic size={16} aria-hidden />语音记一笔</Button>
-        {pending.length > 0 && <Button variant="ghost" onClick={() => navigate('/voice/drafts')}>未完成草稿（{pending.length}）</Button>}
       </div>
+      {pending.length > 0 && <p className="shop-drafts">
+        还有 {pending.length} 条未完成的语音草稿
+        <button type="button" className="link-btn" onClick={() => navigate('/voice/drafts')}>继续录入</button>
+      </p>}
       {error && <Notice tone="error">{error}</Notice>}
       {!shops.data ? <LoadState error={shops.error} onRetry={shops.reload} />
         : active.length ? <>

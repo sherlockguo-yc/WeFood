@@ -47,7 +47,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
 
   // 添加店铺走整页表单，不再原地展开
   await nav(page, '店铺').click();
-  await page.locator('.shop-toolbar').getByRole('button', { name: '添加店铺' }).click();
+  await page.locator('.shop-actions').getByRole('button', { name: '添加店铺' }).click();
   await expect(page).toHaveURL(/\/shops\/new$/);
   const shopForm = page.locator('form.card.restaurant-form');
   await shopForm.getByLabel('店名').fill('测试小馆');
@@ -197,7 +197,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await expect(page.locator('.page-head').getByText('已归档')).toHaveCount(0);
 
   await nav(page, '店铺').click();
-  await page.locator('.shop-toolbar').getByRole('button', { name: '添加店铺' }).click();
+  await page.locator('.shop-actions').getByRole('button', { name: '添加店铺' }).click();
   const chainForm = page.locator('form.card.restaurant-form');
   await chainForm.getByLabel('店名').fill('品牌二店');
   await chainForm.getByRole('button', { name: /品牌与分类标签/ }).click();
@@ -220,7 +220,7 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await noHorizontalOverflow(page);
 
   await nav(page, '店铺').click();
-  await page.locator('.shop-toolbar').getByRole('button', { name: '添加店铺' }).click();
+  await page.locator('.shop-actions').getByRole('button', { name: '添加店铺' }).click();
   const wishForm = page.locator('form.card.restaurant-form');
   await wishForm.getByLabel('店名').fill('下次去');
   await wishForm.getByRole('button', { name: '还没去过' }).click();

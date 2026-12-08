@@ -233,9 +233,10 @@ textarea { min-height: 88px; resize: vertical; }
 .filters .filter-row .chips { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; gap: 6px; padding-bottom: 2px; scrollbar-width: none; }
 .filters .filter-row .chips::-webkit-scrollbar { display: none; }
 .filters .filter-row .chip { flex: none; min-height: 36px; padding: 6px 12px; font-size: 13px; }
-.shop-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
-.shop-toolbar input { flex: 1; min-width: 0; }
-.shop-toolbar .btn { flex: none; }
+.shop-toolbar { margin-bottom: 8px; }
+.shop-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.shop-actions .btn { width: 100%; }
+.shop-drafts { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
 .budget-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .budget-row .filter-label { margin-bottom: 0; flex: none; }
 .budget-row input { width: 110px; flex: none; min-height: 40px; padding: 8px 10px; }
@@ -315,7 +316,6 @@ textarea { min-height: 88px; resize: vertical; }
 .dish-rate:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .dish-actions { display: flex; align-items: center; gap: 3px; flex: none; margin-left: auto; }
 .dish-actions .btn { width: 36px; min-width: 36px; height: 36px; min-height: 36px; padding: 0; }
-.shop-actions .dish-rate { min-height: 44px; padding: 0 14px; font-size: 14px; }
 .dish-content { margin-top: 2px; min-width: 0; }
 .dish-photos { display: flex; gap: .375rem; overflow-x: auto; margin: .25rem 0 .125rem; padding-bottom: .125rem; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .dish-photos::-webkit-scrollbar { display: none; }
@@ -334,7 +334,6 @@ textarea { min-height: 88px; resize: vertical; }
 .voice-recorder { margin-bottom: 12px; }
 .voice-recorder .row { margin-top: 0; }
 .voice-input { min-height: 180px; }
-.shop-voice-row { margin-top: 0; margin-bottom: 10px; }
 .draft-item { padding: 10px 12px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--card); }
 .draft-item .inline-add { margin-top: 0; }
 .draft-item .inline-add .btn { flex: none; }
