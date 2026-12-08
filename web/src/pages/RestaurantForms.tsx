@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { brandNameKey, suggestBrandName } from '../../../shared/brands.js';
+import { suggestBrandName } from '../../../shared/brands.js';
 import { ApiError, api, message, newKey, type Brand, type Dish, type TagGroup } from '../api.js';
 import type { FoodLocation } from '../api.js';
 import { Button, Chip, Field, Notice, PhotoInput, PhotoStrip, QrInput, Switch, TagInput, useLoad } from '../components/Ui.js';
@@ -40,10 +40,7 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
   const sceneNames = groups.find(g => g.category === '场景')?.names ?? [];
   const otherGroups = groups.filter(g => g.category !== '场景');
   const toggleTag = (tag: string) => set({ tags: v.tags.includes(tag) ? v.tags.filter(t => t !== tag) : [...v.tags, tag] });
-  const matchedBrand = v.brandName.trim() ? brands.find(b => brandNameKey(b.name) === brandNameKey(v.brandName)) : undefined;
   const brandSuggestion = !v.brandName.trim() && v.name.trim() ? suggestBrandName(v.name, brands) : null;
-  const brandChanged = brandNameKey(v.brandName) !== brandNameKey(initial?.brandName ?? '');
-  const mergeBrand = matchedBrand && brandChanged && matchedBrand.restaurantCount > 0 ? matchedBrand : undefined;
   const hasMenu = !!(initial?.menuQr || initial?.menuUrl?.trim() || initial?.menuProgram?.trim());
   const hasBrandOrTags = !!(initial?.brandName?.trim() || initial?.tags.length);
   const disabled = busy || !!conflict || (mode === 'edit' && !dirty);
@@ -98,7 +95,6 @@ export function RestaurantForm({ initial, groups, brands, submitLabel = '保存'
           </div>
         </Notice>}
         {error && <Notice tone="error">{error}</Notice>}
-        {mergeBrand && <Notice tone="warn">加入品牌「{mergeBrand.name}」后，会和 {mergeBrand.restaurantCount} 家分店共享菜品和菜品评价；同名菜品会合并，重复评价保留最近一次。</Notice>}
       </div>
 
       <section className="form-section">

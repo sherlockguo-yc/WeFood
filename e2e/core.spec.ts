@@ -212,7 +212,6 @@ test('当前主流程：人物、店铺、菜品、评价、搜索与分享', as
   await customTagDialog.getByLabel('标签名').fill('不要这个');
   await customTagDialog.getByRole('button', { name: '取消' }).click();
   await expect(chainForm.getByRole('button', { name: '不要这个' })).toHaveCount(0);
-  await expect(chainForm.getByText(/会和 1 家分店共享/)).toBeVisible();
   await chainForm.getByRole('button', { name: '添加店铺' }).click();
   await expect(page.getByRole('heading', { name: '品牌二店', level: 1 })).toBeVisible();
   await expect(page.getByText('品牌 · 同一品牌')).toBeVisible();
